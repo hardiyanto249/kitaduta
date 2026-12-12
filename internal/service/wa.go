@@ -138,7 +138,11 @@ func BroadcastCapaianToMembers(cfg model.WaConfig, daerahGwMap map[string]model.
 			sisa = 0
 		}
 		persen := fmt.Sprintf("%v", FormatPersenStr(m.Terkumpul, m.Target))
-		rincianAkad := BuildRincianAkadText(m.PerJenis)
+		jenisForWa := rewardCfg.VisibleJenis
+		if jenisForWa == nil {
+			jenisForWa = DaftarJenisPenghimpunan
+		}
+		rincianAkad := BuildRincianAkadTextForList(jenisForWa, m.PerJenis)
 
 		var rewardLine string
 		if m.RewardEligible {

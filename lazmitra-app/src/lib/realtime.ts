@@ -202,7 +202,11 @@ export async function buildLiveSnapshot(
     db.periode.find((p) => p.periode_id === db.active_periode_id) ||
     db.periode[0];
 
-  const verified = db.transaksi.filter((t) => t.status === "VERIFIED");
+  const verified = db.transaksi.filter((t) => {
+    if (t.status !== "VERIFIED") return false;
+    const p = progMap.get(t.program_id);
+    return p ? p.aktif !== false : true;
+  });
 
   let sumTargetUser = 0;
   let sumHakSalurBasis = 0;

@@ -58,6 +58,19 @@ type SplitAkad struct {
 	Wilayah FlexFloat `json:"wilayah"`
 }
 
+type JenisPenghimpunanItem struct {
+	ID            int64     `json:"id"`
+	ProgramId     string    `json:"programId"`
+	Nama          string    `json:"nama"`
+	Aliases       string    `json:"aliases"`
+	Visible       bool      `json:"visible"`
+	IsDefault     bool      `json:"isDefault"`
+	PersenLaz     FlexFloat `json:"persenLaz"`
+	PersenDaerah  FlexFloat `json:"persenDaerah"`
+	PersenWilayah FlexFloat `json:"persenWilayah"`
+	Urutan        int       `json:"urutan"`
+}
+
 type RewardInfo struct {
 	Eligible       bool    `json:"eligible"`
 	MinSyarat      int64   `json:"minSyarat"`
@@ -107,6 +120,7 @@ type RewardSplitConfig struct {
 	RewardMinNominal int64                `json:"rewardMinNominal"`
 	RewardPersen     float64              `json:"rewardPersen"`
 	PembagianAkad    map[string]SplitAkad `json:"pembagianAkad"`
+	VisibleJenis     []string             `json:"visibleJenis,omitempty"`
 }
 
 type ClientSettings struct {
@@ -200,9 +214,10 @@ type AdminDashboardData struct {
 	PembagianHasil      PembagianHasil     `json:"pembagianHasil"`
 	PendingApplicants   []PendingApplicant `json:"pendingApplicants"`
 	Admins              []AdminAccount     `json:"admins"`
-	ImportBatches       []ImportBatchItem  `json:"importBatches"`
-	JenisList           []string           `json:"jenisList"`
-	Settings            ClientSettings     `json:"settings"`
+	ImportBatches       []ImportBatchItem       `json:"importBatches"`
+	JenisList           []string                `json:"jenisList"`
+	JenisConfigs        []JenisPenghimpunanItem `json:"jenisConfigs"`
+	Settings            ClientSettings          `json:"settings"`
 }
 
 type OrgInfo struct {
@@ -281,6 +296,7 @@ type MemberDashboardResponse struct {
 	Role         string         `json:"role,omitempty"`
 	SessionToken string         `json:"sessionToken,omitempty"`
 	OrgInfo      *OrgInfo       `json:"orgInfo,omitempty"`
+	JenisList    []string       `json:"jenisList,omitempty"`
 	Pribadi      *MemberPribadi `json:"pribadi,omitempty"`
 	Global       *MemberGlobal  `json:"global,omitempty"`
 }

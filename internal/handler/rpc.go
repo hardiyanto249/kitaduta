@@ -197,6 +197,31 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 			res, err = h.Svc.SaveSystemSettings(ctx, token, form)
 		}
 
+	case "addJenisPenghimpunan":
+		token, _ := decodeArg[string](args, 0)
+		var form service.JenisForm
+		if form, err = decodeArg[service.JenisForm](args, 1); err == nil {
+			res, err = h.Svc.AddJenisPenghimpunan(ctx, token, form)
+		}
+
+	case "updateJenisPenghimpunan":
+		token, _ := decodeArg[string](args, 0)
+		var form service.JenisForm
+		if form, err = decodeArg[service.JenisForm](args, 1); err == nil {
+			res, err = h.Svc.UpdateJenisPenghimpunan(ctx, token, form)
+		}
+
+	case "toggleJenisVisible":
+		token, _ := decodeArg[string](args, 0)
+		id := decodeInt64Arg(args, 1)
+		visible, _ := decodeArg[bool](args, 2)
+		res, err = h.Svc.ToggleJenisVisible(ctx, token, id, visible)
+
+	case "deleteJenisPenghimpunan":
+		token, _ := decodeArg[string](args, 0)
+		id := decodeInt64Arg(args, 1)
+		res, err = h.Svc.DeleteJenisPenghimpunan(ctx, token, id)
+
 	case "testSendWa":
 		token, _ := decodeArg[string](args, 0)
 		targetPhone, _ := decodeArg[string](args, 1)

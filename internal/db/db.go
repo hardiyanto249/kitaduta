@@ -3,9 +3,11 @@ package db
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"log"
 
+	"kitadutazakat/internal/model"
 	"kitadutazakat/internal/security"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -66,6 +68,30 @@ func seedDefaults(ctx context.Context, pool *pgxpool.Pool) error {
 			return err
 		}
 		log.Println("[DB] Seeded default admin -> No_WA: 081234567890 | PIN: 999999")
+	}
+
+	// One-time sync of existing custom PEMBAGIAN_AKAD_JSON splits into jenis_penghimpunan
+	var syncedFlag string
+	_ = pool.QueryRow(ctx, `SELECT nilai FROM pengaturan_sistem WHERE parameter = 'JENIS_SPLIT_SYNCED'`).Scan(&syncedFlag)
+	if syncedFlag == "" {
+		var splitJSON string
+		if err := pool.QueryRow(ctx, `SELECT nilai FROM pengaturan_sistem WHERE parameter = 'PEMBAGIAN_AKAD_JSON'`).Scan(&splitJSON); err == nil && splitJSON != "" {
+			var parsed map[string]model.SplitAkad
+			if err := json.Unmarshal([]byte(splitJSON), &parsed); err == nil {
+				for nama, sp := range parsed {
+					_, _ = pool.Exec(ctx, `
+						UPDATE jenis_penghimpunan
+						SET persen_laz = $1, persen_daerah = $2, persen_wilayah = $3, updated_at = NOW()
+						WHERE LOWER(nama) = LOWER($4)
+					`, float64(sp.Laz), float64(sp.Daerah), float64(sp.Wilayah), nama)
+				}
+			}
+		}
+		_, _ = pool.Exec(ctx, `
+			INSERT INTO pengaturan_sistem (parameter, nilai, updated_at)
+			VALUES ('JENIS_SPLIT_SYNCED', '1', NOW())
+			ON CONFLICT (parameter) DO NOTHING
+		`)
 	}
 
 	return nil

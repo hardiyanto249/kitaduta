@@ -1099,12 +1099,12 @@
                 </div>
               </div>
 
-              <!-- PENGATURAN MATRIKS PEMBAGIAN HASIL PER 6 JENIS PENGHIMPUNAN -->
+              <!-- PENGATURAN JENIS PENGHIMPUNAN, VISIBILITY TARGET & MATRIKS PEMBAGIAN HASIL -->
               <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                 <div class="px-6 py-4 bg-gradient-to-r from-sky-700 to-blue-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 class="text-base font-bold">📐 Matriks Persentase Pembagian Per Jenis Penghimpunan (6 Akad)</h3>
-                    <p class="text-xs text-sky-100 mt-0.5">Tentukan persentase bagian LAZ Mitra, Daerah, dan Wilayah untuk masing-masing jenis penghimpunan.</p>
+                    <h3 class="text-base font-bold">📐 Pengaturan Jenis Penghimpunan & Matriks Pembagian</h3>
+                    <p class="text-xs text-sky-100 mt-0.5">Kelola jenis akad (sinkron ke <strong>KitaDuta</strong> &amp; <strong>lazmitra.my.id</strong>). Jenis yang dicentang <strong>Visible</strong> akan tampil &amp; dihitung dalam pencapaian target, reward, leaderboard, dan bagi hasil.</p>
                   </div>
                   <button type="submit" id="btn-save-settings"
                     class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold py-2 px-5 rounded-xl shadow-sm transition self-start sm:self-center">
@@ -1112,20 +1112,63 @@
                   </button>
                 </div>
 
-                <div class="p-6">
+                <div class="p-6 space-y-5">
                   <div class="overflow-x-auto border border-gray-200 rounded-xl">
                     <table class="w-full text-left border-collapse text-sm">
                       <thead>
                         <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                          <th class="py-3 px-4">Jenis Penghimpunan</th>
-                          <th class="py-3 px-4 text-center">LAZ Mitra (%)</th>
-                          <th class="py-3 px-4 text-center">Daerah (%)</th>
-                          <th class="py-3 px-4 text-center">Wilayah (%)</th>
-                          <th class="py-3 px-4 text-center">Total %</th>
+                          <th class="py-3 px-4 text-center w-28">Visible / Target</th>
+                          <th class="py-3 px-4">Jenis Penghimpunan &amp; Kode API</th>
+                          <th class="py-3 px-3 text-center">LAZ Mitra (%)</th>
+                          <th class="py-3 px-3 text-center">Daerah (%)</th>
+                          <th class="py-3 px-3 text-center">Wilayah (%)</th>
+                          <th class="py-3 px-3 text-center">Total %</th>
+                          <th class="py-3 px-3 text-center w-24">Aksi</th>
                         </tr>
                       </thead>
                       <tbody id="settings-split-tbody" class="divide-y divide-gray-100"></tbody>
                     </table>
+                  </div>
+
+                  <!-- Form Tambah Jenis Penghimpunan Baru -->
+                  <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">➕ Tambah Jenis Penghimpunan Baru</h4>
+                      <span class="text-[11px] text-sky-700">6 jenis bawaan tidak bisa dihapus (hanya bisa di-toggle Visible)</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+                      <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Nama Jenis</label>
+                        <input type="text" id="new-jenis-nama" placeholder="Contoh: Wakaf Tunai" oninput="autoFillNewJenisProgramId()"
+                          class="w-full px-3 py-1.5 text-sm bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Kode API (program_id)</label>
+                        <input type="text" id="new-jenis-program-id" placeholder="wakaf_tunai"
+                          class="w-full px-3 py-1.5 text-xs font-mono bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">LAZ / Daerah / Wil (%)</label>
+                        <div class="grid grid-cols-3 gap-1">
+                          <input type="number" step="0.5" min="0" max="100" id="new-jenis-laz" value="15" title="LAZ %"
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                          <input type="number" step="0.5" min="0" max="100" id="new-jenis-daerah" value="50" title="Daerah %"
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                          <input type="number" step="0.5" min="0" max="100" id="new-jenis-wilayah" value="35" title="Wilayah %"
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 pb-1.5">
+                        <input type="checkbox" id="new-jenis-visible" checked class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
+                        <label for="new-jenis-visible" class="text-xs font-semibold text-gray-700 cursor-pointer">Visible &amp; Hitung Target</label>
+                      </div>
+                      <div>
+                        <button type="button" id="btn-add-jenis" onclick="handleAddJenisPenghimpunan()"
+                          class="w-full bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-xs transition">
+                          + Tambah Jenis
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1479,7 +1522,7 @@
       };
     }
 
-    const JENIS_PENGHIMPUNAN_LIST = [
+    let JENIS_PENGHIMPUNAN_LIST = [
       'Zakat Fitrah',
       'Zakat Maal/Zakat Profesi',
       'Fidyah',
@@ -1487,6 +1530,7 @@
       'Infak Terikat Daerah',
       'Infak Palestina'
     ];
+    let currentJenisConfigs = [];
 
     const DEFAULT_SPLIT_UI = {
       'Zakat Fitrah': { laz: 12.5, daerah: 50, wilayah: 37.5 },
@@ -1538,6 +1582,17 @@
 
     function normalizeJenisPenghimpunan(raw) {
       const val = String(raw || '').toLowerCase().trim();
+      if (val && Array.isArray(currentJenisConfigs) && currentJenisConfigs.length > 0) {
+        for (const c of currentJenisConfigs) {
+          if (String(c.nama || '').toLowerCase() === val || String(c.programId || '').toLowerCase() === val) {
+            return c.nama;
+          }
+          if (c.aliases) {
+            const parts = String(c.aliases).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+            if (parts.includes(val)) return c.nama;
+          }
+        }
+      }
       if (val.includes('fitrah')) return 'Zakat Fitrah';
       if (val.includes('maal') || val.includes('mal') || val.includes('profesi') || val.includes('penghasilan')) return 'Zakat Maal/Zakat Profesi';
       if (val.includes('fidyah')) return 'Fidyah';
@@ -1852,6 +1907,9 @@
         rwDesc.textContent = `Minimum penghimpunan ${formatRupiah(rw.minSyarat)} • Kurang ${formatRupiah(rw.kurangMinimum)} lagi untuk mendapatkan reward ${rw.persen}%`;
       }
 
+      if (Array.isArray(data.jenisList)) {
+        JENIS_PENGHIMPUNAN_LIST = data.jenisList;
+      }
       const jenisGrid = document.getElementById('pribadi-jenis-grid');
       jenisGrid.innerHTML = '';
       const perJenis = p.perJenis || {};
@@ -1865,6 +1923,11 @@
         `;
         jenisGrid.appendChild(card);
       });
+      const filterJenisSel = document.getElementById('filter-riwayat-jenis');
+      if (filterJenisSel) {
+        filterJenisSel.innerHTML = `<option value="ALL">Semua Jenis (${JENIS_PENGHIMPUNAN_LIST.length} Akad)</option>` +
+          JENIS_PENGHIMPUNAN_LIST.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+      }
 
       const g = data.global;
       document.getElementById('global-terkumpul').textContent = formatRupiah(g.totalTerkumpul);
@@ -2249,9 +2312,9 @@
 
     function buildMemberSheetRows(memberList, includeLembagaCol = true, includeTotalRow = false) {
       const sorted = [...memberList].sort((a, b) => b.terkumpul - a.terkumpul);
-
-      let sumFitrah = 0, sumMaal = 0, sumFidyah = 0;
-      let sumInfak = 0, sumDaerah = 0, sumPalestina = 0;
+      const jenisCols = JENIS_PENGHIMPUNAN_LIST;
+      const sumPerJenis = {};
+      jenisCols.forEach(j => { sumPerJenis[j] = 0; });
       let sumTerkumpul = 0, sumTarget = 0, sumSisa = 0, sumReward = 0;
 
       const rows = sorted.map((m, idx) => {
@@ -2260,19 +2323,6 @@
         const pj = m.perJenis || {};
         const rwNom = Number(m.estimasiReward) || 0;
 
-        const vFitrah = pj['Zakat Fitrah'] || 0;
-        const vMaal = pj['Zakat Maal/Zakat Profesi'] || 0;
-        const vFidyah = pj['Fidyah'] || 0;
-        const vInfak = pj['Infak Sedekah'] || 0;
-        const vDaerah = pj['Infak Terikat Daerah'] || 0;
-        const vPalestina = pj['Infak Palestina'] || 0;
-
-        sumFitrah += vFitrah;
-        sumMaal += vMaal;
-        sumFidyah += vFidyah;
-        sumInfak += vInfak;
-        sumDaerah += vDaerah;
-        sumPalestina += vPalestina;
         sumTerkumpul += (Number(m.terkumpul) || 0);
         sumTarget += (Number(m.target) || 0);
         sumSisa += sisa;
@@ -2290,12 +2340,11 @@
         }
 
         baseRow['ID Duta Lembaga'] = m.idDuta;
-        baseRow['Zakat Fitrah (Rp)'] = vFitrah;
-        baseRow['Zakat Maal/Profesi (Rp)'] = vMaal;
-        baseRow['Fidyah (Rp)'] = vFidyah;
-        baseRow['Infak Sedekah (Rp)'] = vInfak;
-        baseRow['Infak Terikat Daerah (Rp)'] = vDaerah;
-        baseRow['Infak Palestina (Rp)'] = vPalestina;
+        jenisCols.forEach(j => {
+          const v = pj[j] || 0;
+          sumPerJenis[j] += v;
+          baseRow[`${j} (Rp)`] = v;
+        });
         baseRow['Total Terkumpul (Rp)'] = m.terkumpul;
         baseRow['Target Pribadi (Rp)'] = m.target;
         baseRow['Sisa Target (Rp)'] = sisa;
@@ -2317,12 +2366,9 @@
           totalRow['Mitra Lembaga Zakat'] = '';
         }
         totalRow['ID Duta Lembaga'] = `${sorted.length} Duta`;
-        totalRow['Zakat Fitrah (Rp)'] = sumFitrah;
-        totalRow['Zakat Maal/Profesi (Rp)'] = sumMaal;
-        totalRow['Fidyah (Rp)'] = sumFidyah;
-        totalRow['Infak Sedekah (Rp)'] = sumInfak;
-        totalRow['Infak Terikat Daerah (Rp)'] = sumDaerah;
-        totalRow['Infak Palestina (Rp)'] = sumPalestina;
+        jenisCols.forEach(j => {
+          totalRow[`${j} (Rp)`] = sumPerJenis[j] || 0;
+        });
         totalRow['Total Terkumpul (Rp)'] = sumTerkumpul;
         totalRow['Target Pribadi (Rp)'] = sumTarget;
         totalRow['Sisa Target (Rp)'] = sumSisa;
@@ -2333,19 +2379,12 @@
       }
 
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = includeLembagaCol
-        ? [
-            { wch: 10 }, { wch: 14 }, { wch: 24 }, { wch: 15 },
-            { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 22 },
-            { wch: 16 }, { wch: 18 }, { wch: 22 }, { wch: 18 },
-            { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 }
-          ]
-        : [
-            { wch: 10 }, { wch: 14 }, { wch: 26 }, { wch: 15 },
-            { wch: 16 }, { wch: 18 }, { wch: 22 }, { wch: 16 },
-            { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 20 },
-            { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 }
-          ];
+      const colWidths = [{ wch: 10 }, { wch: 14 }, { wch: 24 }, { wch: 15 }];
+      if (includeLembagaCol) colWidths.push({ wch: 18 });
+      colWidths.push({ wch: 16 });
+      jenisCols.forEach(() => colWidths.push({ wch: 20 }));
+      colWidths.push({ wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 });
+      ws['!cols'] = colWidths;
 
       return ws;
     }
@@ -2447,6 +2486,12 @@
 
     function renderAdminPortal(adminData) {
       currentAdminData = adminData;
+      if (Array.isArray(adminData.jenisList)) {
+        JENIS_PENGHIMPUNAN_LIST = adminData.jenisList;
+      }
+      if (Array.isArray(adminData.jenisConfigs)) {
+        currentJenisConfigs = adminData.jenisConfigs;
+      }
       document.getElementById('admin-section').classList.remove('hidden');
 
       document.getElementById('admin-stat-member').textContent = adminData.members.length + ' Member';
@@ -2597,26 +2642,71 @@
       const tbody = document.getElementById('settings-split-tbody');
       tbody.innerHTML = '';
 
-      JENIS_PENGHIMPUNAN_LIST.forEach((jenis, idx) => {
-        const p = splitMap[jenis] || DEFAULT_SPLIT_UI[jenis] || { laz: 0, daerah: 0, wilayah: 0 };
-        const totalPct = Number(((Number(p.laz) || 0) + (Number(p.daerah) || 0) + (Number(p.wilayah) || 0)).toFixed(2));
+      const configs = (Array.isArray(currentJenisConfigs) && currentJenisConfigs.length > 0)
+        ? currentJenisConfigs
+        : JENIS_PENGHIMPUNAN_LIST.map((nama, idx) => {
+            const p = (splitMap && splitMap[nama]) || DEFAULT_SPLIT_UI[nama] || { laz: 15, daerah: 50, wilayah: 35 };
+            return {
+              id: 0,
+              programId: nama.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+              nama,
+              visible: true,
+              isDefault: true,
+              persenLaz: p.laz,
+              persenDaerah: p.daerah,
+              persenWilayah: p.wilayah
+            };
+          });
+
+      configs.forEach((c, idx) => {
+        const p = (splitMap && splitMap[c.nama]) || { laz: c.persenLaz, daerah: c.persenDaerah, wilayah: c.persenWilayah };
+        const laz = Number(p.laz ?? c.persenLaz) || 0;
+        const daerah = Number(p.daerah ?? c.persenDaerah) || 0;
+        const wilayah = Number(p.wilayah ?? c.persenWilayah) || 0;
+        const totalPct = Number((laz + daerah + wilayah).toFixed(2));
+        const isVis = c.visible !== false;
+
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-gray-50';
+        tr.className = isVis ? 'hover:bg-gray-50' : 'bg-gray-50/90 opacity-75 hover:opacity-100';
         tr.innerHTML = `
-          <td class="py-2.5 px-4 font-semibold text-gray-800 text-xs sm:text-sm">${escapeHtml(jenis)}</td>
           <td class="py-2.5 px-4 text-center">
-            <input type="number" step="0.5" min="0" max="100" id="split-laz-${idx}" value="${p.laz}" oninput="recalcSplitRow(${idx})"
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Centang agar ditampilkan & dihitung dalam pencapaian target">
+              <input type="checkbox" id="split-vis-${idx}" ${isVis ? 'checked' : ''}
+                onchange="handleToggleJenisVisible(${Number(c.id) || 0}, this)"
+                class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
+              <span class="text-[11px] font-bold ${isVis ? 'text-emerald-700' : 'text-gray-400'}">${isVis ? 'Tampil' : 'Sembunyi'}</span>
+            </label>
+          </td>
+          <td class="py-2.5 px-4">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-semibold text-gray-800 text-xs sm:text-sm">${escapeHtml(c.nama)}</span>
+              ${c.isDefault
+                ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded">Bawaan</span>'
+                : '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-sky-100 text-sky-700 rounded">Tambahan</span>'}
+            </div>
+            <div class="text-[11px] font-mono text-gray-400">${escapeHtml(c.programId || '')}</div>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <input type="number" step="0.5" min="0" max="100" id="split-laz-${idx}" value="${laz}" oninput="recalcSplitRow(${idx})"
               class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-4 text-center">
-            <input type="number" step="0.5" min="0" max="100" id="split-daerah-${idx}" value="${p.daerah}" oninput="recalcSplitRow(${idx})"
+          <td class="py-2.5 px-3 text-center">
+            <input type="number" step="0.5" min="0" max="100" id="split-daerah-${idx}" value="${daerah}" oninput="recalcSplitRow(${idx})"
               class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-4 text-center">
-            <input type="number" step="0.5" min="0" max="100" id="split-wilayah-${idx}" value="${p.wilayah}" oninput="recalcSplitRow(${idx})"
+          <td class="py-2.5 px-3 text-center">
+            <input type="number" step="0.5" min="0" max="100" id="split-wilayah-${idx}" value="${wilayah}" oninput="recalcSplitRow(${idx})"
               class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-4 text-center font-bold text-xs ${totalPct === 100 ? 'text-emerald-700' : 'text-amber-600'}" id="split-total-${idx}">${totalPct}%</td>
+          <td class="py-2.5 px-3 text-center font-bold text-xs ${totalPct === 100 ? 'text-emerald-700' : 'text-amber-600'}" id="split-total-${idx}">${totalPct}%</td>
+          <td class="py-2.5 px-3 text-center">
+            ${c.isDefault
+              ? '<span class="text-[11px] text-gray-400" title="6 jenis bawaan tidak boleh dihapus">🔒 Tetap</span>'
+              : `<button type="button" onclick="handleDeleteJenisPenghimpunan(${Number(c.id) || 0}, '${escapeHtml(c.nama).replace(/'/g, "\\'")}')"
+                   class="text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-2.5 py-1 rounded-lg font-semibold transition">
+                   Hapus
+                 </button>`}
+          </td>
         `;
         tbody.appendChild(tr);
       });
@@ -2629,19 +2719,127 @@
       const sum = Number((laz + daerah + wilayah).toFixed(2));
       const el = document.getElementById(`split-total-${idx}`);
       el.textContent = sum + '%';
-      el.className = 'py-2.5 px-4 text-center font-bold text-xs ' + (sum === 100 ? 'text-emerald-700' : 'text-amber-600');
+      el.className = 'py-2.5 px-3 text-center font-bold text-xs ' + (sum === 100 ? 'text-emerald-700' : 'text-amber-600');
     }
 
     function collectSplitMatrixFromForm() {
       const result = {};
-      JENIS_PENGHIMPUNAN_LIST.forEach((jenis, idx) => {
-        result[jenis] = {
-          laz: Number(document.getElementById(`split-laz-${idx}`).value) || 0,
+      const configs = (Array.isArray(currentJenisConfigs) && currentJenisConfigs.length > 0)
+        ? currentJenisConfigs
+        : JENIS_PENGHIMPUNAN_LIST.map(nama => ({ nama }));
+      configs.forEach((c, idx) => {
+        const lazEl = document.getElementById(`split-laz-${idx}`);
+        if (!lazEl) return;
+        result[c.nama] = {
+          laz: Number(lazEl.value) || 0,
           daerah: Number(document.getElementById(`split-daerah-${idx}`).value) || 0,
           wilayah: Number(document.getElementById(`split-wilayah-${idx}`).value) || 0
         };
       });
       return result;
+    }
+
+    function collectJenisVisibilityFromForm() {
+      const result = {};
+      const configs = (Array.isArray(currentJenisConfigs) && currentJenisConfigs.length > 0)
+        ? currentJenisConfigs
+        : JENIS_PENGHIMPUNAN_LIST.map(nama => ({ nama }));
+      configs.forEach((c, idx) => {
+        const visEl = document.getElementById(`split-vis-${idx}`);
+        if (visEl) result[c.nama] = !!visEl.checked;
+      });
+      return result;
+    }
+
+    function autoFillNewJenisProgramId() {
+      const nama = document.getElementById('new-jenis-nama').value || '';
+      const slug = nama.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+      const pidEl = document.getElementById('new-jenis-program-id');
+      if (pidEl && !pidEl.dataset.manual) {
+        pidEl.value = slug;
+      }
+    }
+
+    function handleToggleJenisVisible(id, checkboxEl) {
+      if (!id) return;
+      const newVal = !!checkboxEl.checked;
+      checkboxEl.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          checkboxEl.disabled = false;
+          if (res && res.success && res.adminData) {
+            renderAdminPortal(res.adminData);
+          } else {
+            checkboxEl.checked = !newVal;
+            alert((res && res.message) ? res.message : 'Gagal mengubah status visible.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          checkboxEl.disabled = false;
+          checkboxEl.checked = !newVal;
+          alert((err && err.message) ? err.message : 'Gagal menghubungi server.');
+        })
+        .toggleJenisVisible(currentSessionToken, id, newVal);
+    }
+
+    function handleAddJenisPenghimpunan() {
+      const nama = (document.getElementById('new-jenis-nama').value || '').trim();
+      const programId = (document.getElementById('new-jenis-program-id').value || '').trim();
+      const persenLaz = Number(document.getElementById('new-jenis-laz').value) || 0;
+      const persenDaerah = Number(document.getElementById('new-jenis-daerah').value) || 0;
+      const persenWilayah = Number(document.getElementById('new-jenis-wilayah').value) || 0;
+      const visible = !!document.getElementById('new-jenis-visible').checked;
+
+      if (!nama) {
+        alert('Nama jenis penghimpunan wajib diisi.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-add-jenis');
+      btn.disabled = true;
+      btn.textContent = 'Menambahkan...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '+ Tambah Jenis';
+          if (res && res.success) {
+            document.getElementById('new-jenis-nama').value = '';
+            document.getElementById('new-jenis-program-id').value = '';
+            delete document.getElementById('new-jenis-program-id').dataset.manual;
+            if (res.adminData) renderAdminPortal(res.adminData);
+            alert(res.message || 'Jenis penghimpunan berhasil ditambahkan!');
+          } else {
+            alert((res && res.message) ? res.message : 'Gagal menambahkan jenis baru.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '+ Tambah Jenis';
+          alert((err && err.message) ? err.message : 'Gagal menghubungi server.');
+        })
+        .addJenisPenghimpunan(currentSessionToken, {
+          nama, programId, visible, persenLaz, persenDaerah, persenWilayah
+        });
+    }
+
+    function handleDeleteJenisPenghimpunan(id, nama) {
+      if (!confirm(`Hapus jenis penghimpunan tambahan "${nama}"?\n\nCatatan: Transaksi lama tidak dihapus dari database, namun jenis ini tidak lagi tampil & tidak dihitung dalam target.`)) {
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            if (res.adminData) renderAdminPortal(res.adminData);
+            alert(res.message || 'Jenis penghimpunan berhasil dihapus.');
+          } else {
+            alert((res && res.message) ? res.message : 'Gagal menghapus jenis penghimpunan.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert((err && err.message) ? err.message : 'Gagal menghubungi server.');
+        })
+        .deleteJenisPenghimpunan(currentSessionToken, id);
     }
 
     document.getElementById('settings-form').addEventListener('submit', function(e) {
@@ -2662,6 +2860,7 @@
         rewardMinNominal: document.getElementById('set-rewardMin').value,
         rewardPersen: document.getElementById('set-rewardPersen').value,
         pembagianAkad: collectSplitMatrixFromForm(),
+        jenisVisibility: collectJenisVisibilityFromForm(),
         tplCapaian: document.getElementById('set-tplCapaian').value,
         tplAktivasi: document.getElementById('set-tplAktivasi').value,
         tplAkun: document.getElementById('set-tplAkun').value
@@ -3046,13 +3245,14 @@
       }
       if (emptyOverlay) emptyOverlay.classList.add('hidden');
 
+      const chartColors = ['#10b981', '#14b8a6', '#f59e0b', '#3b82f6', '#6366f1', '#f43f5e', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
       adminJenisChartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
           labels: JENIS_PENGHIMPUNAN_LIST,
           datasets: [{
             data: values,
-            backgroundColor: ['#10b981', '#14b8a6', '#f59e0b', '#3b82f6', '#6366f1', '#f43f5e'],
+            backgroundColor: JENIS_PENGHIMPUNAN_LIST.map((_, i) => chartColors[i % chartColors.length]),
             borderWidth: 2,
             borderColor: '#ffffff'
           }]

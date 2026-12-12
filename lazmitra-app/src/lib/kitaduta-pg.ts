@@ -135,15 +135,90 @@ export async function ensureKitadutaSpecialTables(pool: Pool): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_transaksi_khusus_kode_status ON transaksi_khusus (LOWER(kode_wilayah), status);
     CREATE INDEX IF NOT EXISTS idx_transaksi_khusus_laz_status ON transaksi_khusus (LOWER(laz_id), status);
+
+    CREATE TABLE IF NOT EXISTS jenis_penghimpunan (
+      id BIGSERIAL PRIMARY KEY,
+      program_id VARCHAR(60) NOT NULL UNIQUE,
+      nama VARCHAR(80) NOT NULL UNIQUE,
+      aliases TEXT NOT NULL DEFAULT '',
+      visible BOOLEAN NOT NULL DEFAULT TRUE,
+      is_default BOOLEAN NOT NULL DEFAULT FALSE,
+      persen_laz DOUBLE PRECISION NOT NULL DEFAULT 15,
+      persen_daerah DOUBLE PRECISION NOT NULL DEFAULT 50,
+      persen_wilayah DOUBLE PRECISION NOT NULL DEFAULT 35,
+      urutan INT NOT NULL DEFAULT 100,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_jenis_penghimpunan_urutan ON jenis_penghimpunan (urutan, id);
+    INSERT INTO jenis_penghimpunan (program_id, nama, aliases, visible, is_default, persen_laz, persen_daerah, persen_wilayah, urutan) VALUES
+      ('zakat_fitrah', 'Zakat Fitrah', 'fitrah,zakat_fitrah', TRUE, TRUE, 12.5, 50, 37.5, 1),
+      ('zakat_maal', 'Zakat Maal/Zakat Profesi', 'maal,profesi,zakat_maal,zakat maal,zakat profesi', TRUE, TRUE, 12.5, 50, 37.5, 2),
+      ('fidyah', 'Fidyah', 'fidyah', TRUE, TRUE, 12.5, 50, 37.5, 3),
+      ('infak_sedekah', 'Infak Sedekah', 'sedekah,infak_sedekah,infak', TRUE, TRUE, 20, 50, 30, 4),
+      ('infak_terikat_daerah', 'Infak Terikat Daerah', 'infak_terikat,infak_terikat_daerah,infak terikat', TRUE, TRUE, 10, 70, 20, 5),
+      ('infak_palestina', 'Infak Palestina', 'infak_palestina,palestina,dunia_islam,bantuan dunia islam', TRUE, TRUE, 15, 35, 50, 6)
+    ON CONFLICT (program_id) DO NOTHING;
   `);
   globalThis.__kitadutaSchemaReady = true;
 }
 
-export function normalizeToKitadutaJenis(rawProgramOrJenis: string): {
+export interface JenisConfigRow {
+  program_id: string;
+  nama: string;
+  aliases: string;
+  visible: boolean;
+  is_default: boolean;
+  persen_laz: number;
+  persen_daerah: number;
+  persen_wilayah: number;
+  urutan: number;
+}
+
+async function loadJenisConfigRows(pool: Pool): Promise<JenisConfigRow[]> {
+  await ensureKitadutaSpecialTables(pool);
+  const res = await pool.query(
+    `SELECT program_id, nama, aliases, visible, is_default, persen_laz, persen_daerah, persen_wilayah, urutan
+     FROM jenis_penghimpunan
+     ORDER BY urutan ASC, id ASC`
+  );
+  return res.rows.map((r) => ({
+    program_id: String(r.program_id || "").trim(),
+    nama: String(r.nama || "").trim(),
+    aliases: String(r.aliases || "").trim(),
+    visible: Boolean(r.visible),
+    is_default: Boolean(r.is_default),
+    persen_laz: Number(r.persen_laz ?? 15),
+    persen_daerah: Number(r.persen_daerah ?? 50),
+    persen_wilayah: Number(r.persen_wilayah ?? 35),
+    urutan: Number(r.urutan ?? 100),
+  }));
+}
+
+export function normalizeToKitadutaJenis(
+  rawProgramOrJenis: string,
+  jenisRows?: JenisConfigRow[]
+): {
   program_id: string;
   jenis_kanonik: string;
 } {
   const s = String(rawProgramOrJenis || "").toLowerCase().trim();
+  if (s && Array.isArray(jenisRows) && jenisRows.length > 0) {
+    for (const row of jenisRows) {
+      if (row.program_id.toLowerCase() === s || row.nama.toLowerCase() === s) {
+        return { program_id: row.program_id, jenis_kanonik: row.nama };
+      }
+      if (row.aliases) {
+        const parts = row.aliases
+          .split(",")
+          .map((p) => p.trim().toLowerCase())
+          .filter(Boolean);
+        if (parts.includes(s)) {
+          return { program_id: row.program_id, jenis_kanonik: row.nama };
+        }
+      }
+    }
+  }
   if (s.includes("fitrah")) {
     return { program_id: "zakat_fitrah", jenis_kanonik: "Zakat Fitrah" };
   }
@@ -223,6 +298,40 @@ export async function loadKitadutaPrograms(
   pool: Pool,
   activePeriodeId: string
 ): Promise<Program[]> {
+  const metaByProgramId = new Map(
+    KITADUTA_CANONICAL_PROGRAMS.map((p) => [p.program_id, p])
+  );
+
+  try {
+    const jenisRows = await loadJenisConfigRows(pool);
+    if (jenisRows.length > 0) {
+      return jenisRows.map((row, idx) => {
+        const meta = metaByProgramId.get(row.program_id);
+        const pctMitra = Number(row.persen_laz || 0) / 100;
+        const pctWilayah =
+          (Number(row.persen_daerah || 0) + Number(row.persen_wilayah || 0)) / 100;
+
+        return {
+          program_id: row.program_id,
+          periode_id: activePeriodeId || "RAMADHAN_1448H",
+          nama: row.nama,
+          deskripsi: meta?.deskripsi || `Program penghimpunan ${row.nama}`,
+          ikon: meta?.ikon || "heart",
+          template_wa: "",
+          template_ig: "",
+          pct_mitra: pctMitra,
+          pct_wilayah: pctWilayah,
+          hanya_ramadhan:
+            row.program_id === "zakat_fitrah" || row.program_id === "fidyah",
+          aktif: Boolean(row.visible),
+          urutan: row.urutan || idx + 1,
+        };
+      });
+    }
+  } catch {
+    // fallback to canonical defaults below
+  }
+
   let splitMap: Record<string, { laz?: number; daerah?: number; wilayah?: number }> = {};
   try {
     const cfg = await pool.query(
@@ -357,11 +466,15 @@ export function filterSpecialRelawan(
 
 export async function loadSpecialTransactions(pool: Pool): Promise<Transaksi[]> {
   await ensureKitadutaSpecialTables(pool);
+  const jenisRows = await loadJenisConfigRows(pool);
   const res = await pool.query(
     `SELECT * FROM transaksi_khusus ORDER BY tanggal DESC, created_at DESC`
   );
   return res.rows.map((r) => {
-    const norm = normalizeToKitadutaJenis(String(r.jenis_kanonik || r.program_id || r.jenis_raw || ""));
+    const norm = normalizeToKitadutaJenis(
+      String(r.jenis_kanonik || r.program_id || r.jenis_raw || ""),
+      jenisRows
+    );
     return {
       trx_hash: String(r.trx_hash),
       laz_id: String(r.laz_id),
@@ -388,6 +501,7 @@ export async function insertSpecialTransactions(
 ): Promise<{ inserted: number; skipped: number }> {
   await ensureKitadutaSpecialTables(pool);
   const { set: wlSet } = await loadKitadutaWhitelist(pool);
+  const jenisRows = await loadJenisConfigRows(pool);
   let inserted = 0;
   let skipped = 0;
 
@@ -396,7 +510,7 @@ export async function insertSpecialTransactions(
       skipped++;
       continue;
     }
-    const norm = normalizeToKitadutaJenis(tx.jenis_raw || tx.program_id);
+    const norm = normalizeToKitadutaJenis(tx.jenis_raw || tx.program_id, jenisRows);
     const res = await pool.query(
       `INSERT INTO transaksi_khusus (
          trx_hash, laz_id, periode_id, kode_wilayah, kode_mitra_raw, program_id,

@@ -335,3 +335,29 @@ ON CONFLICT (kode_wilayah) DO UPDATE SET
     id_duta_lembaga = EXCLUDED.id_duta_lembaga,
     group_name = EXCLUDED.group_name,
     aktif = TRUE;
+
+-- Master Konfigurasi Jenis Penghimpunan (Single Source of Truth untuk KitaDuta & lazmitra.my.id)
+CREATE TABLE IF NOT EXISTS jenis_penghimpunan (
+    id BIGSERIAL PRIMARY KEY,
+    program_id VARCHAR(60) NOT NULL UNIQUE,
+    nama VARCHAR(80) NOT NULL UNIQUE,
+    aliases TEXT NOT NULL DEFAULT '',
+    visible BOOLEAN NOT NULL DEFAULT TRUE,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    persen_laz DOUBLE PRECISION NOT NULL DEFAULT 15,
+    persen_daerah DOUBLE PRECISION NOT NULL DEFAULT 50,
+    persen_wilayah DOUBLE PRECISION NOT NULL DEFAULT 35,
+    urutan INT NOT NULL DEFAULT 100,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_jenis_penghimpunan_urutan ON jenis_penghimpunan (urutan, id);
+
+INSERT INTO jenis_penghimpunan (program_id, nama, aliases, visible, is_default, persen_laz, persen_daerah, persen_wilayah, urutan) VALUES
+    ('zakat_fitrah', 'Zakat Fitrah', 'fitrah,zakat_fitrah', TRUE, TRUE, 12.5, 50, 37.5, 1),
+    ('zakat_maal', 'Zakat Maal/Zakat Profesi', 'maal,profesi,zakat_maal,zakat maal,zakat profesi', TRUE, TRUE, 12.5, 50, 37.5, 2),
+    ('fidyah', 'Fidyah', 'fidyah', TRUE, TRUE, 12.5, 50, 37.5, 3),
+    ('infak_sedekah', 'Infak Sedekah', 'sedekah,infak_sedekah,infak', TRUE, TRUE, 20, 50, 30, 4),
+    ('infak_terikat_daerah', 'Infak Terikat Daerah', 'infak_terikat,infak_terikat_daerah,infak terikat', TRUE, TRUE, 10, 70, 20, 5),
+    ('infak_palestina', 'Infak Palestina', 'infak_palestina,palestina,dunia_islam,bantuan dunia islam', TRUE, TRUE, 15, 35, 50, 6)
+ON CONFLICT (program_id) DO NOTHING;
