@@ -477,10 +477,10 @@
     <nav class="bg-slate-900 text-white sticky top-0 z-20 shadow-md border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
         <div class="flex items-center space-x-3">
-          <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs">Admin</span>
+          <span id="admin-role-badge" class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs">Super Admin</span>
           <div>
             <span class="font-bold text-base sm:text-lg tracking-tight block leading-tight">Portal Manajemen Duta Zakat</span>
-            <span class="text-[11px] text-slate-400 hidden sm:block">Panel Kendali Penghimpunan, Mitra & Distribusi</span>
+            <span id="admin-scope-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Panel Kendali Penghimpunan, Mitra & Distribusi</span>
           </div>
         </div>
         <div class="flex items-center space-x-3 sm:space-x-4">
@@ -1238,28 +1238,51 @@
             </div>
 
             <!-- MANAJEMEN AKUN ADMINISTRATOR -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div id="admin-management-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
               <div class="px-6 py-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
-                <h3 class="text-base font-bold">🛡️ Manajemen Akun Administrator</h3>
-                <p class="text-xs text-slate-300 mt-0.5">Kelola siapa saja yang memiliki hak akses penuh ke Portal Admin.</p>
+                <h3 class="text-base font-bold">🛡️ Manajemen Akun Administrator &amp; Admin Per Daerah</h3>
+                <p class="text-xs text-slate-300 mt-0.5">Atur Super Admin (semua daerah) atau Admin Daerah (akses terbatas hanya untuk duta &amp; data di daerahnya).</p>
               </div>
 
               <div class="p-6 space-y-6">
-                <form id="add-admin-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <form id="add-admin-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-gray-50 p-4 rounded-xl border border-gray-200">
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Administrator</label>
-                    <input type="text" id="adm-nama" required minlength="2" maxlength="80" placeholder="Contoh: Budi Admin"
-                      class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                    <input type="text" id="adm-nama" required minlength="2" maxlength="80" placeholder="Contoh: Admin Tangerang"
+                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
                   </div>
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">No. WhatsApp (Login)</label>
                     <input type="text" id="adm-noWa" required placeholder="08123456789"
-                      class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">PIN Akses Admin (6 Digit)</label>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">PIN (6 Digit)</label>
                     <input type="password" id="adm-pin" required minlength="6" maxlength="6" pattern="\d{6}" placeholder="999999"
-                      class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Role Akses</label>
+                    <select id="adm-role" onchange="toggleAdminDaerahInput('adm-role', 'adm-daerah-wrap', 'adm-daerah')"
+                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      <option value="super_admin">Super Admin (Semua)</option>
+                      <option value="admin_daerah">Admin Daerah</option>
+                    </select>
+                  </div>
+                  <div id="adm-daerah-wrap" class="hidden">
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah Daerah</label>
+                    <select id="adm-daerah"
+                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      <option value="">-- Pilih Daerah --</option>
+                      <option value="Kota Tangerang">Kota Tangerang</option>
+                      <option value="Tangerang Selatan">Tangerang Selatan</option>
+                      <option value="Kab. Tangerang">Kab. Tangerang</option>
+                      <option value="Cilegon">Cilegon</option>
+                      <option value="Kota Serang">Kota Serang</option>
+                      <option value="Kab. Serang">Kab. Serang</option>
+                      <option value="Pandeglang">Pandeglang</option>
+                      <option value="Lebak">Lebak</option>
+                    </select>
                   </div>
                   <div>
                     <button type="submit" id="btn-add-admin"
@@ -1274,6 +1297,7 @@
                     <thead>
                       <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
                         <th class="py-3 px-6">Nama Administrator</th>
+                        <th class="py-3 px-6">Role &amp; Wilayah</th>
                         <th class="py-3 px-6">Nomor WhatsApp Login</th>
                         <th class="py-3 px-6">PIN Akses</th>
                         <th class="py-3 px-6 text-center">Aksi</th>
@@ -1314,6 +1338,31 @@
           <label class="block text-xs font-semibold text-gray-600 mb-1">PIN Baru (6 Digit) <span class="font-normal text-gray-400">(Kosongkan jika tidak diubah)</span></label>
           <input type="password" id="edit-adm-pin" minlength="6" maxlength="6" pattern="\d{6}" placeholder="••••••"
             class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Role Akses</label>
+            <select id="edit-adm-role" onchange="toggleAdminDaerahInput('edit-adm-role', 'edit-adm-daerah-wrap', 'edit-adm-daerah')"
+              class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+              <option value="super_admin">Super Admin (Semua Daerah)</option>
+              <option value="admin_daerah">Admin Daerah</option>
+            </select>
+          </div>
+          <div id="edit-adm-daerah-wrap" class="hidden">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah Daerah</label>
+            <select id="edit-adm-daerah"
+              class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+              <option value="">-- Pilih Daerah --</option>
+              <option value="Kota Tangerang">Kota Tangerang</option>
+              <option value="Tangerang Selatan">Tangerang Selatan</option>
+              <option value="Kab. Tangerang">Kab. Tangerang</option>
+              <option value="Cilegon">Cilegon</option>
+              <option value="Kota Serang">Kota Serang</option>
+              <option value="Kab. Serang">Kab. Serang</option>
+              <option value="Pandeglang">Pandeglang</option>
+              <option value="Lebak">Lebak</option>
+            </select>
+          </div>
         </div>
         <div class="pt-3 border-t border-gray-100 flex justify-end gap-2">
           <button type="button" onclick="closeEditAdminModal()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">
@@ -2494,6 +2543,28 @@
       }
       document.getElementById('admin-section').classList.remove('hidden');
 
+      const isAdminDaerah = adminData.currentAdminRole === 'admin_daerah' && Boolean(adminData.currentAdminDaerah);
+      const roleBadgeEl = document.getElementById('admin-role-badge');
+      const scopeSubEl = document.getElementById('admin-scope-subtitle');
+      if (roleBadgeEl) {
+        roleBadgeEl.textContent = isAdminDaerah ? `Admin • ${adminData.currentAdminDaerah}` : 'Super Admin';
+        roleBadgeEl.className = isAdminDaerah
+          ? 'px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-sky-400 text-slate-950 rounded-lg shadow-xs'
+          : 'px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs';
+      }
+      if (scopeSubEl) {
+        scopeSubEl.textContent = isAdminDaerah
+          ? `Cakupan Wilayah Khusus: ${adminData.currentAdminDaerah}`
+          : 'Panel Kendali Penghimpunan, Mitra & Distribusi (Semua Daerah)';
+      }
+
+      const tabLembagaBtn = document.getElementById('tab-btn-lembaga');
+      const settingsFormEl = document.getElementById('settings-form');
+      const adminMgmtCard = document.getElementById('admin-management-card');
+      if (tabLembagaBtn) tabLembagaBtn.classList.toggle('hidden', isAdminDaerah);
+      if (settingsFormEl) settingsFormEl.classList.toggle('hidden', isAdminDaerah);
+      if (adminMgmtCard) adminMgmtCard.classList.toggle('hidden', isAdminDaerah);
+
       document.getElementById('admin-stat-member').textContent = adminData.members.length + ' Member';
       document.getElementById('admin-stat-lembaga').textContent = adminData.lembagaList.length + ' Lembaga';
       document.getElementById('admin-stat-total').textContent = formatRupiah(adminData.totalGlobal);
@@ -2533,16 +2604,22 @@
       const selectEditDaerah = document.getElementById('edit-daerah');
       const selectFilterDaerah = document.getElementById('filter-member-daerah');
       const prevDaerahFilter = selectFilterDaerah ? (selectFilterDaerah.value || 'ALL') : 'ALL';
-      if (selectAddDaerah) selectAddDaerah.innerHTML = '<option value="">-- Pilih Daerah --</option>';
-      if (selectEditDaerah) selectEditDaerah.innerHTML = '<option value="">-- Pilih Daerah --</option>';
-      if (selectFilterDaerah) selectFilterDaerah.innerHTML = '<option value="ALL">Semua Daerah</option>';
+      if (selectAddDaerah) selectAddDaerah.innerHTML = isAdminDaerah ? '' : '<option value="">-- Pilih Daerah --</option>';
+      if (selectEditDaerah) selectEditDaerah.innerHTML = isAdminDaerah ? '' : '<option value="">-- Pilih Daerah --</option>';
+      if (selectFilterDaerah) selectFilterDaerah.innerHTML = isAdminDaerah ? '' : '<option value="ALL">Semua Daerah</option>';
       daerahList.forEach(d => {
         const safeD = escapeHtml(d);
         if (selectAddDaerah) selectAddDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
         if (selectEditDaerah) selectEditDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
         if (selectFilterDaerah) selectFilterDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
       });
-      if (selectFilterDaerah) selectFilterDaerah.value = prevDaerahFilter;
+      if (isAdminDaerah && adminData.currentAdminDaerah) {
+        if (selectAddDaerah) selectAddDaerah.value = adminData.currentAdminDaerah;
+        if (selectEditDaerah) selectEditDaerah.value = adminData.currentAdminDaerah;
+        if (selectFilterDaerah) selectFilterDaerah.value = adminData.currentAdminDaerah;
+      } else if (selectFilterDaerah) {
+        selectFilterDaerah.value = prevDaerahFilter;
+      }
 
       renderImportBatchesTable(adminData.importBatches || []);
       filterMemberTable();
@@ -3357,6 +3434,17 @@
         .rollbackImportBatch(currentSessionToken, batchId);
     }
 
+    function toggleAdminDaerahInput(roleSelectId, wrapId, daerahSelectId) {
+      const roleEl = document.getElementById(roleSelectId);
+      const wrapEl = document.getElementById(wrapId);
+      const daerahEl = document.getElementById(daerahSelectId);
+      if (!roleEl || !wrapEl || !daerahEl) return;
+      const isDaerah = roleEl.value === 'admin_daerah';
+      wrapEl.classList.toggle('hidden', !isDaerah);
+      daerahEl.required = isDaerah;
+      if (!isDaerah) daerahEl.value = '';
+    }
+
     function renderAdminAccountsTable(list) {
       const tbody = document.getElementById('admin-list-tbody');
       tbody.innerHTML = '';
@@ -3365,6 +3453,10 @@
         const cleanSessionWa = currentAdminPhone.replace(/\D/g, '').replace(/^0/, '62');
         const cleanRowWa = adm.noWa.replace(/\D/g, '').replace(/^0/, '62');
         const isMe = (cleanSessionWa && cleanSessionWa === cleanRowWa);
+        const isDaerah = adm.adminRole === 'admin_daerah' && adm.daerah;
+        const roleBadge = isDaerah
+          ? `<span class="px-2.5 py-0.5 text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 rounded-full">📍 Admin Daerah: ${escapeHtml(adm.daerah)}</span>`
+          : `<span class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full">👑 Super Admin (Semua)</span>`;
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-gray-50';
@@ -3373,6 +3465,7 @@
             ${escapeHtml(adm.nama)}
             ${isMe ? '<span class="ml-2 px-2 py-0.5 text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 rounded-full">Sedang Aktif</span>' : ''}
           </td>
+          <td class="py-3 px-6 whitespace-nowrap">${roleBadge}</td>
           <td class="py-3 px-6 font-mono text-gray-700">${escapeHtml(adm.noWa)}</td>
           <td class="py-3 px-6 font-mono text-gray-500">••••••</td>
           <td class="py-3 px-6 text-center whitespace-nowrap">
@@ -3401,6 +3494,9 @@
       document.getElementById('edit-adm-nama').value = adm.nama;
       document.getElementById('edit-adm-noWa').value = adm.noWa;
       document.getElementById('edit-adm-pin').value = '';
+      document.getElementById('edit-adm-role').value = adm.adminRole === 'admin_daerah' ? 'admin_daerah' : 'super_admin';
+      toggleAdminDaerahInput('edit-adm-role', 'edit-adm-daerah-wrap', 'edit-adm-daerah');
+      document.getElementById('edit-adm-daerah').value = adm.daerah || '';
 
       document.getElementById('edit-admin-modal').classList.remove('hidden');
     }
@@ -3420,7 +3516,9 @@
         rowIndex: document.getElementById('edit-adm-rowIndex').value,
         nama: document.getElementById('edit-adm-nama').value,
         noWa: document.getElementById('edit-adm-noWa').value,
-        pin: document.getElementById('edit-adm-pin').value
+        pin: document.getElementById('edit-adm-pin').value,
+        adminRole: document.getElementById('edit-adm-role').value,
+        daerah: document.getElementById('edit-adm-daerah').value
       };
 
       google.script.run
@@ -3456,7 +3554,9 @@
       const payload = {
         nama: document.getElementById('adm-nama').value,
         noWa: document.getElementById('adm-noWa').value,
-        pin: document.getElementById('adm-pin').value
+        pin: document.getElementById('adm-pin').value,
+        adminRole: document.getElementById('adm-role').value,
+        daerah: document.getElementById('adm-daerah').value
       };
 
       google.script.run
@@ -3465,6 +3565,7 @@
           btn.textContent = '+ Tambah Admin';
           if (res.success) {
             document.getElementById('add-admin-form').reset();
+            toggleAdminDaerahInput('adm-role', 'adm-daerah-wrap', 'adm-daerah');
             renderAdminPortal(res.adminData);
             alert('Akun administrator baru berhasil ditambahkan!');
           } else {

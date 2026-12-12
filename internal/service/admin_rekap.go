@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -18,9 +19,11 @@ type ImportRekapRow struct {
 }
 
 func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga string, rows []ImportRekapRow, sendWa bool) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	cleanLembaga := security.SanitizeText(lembaga, 80)
 	if cleanLembaga == "" || len(rows) == 0 {
@@ -30,7 +33,7 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	now := time.Now().In(s.Timezone)
 	tglArsip := now.Format("2006-01-02 15:04")
 	today := now.Format("2006-01-02")
-	batchId := "BATCH-" + now.Format("20060102-150405")
+	batchId := fmt.Sprintf("BATCH-%s-%03d", now.Format("20060102-150405"), now.Nanosecond()/1e6)
 
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -38,23 +41,42 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	}
 	defer tx.Rollback(ctx)
 
-	// 1. Archive existing rows for this lembaga into riwayat_arsip
-	tag, err := tx.Exec(ctx, `
-		INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah)
-		SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
-		       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
-		       daerah
-		FROM rekap_penghimpunan
-		WHERE LOWER(lembaga_zakat) = LOWER($3)
-	`, tglArsip, "ARSIP-"+today, cleanLembaga)
-	if err != nil {
-		return nil, err
-	}
-	archivedCount := tag.RowsAffected()
+	// 1. Archive existing rows for this lembaga (scoped to daerah if admin_daerah)
+	var archivedCount int64
+	if scopeDaerah != "" {
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah)
+			SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+			       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+			       daerah
+			FROM rekap_penghimpunan
+			WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)
+		`, tglArsip, "ARSIP-"+today, cleanLembaga, scopeDaerah)
+		if err != nil {
+			return nil, err
+		}
+		archivedCount = tag.RowsAffected()
 
-	// 2. Delete archived rows from rekap_penghimpunan
-	if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga); err != nil {
-		return nil, err
+		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, scopeDaerah); err != nil {
+			return nil, err
+		}
+	} else {
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah)
+			SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+			       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+			       daerah
+			FROM rekap_penghimpunan
+			WHERE LOWER(lembaga_zakat) = LOWER($3)
+		`, tglArsip, "ARSIP-"+today, cleanLembaga)
+		if err != nil {
+			return nil, err
+		}
+		archivedCount = tag.RowsAffected()
+
+		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga); err != nil {
+			return nil, err
+		}
 	}
 
 	// 3. Insert new rows
@@ -90,6 +112,13 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 			LIMIT 1
 		`, cleanLembaga, cleanId).Scan(&memberDaerah)
 		daerahFinal := CanonicalDaerah(memberDaerah)
+		if scopeDaerah != "" {
+			if daerahFinal != "" && !strings.EqualFold(daerahFinal, scopeDaerah) {
+				// Skip rows belonging to another daerah when imported by admin_daerah
+				continue
+			}
+			daerahFinal = scopeDaerah
+		}
 		if daerahFinal == "" {
 			daerahFinal = DaerahBelumDipetakan
 		}
@@ -107,7 +136,7 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		return nil, err
 	}
 
-	updatedAdminData, err := s.BuildAdminDashboardData(ctx)
+	updatedAdminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -134,9 +163,11 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 }
 
 func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId string) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	cleanBatch := strings.TrimSpace(batchId)
 	if cleanBatch == "" {
@@ -151,44 +182,83 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 
 	// Find target lembaga for this active batch
 	var targetLembaga string
-	err = tx.QueryRow(ctx, `SELECT lembaga_zakat FROM rekap_penghimpunan WHERE batch_id = $1 LIMIT 1`, cleanBatch).Scan(&targetLembaga)
+	if scopeDaerah != "" {
+		err = tx.QueryRow(ctx, `SELECT lembaga_zakat FROM rekap_penghimpunan WHERE batch_id = $1 AND LOWER(daerah) = LOWER($2) LIMIT 1`, cleanBatch, scopeDaerah).Scan(&targetLembaga)
+	} else {
+		err = tx.QueryRow(ctx, `SELECT lembaga_zakat FROM rekap_penghimpunan WHERE batch_id = $1 LIMIT 1`, cleanBatch).Scan(&targetLembaga)
+	}
 	if err != nil {
-		return map[string]any{"success": false, "message": "Hanya batch dengan status Aktif yang dapat dibatalkan."}, nil
+		return map[string]any{"success": false, "message": "Hanya batch aktif pada wilayah Anda yang dapat dibatalkan."}, nil
 	}
 
 	// Delete active batch rows
-	delTag, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE batch_id = $1`, cleanBatch)
-	if err != nil {
-		return nil, err
-	}
-	deletedCount := delTag.RowsAffected()
-
-	// Find latest archived batch for targetLembaga
-	var latestArsipBatch string
-	var restoredCount int64
-	err = tx.QueryRow(ctx, `
-		SELECT batch_id FROM riwayat_arsip
-		WHERE LOWER(lembaga_zakat) = LOWER($1)
-		ORDER BY id DESC
-		LIMIT 1
-	`, targetLembaga).Scan(&latestArsipBatch)
-
-	if err == nil && strings.TrimSpace(latestArsipBatch) != "" {
-		insTag, err := tx.Exec(ctx, `
-			INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah)
-			SELECT tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id,
-			       CASE WHEN COALESCE(TRIM(daerah), '') = '' THEN 'BELUM_DIPETAKAN' ELSE daerah END
-			FROM riwayat_arsip
-			WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2
-			ORDER BY id ASC
-		`, targetLembaga, latestArsipBatch)
+	var deletedCount int64
+	if scopeDaerah != "" {
+		delTag, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE batch_id = $1 AND LOWER(daerah) = LOWER($2)`, cleanBatch, scopeDaerah)
 		if err != nil {
 			return nil, err
 		}
-		restoredCount = insTag.RowsAffected()
-
-		if _, err := tx.Exec(ctx, `DELETE FROM riwayat_arsip WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2`, targetLembaga, latestArsipBatch); err != nil {
+		deletedCount = delTag.RowsAffected()
+	} else {
+		delTag, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE batch_id = $1`, cleanBatch)
+		if err != nil {
 			return nil, err
+		}
+		deletedCount = delTag.RowsAffected()
+	}
+
+	// Find latest archived batch for targetLembaga (scoped if admin_daerah)
+	var latestArsipBatch string
+	var restoredCount int64
+	if scopeDaerah != "" {
+		err = tx.QueryRow(ctx, `
+			SELECT batch_id FROM riwayat_arsip
+			WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)
+			ORDER BY id DESC
+			LIMIT 1
+		`, targetLembaga, scopeDaerah).Scan(&latestArsipBatch)
+	} else {
+		err = tx.QueryRow(ctx, `
+			SELECT batch_id FROM riwayat_arsip
+			WHERE LOWER(lembaga_zakat) = LOWER($1)
+			ORDER BY id DESC
+			LIMIT 1
+		`, targetLembaga).Scan(&latestArsipBatch)
+	}
+
+	if err == nil && strings.TrimSpace(latestArsipBatch) != "" {
+		if scopeDaerah != "" {
+			insTag, err := tx.Exec(ctx, `
+				INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah)
+				SELECT tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id,
+				       CASE WHEN COALESCE(TRIM(daerah), '') = '' THEN 'BELUM_DIPETAKAN' ELSE daerah END
+				FROM riwayat_arsip
+				WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2 AND LOWER(daerah) = LOWER($3)
+				ORDER BY id ASC
+			`, targetLembaga, latestArsipBatch, scopeDaerah)
+			if err != nil {
+				return nil, err
+			}
+			restoredCount = insTag.RowsAffected()
+			if _, err := tx.Exec(ctx, `DELETE FROM riwayat_arsip WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2 AND LOWER(daerah) = LOWER($3)`, targetLembaga, latestArsipBatch, scopeDaerah); err != nil {
+				return nil, err
+			}
+		} else {
+			insTag, err := tx.Exec(ctx, `
+				INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah)
+				SELECT tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id,
+				       CASE WHEN COALESCE(TRIM(daerah), '') = '' THEN 'BELUM_DIPETAKAN' ELSE daerah END
+				FROM riwayat_arsip
+				WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2
+				ORDER BY id ASC
+			`, targetLembaga, latestArsipBatch)
+			if err != nil {
+				return nil, err
+			}
+			restoredCount = insTag.RowsAffected()
+			if _, err := tx.Exec(ctx, `DELETE FROM riwayat_arsip WHERE LOWER(lembaga_zakat) = LOWER($1) AND batch_id = $2`, targetLembaga, latestArsipBatch); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -196,7 +266,7 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}

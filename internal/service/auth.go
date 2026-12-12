@@ -216,13 +216,13 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 
 	// 1. Check Administrator
 	var adminID int64
-	var adminRawWa, adminPinHash, adminNama string
+	var adminRawWa, adminPinHash, adminNama, adminRole, adminDaerah string
 	err := s.Pool.QueryRow(ctx, `
-		SELECT id, no_wa, pin_hash, nama_admin
+		SELECT id, no_wa, pin_hash, nama_admin, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '')
 		FROM data_admin
 		WHERE no_wa_norm = $1
 		LIMIT 1
-	`, cleanWa).Scan(&adminID, &adminRawWa, &adminPinHash, &adminNama)
+	`, cleanWa).Scan(&adminID, &adminRawWa, &adminPinHash, &adminNama, &adminRole, &adminDaerah)
 
 	if err == nil && security.VerifyPinMatch(adminPinHash, cleanPin) {
 		s.RateLimiter.Reset("LOGIN_FAIL", cleanWa)
@@ -236,19 +236,28 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 		if nama == "" {
 			nama = "Administrator"
 		}
+		adminRole = strings.ToLower(strings.TrimSpace(adminRole))
+		adminDaerah = CanonicalDaerah(adminDaerah)
+		if adminRole != "admin_daerah" || adminDaerah == "" {
+			adminRole = "super_admin"
+			adminDaerah = ""
+		}
 
-		token, err := s.Sessions.Create(ctx, security.SessionPayload{
-			Role:     "admin",
-			NoWa:     cleanWa,
-			RawWa:    adminRawWa,
-			Nama:     nama,
-			RowIndex: adminID,
-		})
+		sessPayload := security.SessionPayload{
+			Role:      "admin",
+			AdminRole: adminRole,
+			Daerah:    adminDaerah,
+			NoWa:      cleanWa,
+			RawWa:     adminRawWa,
+			Nama:      nama,
+			RowIndex:  adminID,
+		}
+		token, err := s.Sessions.Create(ctx, sessPayload)
 		if err != nil {
 			return nil, err
 		}
 
-		adminData, err := s.BuildAdminDashboardData(ctx)
+		adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, sessPayload.ScopedDaerah())
 		if err != nil {
 			return nil, err
 		}
@@ -256,6 +265,8 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 		return map[string]any{
 			"success":      true,
 			"role":         "admin",
+			"adminRole":    adminRole,
+			"adminDaerah":  adminDaerah,
 			"sessionToken": token,
 			"adminName":    nama,
 			"adminWa":      adminRawWa,

@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS data_admin (
     nama_admin VARCHAR(80) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE data_admin ADD COLUMN IF NOT EXISTS admin_role VARCHAR(30) NOT NULL DEFAULT 'super_admin';
+ALTER TABLE data_admin ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS data_member (
     id BIGSERIAL PRIMARY KEY,
@@ -142,6 +144,8 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS admin_role VARCHAR(30) NOT NULL DEFAULT 'super_admin';
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions (expires_at);
 
 -- Tabel Khusus Sinkronisasi lazmitra.my.id (/admin/input, /admin, /live)

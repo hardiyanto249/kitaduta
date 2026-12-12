@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan UAT — Pengaturan Jenis Penghimpunan &amp; Toggle Visible Target</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --emerald: #059669;
+      --emerald-dark: #064e3b;
+      --emerald-soft: #ecfdf5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #064e3b 65%, #059669 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 30px 34px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      margin-bottom: 22px;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14px; max-width: 820px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .meta-item {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+    .meta-item span { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-item strong { color: #f8fafc; font-weight: 700; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    .kpi-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); font-weight: 700; }
+    .kpi-card .value { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .kpi-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .text-emerald { color: var(--emerald); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    section h2 {
+      margin: 0 0 14px;
+      font-size: 17.5px;
+      color: var(--emerald-dark);
+      border-bottom: 2px solid var(--emerald-soft);
+      padding-bottom: 8px;
+    }
+    .callout {
+      background: var(--emerald-soft);
+      border-left: 4px solid var(--emerald);
+      color: var(--emerald-dark);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+    tr:hover td { background: #f8fafc; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .badge-pass {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .badge-mod {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .check-list { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+    .check-list li { margin-bottom: 6px; }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 24px;
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      section, .kpi-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="pill">User Acceptance Testing (UAT) Report &bull; Passed 100%</div>
+      <h1>Laporan UAT — Pengaturan Jenis Penghimpunan &amp; Toggle Visible Target</h1>
+      <p>Pengujian penerimaan end-to-end untuk fitur manajemen jenis penghimpunan terpusat (tambah/hapus jenis tambahan, proteksi 6 jenis bawaan, tombol/tick <code>Visible</code> yang mengontrol tampilan serta perhitungan pencapaian target, reward, leaderboard, dan bagi hasil) secara sinkron pada <strong>KitaDuta</strong> dan <strong>LAZMitra</strong>.</p>
+      <div class="meta-grid">
+        <div class="meta-item"><span>Tanggal Eksekusi</span><strong>12 Desember 2026 (22:07 WIB)</strong></div>
+        <div class="meta-item"><span>Commit / Branch</span><strong><code>main</code> (<code>86ed3fd</code>)</strong></div>
+        <div class="meta-item"><span>Lingkungan Uji Fungsional</span><strong>Lokal (<code>:8090</code> &amp; <code>:3011</code>) + DB Bersama</strong></div>
+        <div class="meta-item"><span>Smoke Check Produksi</span><strong><code>kitaduta.lazmitra.my.id</code> &amp; <code>lazmitra.my.id</code></strong></div>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Total Skenario Uji</div>
+        <div class="value text-blue">10</div>
+        <div class="sub">End-to-end API, DB, UI &amp; Produksi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Lulus (PASS)</div>
+        <div class="value text-emerald">10</div>
+        <div class="sub">100% sesuai kriteria penerimaan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Gagal (FAIL)</div>
+        <div class="value text-red">0</div>
+        <div class="sub">Tidak ada cacat/regresi ditemukan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Unit Test Go</div>
+        <div class="value text-emerald">PASS</div>
+        <div class="sub"><code>go test ./...</code> &amp; <code>next build</code> sukses</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Ringkasan Eksekutif &amp; Kesimpulan</h2>
+      <div class="callout">
+        <strong>Keputusan UAT: DITERIMA (ACCEPTED FOR PRODUCTION).</strong> Seluruh 10 skenario uji lulus 100%. Konfigurasi jenis penghimpunan kini berjalan dalam satu sumber tunggal (tabel <code>jenis_penghimpunan</code> di PostgreSQL <code>kitadutazakat</code>) yang dikelola dari Tab 5 Pengaturan KitaDuta dan otomatis tercermin secara real-time di <code>lazmitra.my.id</code>.
+      </div>
+      <ul class="check-list">
+        <li><strong>6 Jenis Bawaan (Kanonik API 3rd Party):</strong> <code>Zakat Fitrah</code>, <code>Zakat Maal/Zakat Profesi</code>, <code>Fidyah</code>, <code>Infak Sedekah</code>, <code>Infak Terikat Daerah</code>, <code>Infak Palestina</code> dapat di-toggle <code>Visible</code> / <code>Sembunyi</code>, namun <strong>terkunci dari penghapusan</strong> (<code>is_default = TRUE</code>).</li>
+        <li><strong>Jenis Tambahan:</strong> Admin dapat menambahkan jenis baru (mis. <code>Wakaf Tunai</code> / <code>wakaf_tunai</code>) beserta persentase split LAZ/Daerah/Wilayah &amp; status <code>Visible</code>, serta dapat menghapusnya kembali.</li>
+        <li><strong>Akurasi Perhitungan Target &amp; Reward:</strong> Saat <code>Fidyah</code> (Rp 1.000.000) dan <code>Wakaf Tunai</code> (Rp 2.000.000) di-set <code>Visible = false</code>, total terhimpun Admin &amp; Member turun presisi dari <strong>Rp 8.000.000</strong> menjadi <strong>Rp 5.000.000</strong>, estimasi reward (5%) turun presisi dari <strong>Rp 400.000</strong> menjadi <strong>Rp 250.000</strong>, dan keduanya disembunyikan dari grafik, tabel bagi hasil, riwayat member, serta <code>lazmitra.my.id</code>.</li>
+        <li><strong>Integritas Data Historis:</strong> Saat dicentang kembali (<code>Visible = true</code>), seluruh nominal transaksi lama otomatis kembali masuk ke perhitungan target &amp; reward (kembali <strong>Rp 8.000.000</strong> / <strong>Rp 400.000</strong>) tanpa kehilangan data.</li>
+        <li><strong>Kebersihan Data Pasca-UAT:</strong> Batch impor sementara, member UAT, dan jenis uji <code>Wakaf Tunai</code> telah dibersihkan (rollback &amp; hapus) setelah pengujian selesai.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Matriks Hasil Pengujian (Test Cases)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Modul</th>
+              <th>Skenario Pengujian</th>
+              <th>Hasil yang Diharapkan</th>
+              <th>Hasil Aktual (Bukti Eksekusi)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>TC-01</strong></td>
+              <td><span class="badge-mod">KitaDuta Backend &amp; DB</span></td>
+              <td>Health check, Login Admin &amp; Seed 6 Jenis Bawaan</td>
+              <td><code>status=ok</code>, login berhasil, 6 jenis bawaan tersedia (<code>isDefault=true</code>)</td>
+              <td><code>status=ok</code>, <code>login=True</code>, <code>defaultCount=6</code>, <code>visibleCount=6</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-02</strong></td>
+              <td><span class="badge-mod">Sinkronisasi LAZMitra</span></td>
+              <td>LAZMitra membaca tabel <code>jenis_penghimpunan</code> dari PostgreSQL bersama</td>
+              <td>Daftar &amp; <code>program_id</code> di <code>/api/state</code> identik dengan KitaDuta</td>
+              <td>Seluruh <code>program_id</code> kanonik terbaca langsung dari PostgreSQL <code>kitadutazakat</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-03</strong></td>
+              <td><span class="badge-mod">Pengaturan Jenis (CRUD)</span></td>
+              <td>Tambah jenis baru <code>Wakaf Tunai</code> (<code>wakaf_tunai</code>) &amp; cek sinkronisasi ke LAZMitra</td>
+              <td>Tersimpan di KitaDuta (<code>isDefault=false</code>, <code>visible=true</code>) &amp; langsung tampil di LAZMitra (<code>aktif=true</code>)</td>
+              <td>KitaDuta <code>id=14</code>, <code>isDefault=False</code>; LAZMitra <code>program_id=wakaf_tunai</code>, <code>aktif=True</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-04</strong></td>
+              <td><span class="badge-mod">Validasi Pengaturan</span></td>
+              <td>Tolak penambahan jenis dengan nama atau <code>program_id</code> duplikat</td>
+              <td><code>success=false</code> dengan pesan validasi duplikasi</td>
+              <td><code>success=False</code>, pesan: <em>"Nama jenis atau kode program_id sudah terdaftar."</em></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-05</strong></td>
+              <td><span class="badge-mod">Perhitungan Target (Visible=True)</span></td>
+              <td>Impor transaksi Fidyah (1 jt) + Wakaf Tunai (2 jt) + Infak Sedekah (5 jt) saat semua <code>Visible=True</code></td>
+              <td><code>terkumpul=8.000.000</code>, <code>estimasiReward=400.000</code> (5%), <code>perJenis['Wakaf Tunai']=2.000.000</code></td>
+              <td><code>terkumpul=8000000</code>, <code>estimasiReward=400000</code>, <code>WakafTunai=2000000</code>, <code>totalDanaSplit=8000000</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-06</strong></td>
+              <td><span class="badge-mod">Toggle Visible=False</span></td>
+              <td>Matikan centang <code>Visible</code> untuk <code>Fidyah</code> (bawaan) &amp; <code>Wakaf Tunai</code> (tambahan)</td>
+              <td>Admin &amp; Member <code>terkumpul=5.000.000</code>, <code>reward=250.000</code>, <code>riwayat=1</code>, hilang dari <code>jenisList</code>, LAZMitra <code>aktif=false</code></td>
+              <td>Admin <code>terkumpul=5000000</code>, <code>reward=250000</code>; Member <code>terkumpul=5000000</code>, <code>riwayat=1</code>; LAZMitra <code>fidyah.aktif=False</code>, <code>wakaf.aktif=False</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-07</strong></td>
+              <td><span class="badge-mod">Integritas Data Historis</span></td>
+              <td>Aktifkan kembali <code>Visible=True</code> untuk <code>Fidyah</code> &amp; <code>Wakaf Tunai</code></td>
+              <td>Data transaksi lama otomatis kembali dihitung: <code>terkumpul=8.000.000</code>, <code>reward=400.000</code></td>
+              <td><code>terkumpul=8000000</code>, <code>reward=400000</code>, <code>visibleJenisCount=7</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-08</strong></td>
+              <td><span class="badge-mod">Proteksi Jenis Bawaan</span></td>
+              <td>Coba hapus jenis bawaan <code>Fidyah</code> via RPC <code>deleteJenisPenghimpunan</code></td>
+              <td>Ditolak (<code>success=false</code>) dengan pesan 6 jenis bawaan tidak boleh dihapus</td>
+              <td><code>success=False</code>, pesan: <em>"6 jenis bawaan (Fidyah) tidak boleh dihapus. Gunakan centang Visible untuk menyembunyikannya dari tampilan &amp; perhitungan target."</em></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-09</strong></td>
+              <td><span class="badge-mod">Hapus Jenis Tambahan</span></td>
+              <td>Hapus jenis tambahan <code>Wakaf Tunai</code> &amp; cek sinkronisasi ke LAZMitra</td>
+              <td>Berhasil dihapus (<code>success=true</code>), sisa 6 jenis bawaan di KitaDuta &amp; LAZMitra</td>
+              <td><code>success=True</code>, <code>KitaDutaCount=6</code>, <code>LAZMitraHasWakaf=False</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-10</strong></td>
+              <td><span class="badge-mod">Produksi VPS (Smoke Check)</span></td>
+              <td>Verifikasi live <code>kitaduta.lazmitra.my.id</code> &amp; <code>lazmitra.my.id</code> pasca-deploy</td>
+              <td><code>/health=ok</code>, handler UI baru terpasang, <code>lazmitra.my.id/api/state</code> memuat 6 jenis dari PostgreSQL</td>
+              <td><code>health=ok</code>, <code>UI_toggle=True</code>, <code>UI_add=True</code>, <code>LAZMitra_programs=6</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Cakupan Komponen yang Diverifikasi</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Area</th><th>File Utama</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Skema DB &amp; Migrasi</td>
+              <td><code>internal/db/migrations/001_init.sql</code>, <code>internal/db/db.go</code></td>
+              <td><span class="badge-pass">TERVERIFIKASI</span></td>
+            </tr>
+            <tr>
+              <td>Backend CRUD &amp; Filter Perhitungan</td>
+              <td><code>internal/service/jenis.go</code>, <code>dashboard.go</code>, <code>settings.go</code>, <code>wa.go</code>, <code>rest_api.go</code>, <code>admin_rekap.go</code></td>
+              <td><span class="badge-pass">TERVERIFIKASI</span></td>
+            </tr>
+            <tr>
+              <td>Frontend KitaDuta (Tab 5 &amp; Dashboard)</td>
+              <td><code>web/index.html</code></td>
+              <td><span class="badge-pass">TERVERIFIKASI</span></td>
+            </tr>
+            <tr>
+              <td>Sinkronisasi LAZMitra (Next.js)</td>
+              <td><code>lazmitra-app/src/lib/kitaduta-pg.ts</code>, <code>store.ts</code>, <code>realtime.ts</code>, <code>PortalClient.tsx</code>, <code>p/[slug]/page.tsx</code></td>
+              <td><span class="badge-pass">TERVERIFIKASI</span></td>
+            </tr>
+            <tr>
+              <td>Rollback &amp; Versioning</td>
+              <td>GitHub <code>hardiyanto249/kitaduta</code> — branch <code>main</code> (<code>86ed3fd</code>), tag backup <code>v1.0-before-jenis-visible</code></td>
+              <td><span class="badge-pass">TERVERIFIKASI</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer">
+      Portal Duta Zakat &amp; LAZMitra &bull; Laporan UAT Otomatis &bull; Dihasilkan pada 12 Desember 2026
+    </div>
+  </div>
+</body>
+</html>

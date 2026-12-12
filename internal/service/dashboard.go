@@ -12,13 +12,21 @@ import (
 )
 
 func (s *Service) GetAdminDashboardData(ctx context.Context, sessionToken string) (*model.AdminDashboardData, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
-	return s.BuildAdminDashboardData(ctx)
+	return s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
 }
 
 func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDashboardData, error) {
+	return s.BuildAdminDashboardDataForDaerah(ctx, "")
+}
+
+func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDaerah string) (*model.AdminDashboardData, error) {
+	scopeDaerah = CanonicalDaerah(scopeDaerah)
+	isScoped := scopeDaerah != ""
+
 	jenisConfigs := s.ReadJenisConfigs(ctx)
 	visibleJenisList := VisibleJenisNames(jenisConfigs)
 	visibleSet := VisibleJenisSet(jenisConfigs)
@@ -32,7 +40,7 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 
 	// 1. Active Rekap_Penghimpunan
 	rRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nominal_terkumpul, batch_id
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nominal_terkumpul, batch_id, COALESCE(daerah, '')
 		FROM rekap_penghimpunan
 		ORDER BY id ASC
 	`)
@@ -40,12 +48,15 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 		return nil, err
 	}
 	for rRows.Next() {
-		var tglRaw, lbgRaw, idDutaRaw, jenisRaw, batchId string
+		var tglRaw, lbgRaw, idDutaRaw, jenisRaw, batchId, rowDaerah string
 		var nom int64
-		if err := rRows.Scan(&tglRaw, &lbgRaw, &idDutaRaw, &jenisRaw, &nom, &batchId); err != nil {
+		if err := rRows.Scan(&tglRaw, &lbgRaw, &idDutaRaw, &jenisRaw, &nom, &batchId, &rowDaerah); err != nil {
 			continue
 		}
 		if nom <= 0 {
+			continue
+		}
+		if isScoped && !strings.EqualFold(CanonicalDaerah(rowDaerah), scopeDaerah) {
 			continue
 		}
 		lbg := strings.ToLower(strings.TrimSpace(lbgRaw))
@@ -95,7 +106,7 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 
 	// 2. Archived Riwayat_Arsip
 	aRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_laporan, lembaga_zakat, nominal_akumulasi, batch_id
+		SELECT tanggal_laporan, lembaga_zakat, nominal_akumulasi, batch_id, COALESCE(daerah, '')
 		FROM riwayat_arsip
 		ORDER BY id ASC
 	`)
@@ -103,13 +114,16 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 		return nil, err
 	}
 	for aRows.Next() {
-		var tglLap, lbgRaw, batchId string
+		var tglLap, lbgRaw, batchId, rowDaerah string
 		var nom int64
-		if err := aRows.Scan(&tglLap, &lbgRaw, &nom, &batchId); err != nil {
+		if err := aRows.Scan(&tglLap, &lbgRaw, &nom, &batchId, &rowDaerah); err != nil {
 			continue
 		}
 		batchId = strings.TrimSpace(batchId)
 		if batchId == "" || nom <= 0 {
+			continue
+		}
+		if isScoped && !strings.EqualFold(CanonicalDaerah(rowDaerah), scopeDaerah) {
 			continue
 		}
 		bg, ok := batchGroupMap[batchId]
@@ -157,6 +171,9 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 		var id, target int64
 		var idOrg, nama, noWa, lbg, idDuta, daerah string
 		if err := mRows.Scan(&id, &idOrg, &nama, &noWa, &lbg, &idDuta, &daerah, &target); err != nil {
+			continue
+		}
+		if isScoped && !strings.EqualFold(CanonicalDaerah(daerah), scopeDaerah) {
 			continue
 		}
 		lbgTrim := strings.TrimSpace(lbg)
@@ -231,7 +248,7 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 	// 5. Pending Applicants
 	pendingApplicants := make([]model.PendingApplicant, 0)
 	pRows, err := s.Pool.Query(ctx, `
-		SELECT id, timestamp_str, nama_lengkap, no_wa, lembaga_pilihan, domisili_keterangan, link_dokumen
+		SELECT id, timestamp_str, nama_lengkap, no_wa, lembaga_pilihan, domisili_keterangan, link_dokumen, COALESCE(daerah, '')
 		FROM pendaftaran_duta
 		WHERE status = 'Pending'
 		ORDER BY id ASC
@@ -241,42 +258,78 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 	}
 	for pRows.Next() {
 		var a model.PendingApplicant
-		if err := pRows.Scan(&a.RowIndex, &a.Timestamp, &a.Nama, &a.NoWa, &a.Lembaga, &a.Keterangan, &a.FileUrl); err == nil {
+		var appDaerah string
+		if err := pRows.Scan(&a.RowIndex, &a.Timestamp, &a.Nama, &a.NoWa, &a.Lembaga, &a.Keterangan, &a.FileUrl, &appDaerah); err == nil {
+			if isScoped {
+				resolvedAppDaerah := CanonicalDaerah(appDaerah)
+				if resolvedAppDaerah == "" {
+					resolvedAppDaerah = CanonicalDaerah(a.Keterangan)
+				}
+				if !strings.EqualFold(resolvedAppDaerah, scopeDaerah) {
+					continue
+				}
+			}
 			pendingApplicants = append(pendingApplicants, a)
 		}
 	}
 	pRows.Close()
 
-	// 6. Admins
+	// 6. Admins (hanya Super Admin yang melihat daftar seluruh admin)
 	admins := make([]model.AdminAccount, 0)
-	adRows, err := s.Pool.Query(ctx, `SELECT id, no_wa, nama_admin FROM data_admin ORDER BY id ASC`)
-	if err != nil {
-		return nil, err
-	}
-	for adRows.Next() {
-		var id int64
-		var noWa, nama string
-		if err := adRows.Scan(&id, &noWa, &nama); err == nil {
-			if strings.TrimSpace(nama) == "" {
-				nama = "Admin"
-			}
-			admins = append(admins, model.AdminAccount{
-				RowIndex: id,
-				NoWa:     strings.TrimSpace(noWa),
-				Pin:      "••••••",
-				Nama:     strings.TrimSpace(nama),
-			})
+	if !isScoped {
+		adRows, err := s.Pool.Query(ctx, `SELECT id, no_wa, nama_admin, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin ORDER BY id ASC`)
+		if err != nil {
+			return nil, err
 		}
+		for adRows.Next() {
+			var id int64
+			var noWa, nama, aRole, aDaerah string
+			if err := adRows.Scan(&id, &noWa, &nama, &aRole, &aDaerah); err == nil {
+				if strings.TrimSpace(nama) == "" {
+					nama = "Admin"
+				}
+				aRole = strings.ToLower(strings.TrimSpace(aRole))
+				aDaerah = CanonicalDaerah(aDaerah)
+				if aRole != "admin_daerah" || aDaerah == "" {
+					aRole = "super_admin"
+					aDaerah = ""
+				}
+				admins = append(admins, model.AdminAccount{
+					RowIndex:  id,
+					NoWa:      strings.TrimSpace(noWa),
+					Pin:       "••••••",
+					Nama:      strings.TrimSpace(nama),
+					AdminRole: aRole,
+					Daerah:    aDaerah,
+				})
+			}
+		}
+		adRows.Close()
 	}
-	adRows.Close()
 
 	baseSettings := s.ReadWaConfig(ctx)
+	outDaerahList := DaftarDaerah
+	outWaDaerah := s.ReadWaGatewayDaerahClient(ctx)
+	currentAdminRole := "super_admin"
+	if isScoped {
+		currentAdminRole = "admin_daerah"
+		outDaerahList = []string{scopeDaerah}
+		filteredWa := make([]model.DaerahWaConfig, 0, 1)
+		for _, dg := range outWaDaerah {
+			if strings.EqualFold(dg.Daerah, scopeDaerah) {
+				filteredWa = append(filteredWa, dg)
+			}
+		}
+		outWaDaerah = filteredWa
+	}
 
 	return &model.AdminDashboardData{
+		CurrentAdminRole:    currentAdminRole,
+		CurrentAdminDaerah:  scopeDaerah,
 		LembagaList:         lembagaList,
 		LembagaDetails:      lembagaDetails,
-		DaerahList:          DaftarDaerah,
-		WaGatewayDaerah:     s.ReadWaGatewayDaerahClient(ctx),
+		DaerahList:          outDaerahList,
+		WaGatewayDaerah:     outWaDaerah,
 		Members:             members,
 		TotalGlobal:         totalGlobal,
 		TotalEstimasiReward: totalEstimasiReward,

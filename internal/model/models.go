@@ -187,10 +187,12 @@ type PendingApplicant struct {
 }
 
 type AdminAccount struct {
-	RowIndex int64  `json:"rowIndex"`
-	NoWa     string `json:"noWa"`
-	Pin      string `json:"pin"`
-	Nama     string `json:"nama"`
+	RowIndex  int64  `json:"rowIndex"`
+	NoWa      string `json:"noWa"`
+	Pin       string `json:"pin"`
+	Nama      string `json:"nama"`
+	AdminRole string `json:"adminRole"`
+	Daerah    string `json:"daerah"`
 }
 
 type ImportBatchItem struct {
@@ -203,8 +205,10 @@ type ImportBatchItem struct {
 }
 
 type AdminDashboardData struct {
-	LembagaList         []string           `json:"lembagaList"`
-	LembagaDetails      []LembagaDetail    `json:"lembagaDetails"`
+	CurrentAdminRole    string                  `json:"currentAdminRole"`
+	CurrentAdminDaerah  string                  `json:"currentAdminDaerah"`
+	LembagaList         []string                `json:"lembagaList"`
+	LembagaDetails      []LembagaDetail         `json:"lembagaDetails"`
 	DaerahList          []string           `json:"daerahList"`
 	WaGatewayDaerah     []DaerahWaConfig   `json:"waGatewayDaerah"`
 	Members             []AdminMemberItem  `json:"members"`

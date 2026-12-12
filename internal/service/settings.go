@@ -140,7 +140,7 @@ type SaveSettingsForm struct {
 }
 
 func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, form SaveSettingsForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -351,13 +351,17 @@ type SaveWaGatewayDaerahForm struct {
 }
 
 func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, form SaveWaGatewayDaerahForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
 
 	canon := CanonicalDaerah(form.Daerah)
 	if canon == "" {
 		return map[string]any{"success": false, "message": "Daerah tidak valid. Pilih salah satu dari 8 daerah resmi."}, nil
+	}
+	if scope := sess.ScopedDaerah(); scope != "" && !strings.EqualFold(canon, scope) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Anda hanya dapat mengatur WA Gateway untuk daerah " + scope + "."}, nil
 	}
 
 	existingMap := s.ReadWaGatewayDaerahMap(ctx)
@@ -375,7 +379,7 @@ func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, 
 	}
 	endpoint := security.SanitizeText(form.CustomEndpoint, 250)
 
-	_, err := s.Pool.Exec(ctx, `
+	_, err = s.Pool.Exec(ctx, `
 		INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)
 		VALUES ($1, $2, $3, $4, $5, NOW())
 		ON CONFLICT (daerah) DO UPDATE
@@ -389,7 +393,7 @@ func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, 
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
 	if err != nil {
 		return nil, err
 	}
@@ -401,13 +405,17 @@ func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, 
 }
 
 func (s *Service) TestSendWaDaerah(ctx context.Context, sessionToken, daerah, targetPhone string) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
 
 	canon := CanonicalDaerah(daerah)
 	if canon == "" {
 		return map[string]any{"success": false, "message": "Daerah tidak valid."}, nil
+	}
+	if scope := sess.ScopedDaerah(); scope != "" && !strings.EqualFold(canon, scope) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Anda hanya dapat menguji WA Gateway untuk daerah " + scope + "."}, nil
 	}
 
 	baseCfg := s.ReadWaConfig(ctx)

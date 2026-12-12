@@ -26,9 +26,11 @@ type MemberForm struct {
 }
 
 func (s *Service) AddMember(ctx context.Context, sessionToken string, form MemberForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	idOrg := security.SanitizeText(form.IdOrg, 40)
 	nama := security.SanitizeText(form.Nama, 80)
@@ -38,6 +40,9 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 	lembaga := security.SanitizeText(form.Lembaga, 80)
 	idDuta := security.SanitizeText(form.IdDuta, 40)
 	daerah := CanonicalDaerah(form.Daerah)
+	if scopeDaerah != "" {
+		daerah = scopeDaerah
+	}
 	target := int64(form.Target)
 	if target < 0 {
 		target = 0
@@ -64,7 +69,7 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 		return map[string]any{"success": false, "message": "Nomor WhatsApp ini sudah terdaftar pada member lain."}, nil
 	}
 
-	_, err := s.Pool.Exec(ctx, `
+	_, err = s.Pool.Exec(ctx, `
 		INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`, idOrg, nama, rawWa, cleanWa, security.HashPin(pin), lembaga, idDuta, daerah, target)
@@ -72,7 +77,7 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -80,9 +85,11 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 }
 
 func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultLembaga string, rows []MemberForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	if len(rows) == 0 {
 		return map[string]any{"success": false, "message": "Tidak ada baris data duta valid untuk diimpor."}, nil
@@ -160,6 +167,9 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 		existingWa[cleanWa] = true
 		existingDutaKey[dutaKey] = true
 		daerah := CanonicalDaerah(r.Daerah)
+		if scopeDaerah != "" {
+			daerah = scopeDaerah
+		}
 
 		_, err := tx.Exec(ctx, `
 			INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi)
@@ -175,7 +185,7 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -188,9 +198,11 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 }
 
 func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form MemberForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	if form.RowIndex <= 0 {
 		return map[string]any{"success": false, "message": "Baris data tidak valid."}, nil
@@ -218,13 +230,16 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 		return map[string]any{"success": false, "message": "PIN baru wajib terdiri dari 6 digit angka."}, nil
 	}
 
-	var existingPinHash string
-	err := s.Pool.QueryRow(ctx, `SELECT pin_hash FROM data_member WHERE id = $1`, form.RowIndex).Scan(&existingPinHash)
+	var existingPinHash, existingDaerah string
+	err = s.Pool.QueryRow(ctx, `SELECT pin_hash, COALESCE(daerah, '') FROM data_member WHERE id = $1`, form.RowIndex).Scan(&existingPinHash, &existingDaerah)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris data tidak valid."}, nil
 		}
 		return nil, err
+	}
+	if scopeDaerah != "" && !strings.EqualFold(CanonicalDaerah(existingDaerah), scopeDaerah) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
 	}
 
 	// Ensure no duplicate WA on another member
@@ -242,6 +257,9 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 	}
 
 	daerah := CanonicalDaerah(form.Daerah)
+	if scopeDaerah != "" {
+		daerah = scopeDaerah
+	}
 	_, err = s.Pool.Exec(ctx, `
 		UPDATE data_member
 		SET id_organisasi = $1, nama_lengkap = $2, no_wa = $3, no_wa_norm = $4, pin_hash = $5,
@@ -252,7 +270,7 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -260,8 +278,22 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 }
 
 func (s *Service) DeleteMember(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
+	}
+	scopeDaerah := sess.ScopedDaerah()
+	if scopeDaerah != "" {
+		var targetDaerah string
+		if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(daerah, '') FROM data_member WHERE id = $1`, rowIndex).Scan(&targetDaerah); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
+			}
+			return nil, err
+		}
+		if !strings.EqualFold(CanonicalDaerah(targetDaerah), scopeDaerah) {
+			return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
+		}
 	}
 
 	tag, err := s.Pool.Exec(ctx, `DELETE FROM data_member WHERE id = $1`, rowIndex)
@@ -272,7 +304,7 @@ func (s *Service) DeleteMember(ctx context.Context, sessionToken string, rowInde
 		return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -280,17 +312,22 @@ func (s *Service) DeleteMember(ctx context.Context, sessionToken string, rowInde
 }
 
 func (s *Service) ResetMemberPinByAdmin(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	var nama, noWa, daerah string
-	err := s.Pool.QueryRow(ctx, `SELECT nama_lengkap, no_wa, daerah FROM data_member WHERE id = $1`, rowIndex).Scan(&nama, &noWa, &daerah)
+	err = s.Pool.QueryRow(ctx, `SELECT nama_lengkap, no_wa, daerah FROM data_member WHERE id = $1`, rowIndex).Scan(&nama, &noWa, &daerah)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
 		}
 		return nil, err
+	}
+	if scopeDaerah != "" && !strings.EqualFold(CanonicalDaerah(daerah), scopeDaerah) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
 	}
 
 	newPin := security.GenerateRandomPin()
@@ -312,7 +349,7 @@ func (s *Service) ResetMemberPinByAdmin(ctx context.Context, sessionToken string
 		waSent = SendSingleWa(cfg, noWa, pesanReset)
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -326,11 +363,12 @@ func (s *Service) ResetMemberPinByAdmin(ctx context.Context, sessionToken string
 }
 
 func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
 	if err != nil {
 		return nil, err
 	}
@@ -357,7 +395,7 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 	}
 	persen := fmt.Sprintf("%v", FormatPersenStr(targetMember.Terkumpul, targetMember.Target))
 	tglUpdate := FormatTanggalShort(time.Now().In(s.Timezone))
-	rincianAkad := BuildRincianAkadText(targetMember.PerJenis)
+	rincianAkad := BuildRincianAkadTextForList(adminData.JenisList, targetMember.PerJenis)
 
 	var rewardLine string
 	if targetMember.RewardEligible {
@@ -401,13 +439,15 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 }
 
 func (s *Service) SendMemberAccountInfo(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	var idOrg, nama, noWa, lembaga, idDuta, daerah string
 	var target int64
-	err := s.Pool.QueryRow(ctx, `
+	err = s.Pool.QueryRow(ctx, `
 		SELECT id_organisasi, nama_lengkap, no_wa, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi
 		FROM data_member WHERE id = $1
 	`, rowIndex).Scan(&idOrg, &nama, &noWa, &lembaga, &idDuta, &daerah, &target)
@@ -416,6 +456,9 @@ func (s *Service) SendMemberAccountInfo(ctx context.Context, sessionToken string
 			return map[string]any{"success": false, "message": "Data member tidak ditemukan."}, nil
 		}
 		return nil, err
+	}
+	if scopeDaerah != "" && !strings.EqualFold(CanonicalDaerah(daerah), scopeDaerah) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
 	}
 
 	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), daerah)
@@ -453,11 +496,12 @@ func (s *Service) SendMemberAccountInfo(ctx context.Context, sessionToken string
 }
 
 func (s *Service) SendManualBlastToAll(ctx context.Context, sessionToken string) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
 	if err != nil {
 		return nil, err
 	}

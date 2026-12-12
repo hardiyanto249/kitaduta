@@ -20,9 +20,11 @@ type ApproveApplicantPayload struct {
 }
 
 func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, payload ApproveApplicantPayload) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	idOrg := security.SanitizeText(payload.IdOrg, 40)
 	idDuta := security.SanitizeText(payload.IdDuta, 40)
@@ -41,13 +43,13 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 	}
 	defer tx.Rollback(ctx)
 
-	var nama, noWa, noWaNorm, storedPin, lembaga, status string
+	var nama, noWa, noWaNorm, storedPin, lembaga, status, appDaerah, domisili string
 	err = tx.QueryRow(ctx, `
-		SELECT nama_lengkap, no_wa, no_wa_norm, pin_pilihan, lembaga_pilihan, status
+		SELECT nama_lengkap, no_wa, no_wa_norm, pin_pilihan, lembaga_pilihan, status, COALESCE(daerah, ''), COALESCE(domisili_keterangan, '')
 		FROM pendaftaran_duta
 		WHERE id = $1
 		FOR UPDATE
-	`, payload.RowIndex).Scan(&nama, &noWa, &noWaNorm, &storedPin, &lembaga, &status)
+	`, payload.RowIndex).Scan(&nama, &noWa, &noWaNorm, &storedPin, &lembaga, &status, &appDaerah, &domisili)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Data pendaftar tidak ditemukan."}, nil
@@ -56,6 +58,16 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 	}
 	if strings.TrimSpace(status) != "Pending" {
 		return map[string]any{"success": false, "message": "Pendaftar ini sudah diproses sebelumnya."}, nil
+	}
+	resolvedDaerah := CanonicalDaerah(appDaerah)
+	if resolvedDaerah == "" {
+		resolvedDaerah = CanonicalDaerah(domisili)
+	}
+	if scopeDaerah != "" {
+		if !strings.EqualFold(resolvedDaerah, scopeDaerah) {
+			return map[string]any{"success": false, "message": "Akses ditolak: Pendaftar ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
+		}
+		resolvedDaerah = scopeDaerah
 	}
 
 	pinHash := strings.TrimSpace(storedPin)
@@ -73,9 +85,9 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 	}
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, target_pribadi)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, idOrg, nama, noWa, noWaNorm, pinHash, lembaga, idDuta, target); err != nil {
+		INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, idOrg, nama, noWa, noWaNorm, pinHash, lembaga, idDuta, resolvedDaerah, target); err != nil {
 		return nil, err
 	}
 
@@ -87,7 +99,7 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 		return nil, err
 	}
 
-	cfg := s.ReadWaConfig(ctx)
+	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), resolvedDaerah)
 	waSent := false
 	if strings.TrimSpace(cfg.ApiKey) != "" {
 		urlPortal := cfg.UrlPortal
@@ -108,7 +120,7 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 		waSent = SendSingleWa(cfg, noWa, pesanAktivasi)
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -120,8 +132,23 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 }
 
 func (s *Service) RejectApplicant(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
+	}
+	scopeDaerah := sess.ScopedDaerah()
+	if scopeDaerah != "" {
+		var appDaerah, domisili string
+		if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(daerah, ''), COALESCE(domisili_keterangan, '') FROM pendaftaran_duta WHERE id = $1`, rowIndex).Scan(&appDaerah, &domisili); err != nil {
+			return map[string]any{"success": false, "message": "Baris pendaftar tidak valid."}, nil
+		}
+		resolved := CanonicalDaerah(appDaerah)
+		if resolved == "" {
+			resolved = CanonicalDaerah(domisili)
+		}
+		if !strings.EqualFold(resolved, scopeDaerah) {
+			return map[string]any{"success": false, "message": "Akses ditolak: Pendaftar ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
+		}
 	}
 
 	tag, err := s.Pool.Exec(ctx, `UPDATE pendaftaran_duta SET status = 'Ditolak' WHERE id = $1`, rowIndex)
@@ -132,7 +159,7 @@ func (s *Service) RejectApplicant(ctx context.Context, sessionToken string, rowI
 		return map[string]any{"success": false, "message": "Baris pendaftar tidak valid."}, nil
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +176,7 @@ type LembagaForm struct {
 }
 
 func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -194,7 +221,7 @@ func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form Lemb
 }
 
 func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -261,7 +288,7 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 }
 
 func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -297,7 +324,7 @@ func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowInd
 }
 
 func (s *Service) TestSendWa(ctx context.Context, sessionToken, targetPhone string) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -322,14 +349,31 @@ func (s *Service) TestSendWa(ctx context.Context, sessionToken, targetPhone stri
 }
 
 type AdminForm struct {
-	RowIndex model.FlexInt `json:"rowIndex"`
-	Nama     string        `json:"nama"`
-	NoWa     string        `json:"noWa"`
-	Pin      string        `json:"pin"`
+	RowIndex  model.FlexInt `json:"rowIndex"`
+	Nama      string        `json:"nama"`
+	NoWa      string        `json:"noWa"`
+	Pin       string        `json:"pin"`
+	AdminRole string        `json:"adminRole"`
+	Daerah    string        `json:"daerah"`
+}
+
+func normalizeAdminRoleAndDaerah(roleInput, daerahInput string) (string, string, string) {
+	r := strings.ToLower(strings.TrimSpace(roleInput))
+	if r == "" || r == "super_admin" {
+		return "super_admin", "", ""
+	}
+	if r == "admin_daerah" {
+		d := CanonicalDaerah(daerahInput)
+		if d == "" {
+			return "", "", "Untuk role Admin Daerah, wajib memilih salah satu dari 8 daerah resmi."
+		}
+		return "admin_daerah", d, ""
+	}
+	return "", "", "Role administrator tidak valid (pilih super_admin atau admin_daerah)."
 }
 
 func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -337,6 +381,10 @@ func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminF
 	cleanWa := security.NormalizeWa(rawWa)
 	nama := security.SanitizeText(form.Nama, 80)
 	pin := strings.TrimSpace(form.Pin)
+	adminRole, adminDaerah, roleErr := normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
+	if roleErr != "" {
+		return map[string]any{"success": false, "message": roleErr}, nil
+	}
 
 	if len([]rune(nama)) < 2 {
 		return map[string]any{"success": false, "message": "Nama administrator minimal 2 karakter."}, nil
@@ -357,9 +405,9 @@ func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminF
 	}
 
 	if _, err := s.Pool.Exec(ctx, `
-		INSERT INTO data_admin (no_wa, no_wa_norm, pin_hash, nama_admin)
-		VALUES ($1, $2, $3, $4)
-	`, rawWa, cleanWa, security.HashPin(pin), nama); err != nil {
+		INSERT INTO data_admin (no_wa, no_wa_norm, pin_hash, nama_admin, admin_role, daerah)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, rawWa, cleanWa, security.HashPin(pin), nama, adminRole, adminDaerah); err != nil {
 		return nil, err
 	}
 
@@ -371,7 +419,7 @@ func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminF
 }
 
 func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
-	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	sess, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
@@ -380,6 +428,10 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 	cleanWa := security.NormalizeWa(rawWa)
 	nama := security.SanitizeText(form.Nama, 80)
 	pin := strings.TrimSpace(form.Pin)
+	adminRole, adminDaerah, roleErr := normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
+	if roleErr != "" {
+		return map[string]any{"success": false, "message": roleErr}, nil
+	}
 
 	if form.RowIndex <= 0 || len([]rune(nama)) < 2 || !security.IsValidIndoWa(cleanWa) {
 		return map[string]any{"success": false, "message": "Nama dan nomor WhatsApp administrator wajib diisi dengan valid."}, nil
@@ -396,6 +448,9 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		}
 		return nil, err
 	}
+	if sess.NoWa == oldNoWaNorm && adminRole != "super_admin" {
+		return map[string]any{"success": false, "message": "Anda tidak dapat menurunkan role akun Super Admin Anda sendiri yang sedang aktif."}, nil
+	}
 
 	var dup int
 	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_admin WHERE no_wa_norm = $1 AND id <> $2`, cleanWa, form.RowIndex).Scan(&dup); err != nil {
@@ -411,9 +466,9 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 	}
 
 	if _, err := s.Pool.Exec(ctx, `
-		UPDATE data_admin SET no_wa = $1, no_wa_norm = $2, pin_hash = $3, nama_admin = $4
-		WHERE id = $5
-	`, rawWa, cleanWa, finalPinHash, nama, form.RowIndex); err != nil {
+		UPDATE data_admin SET no_wa = $1, no_wa_norm = $2, pin_hash = $3, nama_admin = $4, admin_role = $5, daerah = $6
+		WHERE id = $7
+	`, rawWa, cleanWa, finalPinHash, nama, adminRole, adminDaerah, form.RowIndex); err != nil {
 		return nil, err
 	}
 
@@ -436,6 +491,8 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		sess.NoWa = cleanWa
 		sess.RawWa = rawWa
 		sess.Nama = nama
+		sess.AdminRole = adminRole
+		sess.Daerah = adminDaerah
 		_ = s.Sessions.Update(ctx, sessionToken, *sess)
 	}
 
@@ -445,13 +502,13 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 	}
 	return map[string]any{
 		"success":      true,
-		"updatedAdmin": map[string]any{"nama": nama, "noWa": rawWa},
+		"updatedAdmin": map[string]any{"nama": nama, "noWa": rawWa, "adminRole": adminRole, "daerah": adminDaerah},
 		"adminData":    adminData,
 	}, nil
 }
 
 func (s *Service) DeleteAdmin(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	sess, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}

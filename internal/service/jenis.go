@@ -182,7 +182,7 @@ func clampPct(v float64) float64 {
 }
 
 func (s *Service) AddJenisPenghimpunan(ctx context.Context, sessionToken string, form JenisForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 
@@ -242,7 +242,7 @@ func (s *Service) AddJenisPenghimpunan(ctx context.Context, sessionToken string,
 }
 
 func (s *Service) UpdateJenisPenghimpunan(ctx context.Context, sessionToken string, form JenisForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 	id := int64(form.ID)
@@ -319,7 +319,7 @@ func (s *Service) UpdateJenisPenghimpunan(ctx context.Context, sessionToken stri
 }
 
 func (s *Service) ToggleJenisVisible(ctx context.Context, sessionToken string, id int64, visible bool) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 	if id <= 0 {
@@ -345,7 +345,7 @@ func (s *Service) ToggleJenisVisible(ctx context.Context, sessionToken string, i
 }
 
 func (s *Service) DeleteJenisPenghimpunan(ctx context.Context, sessionToken string, id int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
 		return nil, err
 	}
 	if id <= 0 {

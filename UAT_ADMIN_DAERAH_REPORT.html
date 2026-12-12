@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan UAT — Isolasi Role Admin Per Daerah (RBAC)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --emerald: #059669;
+      --emerald-dark: #064e3b;
+      --emerald-soft: #ecfdf5;
+      --blue: #2563eb;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+    .container { max-width: 1160px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #059669 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 30px 34px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      margin-bottom: 22px;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #e2e8f0; font-size: 14px; max-width: 860px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .meta-item {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+    .meta-item span { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-item strong { color: #f8fafc; font-weight: 700; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    .kpi-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); font-weight: 700; }
+    .kpi-card .value { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .kpi-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .text-emerald { color: var(--emerald); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    section h2 {
+      margin: 0 0 14px;
+      font-size: 17.5px;
+      color: var(--emerald-dark);
+      border-bottom: 2px solid var(--emerald-soft);
+      padding-bottom: 8px;
+    }
+    .callout {
+      background: var(--emerald-soft);
+      border-left: 4px solid var(--emerald);
+      color: var(--emerald-dark);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+    .callout-fix {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      color: #1e3a8a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+    tr:hover td { background: #f8fafc; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .badge-pass {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .badge-mod {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .check-list { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+    .check-list li { margin-bottom: 6px; }
+    .footer { text-align: center; font-size: 12px; color: var(--subtle); margin-top: 24px; }
+    @media print {
+      body { padding: 0; background: #fff; }
+      section, .kpi-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="pill">Security &amp; Functional UAT Report &bull; Zero Cross-Region Leakage</div>
+      <h1>Laporan UAT — Role Admin Per Daerah (RBAC &amp; Isolasi Query)</h1>
+      <p>Pengujian penerimaan menyeluruh dan uji penetrasi lintas daerah untuk memastikan akun <strong>Admin Daerah</strong> (mis. Kota Tangerang vs Cilegon) hanya dapat melihat, mengimpor, dan mengelola data duta pada wilayahnya sendiri tanpa kebocoran data ke/dari daerah lain.</p>
+      <div class="meta-grid">
+        <div class="meta-item"><span>Tanggal Eksekusi</span><strong>12 Desember 2026 (22:51 WIB)</strong></div>
+        <div class="meta-item"><span>Lingkungan Uji</span><strong>Lokal <code>http://localhost:8090</code> (PostgreSQL)</strong></div>
+        <div class="meta-item"><span>Skenario Lintas Daerah</span><strong>Kota Tangerang vs Cilegon vs Super Admin</strong></div>
+        <div class="meta-item"><span>Hasil Akhir</span><strong>14 / 14 PASS (100%) &bull; 0 Kebocoran</strong></div>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Total Skenario Uji</div>
+        <div class="value text-blue">14</div>
+        <div class="sub">Query, CRUD, Impor, Rollback, WA &amp; RBAC</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Lulus (PASS)</div>
+        <div class="value text-emerald">14</div>
+        <div class="sub">100% lulus verifikasi isolasi</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Kebocoran Lintas Daerah</div>
+        <div class="value text-emerald">0</div>
+        <div class="sub">Nol data bocor antar daerah</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Temuan &amp; Perbaikan UAT</div>
+        <div class="value text-blue">1</div>
+        <div class="sub">Tabrakan <code>batchId</code> 1 detik telah diperbaiki</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Ringkasan Eksekutif &amp; Temuan yang Diperbaiki Selama UAT</h2>
+      <div class="callout">
+        <strong>Keputusan UAT: LULUS 100% (SIAP DEPLOY).</strong> Seluruh 14 skenario isolasi query dan proteksi lintas daerah lulus tanpa celah. Saat login sebagai Admin Daerah tertentu, seluruh angka dashboard (total terhimpun, grafik akad, bagi hasil, reward, daftar duta, pendaftar pending, riwayat batch, dan WA Gateway) terisolasi ketat hanya pada daerahnya sendiri.
+      </div>
+      <div class="callout-fix">
+        <strong>Temuan Putaran 1 &amp; Perbaikan:</strong> Pada putaran pertama TC-05, dua impor rekap dari daerah berbeda yang dieksekusi dalam detik yang sama menghasilkan <code>batchId</code> identik (<code>BATCH-yyyyMMdd-HHmmss</code>). Sudah diperbaiki di <code>internal/service/admin_rekap.go</code> menjadi presisi milidetik (<code>BATCH-yyyyMMdd-HHmmss-mmm</code>) dan diuji ulang dengan hasil <strong>PASS</strong>.
+      </div>
+      <ul class="check-list">
+        <li><strong>Isolasi Query Read:</strong> Admin Kota Tangerang hanya melihat 2 duta Tangerang (<code>Rp 10.000.000</code>, reward <code>Rp 300.000</code>); Admin Cilegon hanya melihat 2 duta Cilegon (<code>Rp 10.000.000</code>, reward <code>Rp 350.000</code>); Super Admin melihat gabungan <code>Rp 20.000.000</code>.</li>
+        <li><strong>Isolasi Impor &amp; Rollback Rekap:</strong> Baris duta Cilegon (<code>Rp 99.000.000</code>) yang disisipkan pada impor Admin Tangerang otomatis diabaikan; data Cilegon tetap utuh <code>Rp 10.000.000</code>; percobaan rollback batch lintas daerah ditolak server.</li>
+        <li><strong>Proteksi Mutasi Lintas Daerah:</strong> Percobaan <code>updateMember</code>, <code>deleteMember</code>, <code>resetMemberPinByAdmin</code>, <code>sendSingleMemberCapaianWa</code>, <code>sendMemberAccountInfo</code>, <code>rejectApplicant</code>, serta <code>saveWaGatewayDaerah</code> / <code>testSendWaDaerah</code> ke daerah lain seluruhnya <strong>ditolak server</strong>.</li>
+        <li><strong>Proteksi Endpoint Super Admin:</strong> Seluruh 6 endpoint khusus Super Admin (<code>addLembaga</code>, <code>saveSystemSettings</code>, <code>addJenisPenghimpunan</code>, <code>toggleJenisVisible</code>, <code>addAdmin</code>, <code>deleteAdmin</code>) mengembalikan <code>HTTP 401 Unauthorized</code> saat dipanggil oleh Admin Daerah.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Matriks Hasil Pengujian (14 Test Cases)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Modul</th>
+              <th>Skenario Pengujian</th>
+              <th>Hasil yang Diharapkan</th>
+              <th>Hasil Aktual (Bukti Eksekusi)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>TC-01</strong></td>
+              <td><span class="badge-mod">Setup &amp; Super Admin</span></td>
+              <td>Super Admin melihat gabungan semua daerah (Tangerang 10 jt + Cilegon 10 jt = 20 jt)</td>
+              <td><code>totalGlobal=20000000</code>, 2 admin daerah &amp; 4 duta terbuat</td>
+              <td><code>totalGlobal=20000000</code>, <code>aTgrId=9</code>, <code>aClgId=10</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-02</strong></td>
+              <td><span class="badge-mod">Isolasi Query Dashboard</span></td>
+              <td>Admin Kota Tangerang hanya melihat duta &amp; angka Kota Tangerang (nol kebocoran Cilegon)</td>
+              <td><code>members=2</code> (Kota Tangerang saja), <code>totalGlobal=10jt</code>, <code>split=10jt</code>, <code>reward=300rb</code></td>
+              <td><code>members=[UAT-TGR-A,UAT-TGR-B]</code>, <code>leak=0</code>, <code>totalGlobal=10000000</code>, <code>split=10000000</code>, <code>reward=300000</code>, <code>BAZNAS=10000000/2duta</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-03</strong></td>
+              <td><span class="badge-mod">Isolasi Query Dashboard</span></td>
+              <td>Admin Cilegon hanya melihat duta &amp; angka Cilegon (nol kebocoran Kota Tangerang)</td>
+              <td><code>members=2</code> (Cilegon saja), <code>totalGlobal=10jt</code>, <code>reward=350rb</code></td>
+              <td><code>members=[UAT-CLG-A,UAT-CLG-B]</code>, <code>leak=0</code>, <code>totalGlobal=10000000</code>, <code>reward=350000</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-04</strong></td>
+              <td><span class="badge-mod">Isolasi Metadata</span></td>
+              <td>Admin Kota Tangerang hanya menerima <code>daerahList</code> &amp; WA Gateway sendiri, serta <code>admins=[]</code></td>
+              <td><code>daerahList=['Kota Tangerang']</code>, <code>waGatewayCount=1</code>, <code>adminsCount=0</code></td>
+              <td><code>daerahList=[Kota Tangerang]</code>, <code>waGatewayCount=1 (Kota Tangerang)</code>, <code>adminsCount=0</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-05</strong></td>
+              <td><span class="badge-mod">Isolasi Impor &amp; Rollback</span></td>
+              <td>Impor Admin Tangerang (dengan sisipan baris Cilegon 99 jt) tidak menimpa data Cilegon &amp; rollback lintas daerah ditolak</td>
+              <td><code>Tangerang=8000000</code>, <code>Cilegon tetap=10000000</code>, <code>crossRollback=False</code></td>
+              <td><code>Tangerang=8000000</code>, <code>Cilegon=10000000</code>, <code>crossRollback=False</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-06</strong></td>
+              <td><span class="badge-mod">Kunci Daerah (Add)</span></td>
+              <td>Admin Tangerang mengirim <code>daerah='Cilegon'</code> saat <code>addMember</code> otomatis dipaksa ke <code>Kota Tangerang</code></td>
+              <td><code>success=True</code>, <code>daerah='Kota Tangerang'</code></td>
+              <td><code>success=True</code>, <code>daerah='Kota Tangerang'</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-07</strong></td>
+              <td><span class="badge-mod">Proteksi Update</span></td>
+              <td>Admin Tangerang mencoba mengubah data duta Cilegon (<code>updateMember</code>)</td>
+              <td>Ditolak (<code>success=False</code>, pesan Akses ditolak)</td>
+              <td><code>success=False</code>, <em>"Akses ditolak: Duta ini berada di luar wilayah daerah Kota Tangerang."</em></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-08</strong></td>
+              <td><span class="badge-mod">Proteksi Delete</span></td>
+              <td>Admin Tangerang mencoba menghapus duta Cilegon (<code>deleteMember</code>)</td>
+              <td>Ditolak (<code>success=False</code>, pesan Akses ditolak)</td>
+              <td><code>success=False</code>, <em>"Akses ditolak: Duta ini berada di luar wilayah daerah Kota Tangerang."</em></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-09</strong></td>
+              <td><span class="badge-mod">Proteksi Reset PIN</span></td>
+              <td>Admin Tangerang mencoba mereset PIN duta Cilegon (<code>resetMemberPinByAdmin</code>)</td>
+              <td>Ditolak (<code>success=False</code>, pesan Akses ditolak)</td>
+              <td><code>success=False</code>, <em>"Akses ditolak: Duta ini berada di luar wilayah daerah Kota Tangerang."</em></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-10</strong></td>
+              <td><span class="badge-mod">Proteksi WA Member</span></td>
+              <td>Admin Tangerang mencoba kirim WA capaian &amp; info akun ke duta Cilegon</td>
+              <td>Keduanya ditolak (<code>success=False</code>)</td>
+              <td><code>capaian=False</code> (<em>"Data member tidak ditemukan."</em>), <code>akun=False</code> (<em>"Akses ditolak..."</em>)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-11</strong></td>
+              <td><span class="badge-mod">Proteksi WA Gateway</span></td>
+              <td>Admin Tangerang mencoba simpan/tes WA Gateway milik Cilegon</td>
+              <td>Keduanya ditolak (<code>success=False</code>)</td>
+              <td><code>save=False</code>, <code>test=False</code> (<em>"Akses ditolak: Anda hanya dapat mengatur/menguji WA Gateway untuk daerah Kota Tangerang."</em>)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-12</strong></td>
+              <td><span class="badge-mod">Isolasi Pendaftar</span></td>
+              <td>Admin Tangerang hanya melihat pendaftar Kota Tangerang &amp; ditolak memproses pendaftar Cilegon</td>
+              <td><code>tgrSeesTgr=1</code>, <code>tgrSeesClg=0</code>, <code>rejectCross=False</code></td>
+              <td><code>tgrSeesTgr=1</code>, <code>tgrSeesClg=0</code>, <code>rejectCross=False</code> (<em>"Akses ditolak..."</em>)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-13</strong></td>
+              <td><span class="badge-mod">Proteksi Super Admin</span></td>
+              <td>Admin Daerah mencoba mengakses 6 endpoint Super Admin (Lembaga, Settings, Jenis, Admin CRUD)</td>
+              <td>Seluruh 6 endpoint ditolak (<code>HTTP 401</code>)</td>
+              <td><code>addLembaga=True</code>, <code>saveSettings=True</code>, <code>addJenis=True</code>, <code>toggleJenis=True</code>, <code>addAdmin=True</code>, <code>deleteAdmin=True</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td><strong>TC-14</strong></td>
+              <td><span class="badge-mod">Kebersihan DB</span></td>
+              <td>Seluruh batch, duta, pendaftar, &amp; admin UAT dibersihkan kembali</td>
+              <td><code>leftoverUatMembers=0</code>, <code>leftoverUatAdmins=0</code></td>
+              <td><code>leftoverUatMembers=0</code>, <code>leftoverUatAdmins=0</code></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer">
+      Portal Duta Zakat &bull; Laporan UAT Isolasi Role Admin Per Daerah &bull; 12 Desember 2026
+    </div>
+  </div>
+</body>
+</html>
