@@ -1,0 +1,413 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"strconv"
+	"strings"
+
+	"kitadutazakat/internal/model"
+	"kitadutazakat/internal/security"
+)
+
+func (s *Service) ReadWaConfig(ctx context.Context) model.WaConfig {
+	cfg := model.WaConfig{
+		Provider:          "starsender",
+		NamaOrganisasi:    "ORGANISASI PENGELOLA DUTA ZAKAT",
+		NamaKetua:         "Pimpinan Organisasi",
+		IdOrganisasiTetap: "ORG-ZAKAT",
+		TplCapaian:        DefaultTplCapaian,
+		TplAktivasi:       DefaultTplAktivasi,
+		TplAkun:           DefaultTplAkun,
+	}
+
+	rows, err := s.Pool.Query(ctx, `SELECT parameter, nilai FROM pengaturan_sistem`)
+	if err != nil {
+		return cfg
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			continue
+		}
+		key := strings.ToUpper(strings.TrimSpace(k))
+		val := strings.TrimSpace(v)
+		switch key {
+		case "PROVIDER":
+			if val != "" {
+				cfg.Provider = strings.ToLower(val)
+			}
+		case "API_KEY":
+			cfg.ApiKey = val
+		case "REST_API_KEY":
+			cfg.RestApiKey = val
+		case "CUSTOM_ENDPOINT":
+			cfg.CustomEndpoint = val
+		case "URL_PORTAL":
+			cfg.UrlPortal = val
+		case "NAMA_ORGANISASI":
+			if val != "" {
+				cfg.NamaOrganisasi = val
+			}
+		case "NAMA_KETUA":
+			if val != "" {
+				cfg.NamaKetua = val
+			}
+		case "ID_ORGANISASI_TETAP":
+			if val != "" {
+				cfg.IdOrganisasiTetap = val
+			}
+		case "TPL_WA_CAPAIAN":
+			if val != "" {
+				cfg.TplCapaian = val
+			}
+		case "TPL_WA_AKTIVASI":
+			if val != "" {
+				cfg.TplAktivasi = val
+			}
+		case "TPL_WA_AKUN":
+			if val != "" {
+				cfg.TplAkun = val
+			}
+		}
+	}
+	return cfg
+}
+
+func (s *Service) ReadRewardAndSplitConfig(ctx context.Context) model.RewardSplitConfig {
+	cfg := model.RewardSplitConfig{
+		RewardMinNominal: 5000000,
+		RewardPersen:     5,
+		PembagianAkad:    DefaultPembagianAkad(),
+	}
+
+	rows, err := s.Pool.Query(ctx, `SELECT parameter, nilai FROM pengaturan_sistem WHERE parameter IN ('REWARD_MIN_NOMINAL', 'REWARD_PERSEN', 'PEMBAGIAN_AKAD_JSON')`)
+	if err != nil {
+		return cfg
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			continue
+		}
+		key := strings.ToUpper(strings.TrimSpace(k))
+		val := strings.TrimSpace(v)
+		switch key {
+		case "REWARD_MIN_NOMINAL":
+			if n, err := strconv.ParseInt(val, 10, 64); err == nil && n >= 0 {
+				cfg.RewardMinNominal = n
+			}
+		case "REWARD_PERSEN":
+			if f, err := strconv.ParseFloat(val, 64); err == nil && f >= 0 {
+				cfg.RewardPersen = f
+			}
+		case "PEMBAGIAN_AKAD_JSON":
+			if val != "" {
+				var parsed map[string]model.SplitAkad
+				if err := json.Unmarshal([]byte(val), &parsed); err == nil {
+					for _, jenis := range DaftarJenisPenghimpunan {
+						if p, ok := parsed[jenis]; ok {
+							cfg.PembagianAkad[jenis] = p
+						}
+					}
+				} else {
+					log.Printf("[Settings] Gagal parse PEMBAGIAN_AKAD_JSON: %v", err)
+				}
+			}
+		}
+	}
+	return cfg
+}
+
+type SaveSettingsForm struct {
+	Provider          string                     `json:"provider"`
+	ApiKey            string                     `json:"apiKey"`
+	RestApiKey        string                     `json:"restApiKey"`
+	CustomEndpoint    string                     `json:"customEndpoint"`
+	UrlPortal         string                     `json:"urlPortal"`
+	NamaOrganisasi    string                     `json:"namaOrganisasi"`
+	NamaKetua         string                     `json:"namaKetua"`
+	IdOrganisasiTetap string                     `json:"idOrganisasiTetap"`
+	RewardMinNominal  model.FlexFloat            `json:"rewardMinNominal"`
+	RewardPersen      model.FlexFloat            `json:"rewardPersen"`
+	PembagianAkad     map[string]model.SplitAkad `json:"pembagianAkad"`
+	TplCapaian        string                     `json:"tplCapaian"`
+	TplAktivasi       string                     `json:"tplAktivasi"`
+	TplAkun           string                     `json:"tplAkun"`
+}
+
+func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, form SaveSettingsForm) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	existing := s.ReadWaConfig(ctx)
+
+	// Keep existing key if empty or masked, matching K-03 security hardening
+	rawApiKey := strings.TrimSpace(form.ApiKey)
+	finalApiKey := rawApiKey
+	if rawApiKey == "" || strings.Contains(rawApiKey, "••••") {
+		finalApiKey = existing.ApiKey
+	}
+
+	rawRestKey := strings.TrimSpace(form.RestApiKey)
+	finalRestKey := rawRestKey
+	if rawRestKey == "" || strings.Contains(rawRestKey, "••••") {
+		finalRestKey = existing.RestApiKey
+	}
+
+	pembagianMap := form.PembagianAkad
+	if len(pembagianMap) == 0 {
+		pembagianMap = DefaultPembagianAkad()
+	}
+	pembagianBytes, _ := json.Marshal(pembagianMap)
+
+	tplCapaian := strings.TrimSpace(form.TplCapaian)
+	if tplCapaian == "" {
+		tplCapaian = DefaultTplCapaian
+	}
+	tplAktivasi := strings.TrimSpace(form.TplAktivasi)
+	if tplAktivasi == "" {
+		tplAktivasi = DefaultTplAktivasi
+	}
+	tplAkun := strings.TrimSpace(form.TplAkun)
+	if tplAkun == "" {
+		tplAkun = DefaultTplAkun
+	}
+
+	idOrgTetap := security.SanitizeText(form.IdOrganisasiTetap, 40)
+	if idOrgTetap == "" {
+		idOrgTetap = "ORG-ZAKAT"
+	}
+
+	rewardMin := int64(form.RewardMinNominal)
+	if rewardMin < 0 {
+		rewardMin = 0
+	}
+	rewardPersen := float64(form.RewardPersen)
+	if rewardPersen < 0 {
+		rewardPersen = 0
+	}
+	if rewardPersen > 100 {
+		rewardPersen = 100
+	}
+
+	provider := strings.ToLower(security.SanitizeText(form.Provider, 30))
+	if provider == "" {
+		provider = "starsender"
+	}
+
+	pairs := map[string]string{
+		"PROVIDER":            provider,
+		"API_KEY":             finalApiKey,
+		"REST_API_KEY":        finalRestKey,
+		"CUSTOM_ENDPOINT":     security.SanitizeText(form.CustomEndpoint, 250),
+		"URL_PORTAL":          security.SanitizeText(form.UrlPortal, 250),
+		"NAMA_ORGANISASI":     security.SanitizeText(form.NamaOrganisasi, 120),
+		"NAMA_KETUA":          security.SanitizeText(form.NamaKetua, 100),
+		"ID_ORGANISASI_TETAP": idOrgTetap,
+		"REWARD_MIN_NOMINAL":  strconv.FormatInt(rewardMin, 10),
+		"REWARD_PERSEN":       strconv.FormatFloat(rewardPersen, 'f', -1, 64),
+		"PEMBAGIAN_AKAD_JSON": string(pembagianBytes),
+		"TPL_WA_CAPAIAN":      tplCapaian,
+		"TPL_WA_AKTIVASI":     tplAktivasi,
+		"TPL_WA_AKUN":         tplAkun,
+	}
+
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	for k, v := range pairs {
+		_, err := tx.Exec(ctx, `
+			INSERT INTO pengaturan_sistem (parameter, nilai, updated_at)
+			VALUES ($1, $2, NOW())
+			ON CONFLICT (parameter) DO UPDATE SET nilai = EXCLUDED.nilai, updated_at = NOW()
+		`, k, v)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"success":   true,
+		"adminData": adminData,
+	}, nil
+}
+
+func (s *Service) ReadWaGatewayDaerahMap(ctx context.Context) map[string]model.DaerahWaConfig {
+	result := make(map[string]model.DaerahWaConfig, len(DaftarDaerah))
+	for _, d := range DaftarDaerah {
+		result[d] = model.DaerahWaConfig{
+			Daerah:   d,
+			Provider: "starsender",
+			Aktif:    true,
+		}
+	}
+
+	rows, err := s.Pool.Query(ctx, `SELECT daerah, provider, api_key, custom_endpoint, aktif FROM wa_gateway_daerah`)
+	if err != nil {
+		return result
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var d, prov, key, ep string
+		var aktif bool
+		if err := rows.Scan(&d, &prov, &key, &ep, &aktif); err != nil {
+			continue
+		}
+		canon := CanonicalDaerah(d)
+		if canon == "" {
+			canon = strings.TrimSpace(d)
+		}
+		prov = strings.ToLower(strings.TrimSpace(prov))
+		if prov == "" {
+			prov = "starsender"
+		}
+		key = strings.TrimSpace(key)
+		result[canon] = model.DaerahWaConfig{
+			Daerah:         canon,
+			Provider:       prov,
+			ApiKey:         key,
+			HasApiKey:      key != "",
+			CustomEndpoint: strings.TrimSpace(ep),
+			Aktif:          aktif,
+		}
+	}
+	return result
+}
+
+func (s *Service) ReadWaGatewayDaerahClient(ctx context.Context) []model.DaerahWaConfig {
+	m := s.ReadWaGatewayDaerahMap(ctx)
+	out := make([]model.DaerahWaConfig, 0, len(DaftarDaerah))
+	for _, d := range DaftarDaerah {
+		cfg := m[d]
+		cfg.ApiKey = "" // K-03: never expose API Key to client DOM
+		out = append(out, cfg)
+	}
+	return out
+}
+
+// ResolveWaConfigForDaerah selects the Daerah-specific WA Gateway if active and configured,
+// otherwise falls back to the global WA Gateway configuration.
+func ResolveWaConfigForDaerah(baseCfg model.WaConfig, daerahMap map[string]model.DaerahWaConfig, daerah string) model.WaConfig {
+	canon := CanonicalDaerah(daerah)
+	if canon != "" && daerahMap != nil {
+		if dg, ok := daerahMap[canon]; ok && dg.Aktif && strings.TrimSpace(dg.ApiKey) != "" {
+			resolved := baseCfg
+			resolved.Provider = dg.Provider
+			resolved.ApiKey = dg.ApiKey
+			resolved.CustomEndpoint = dg.CustomEndpoint
+			return resolved
+		}
+	}
+	return baseCfg
+}
+
+type SaveWaGatewayDaerahForm struct {
+	Daerah         string `json:"daerah"`
+	Provider       string `json:"provider"`
+	ApiKey         string `json:"apiKey"`
+	CustomEndpoint string `json:"customEndpoint"`
+	Aktif          bool   `json:"aktif"`
+}
+
+func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, form SaveWaGatewayDaerahForm) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	canon := CanonicalDaerah(form.Daerah)
+	if canon == "" {
+		return map[string]any{"success": false, "message": "Daerah tidak valid. Pilih salah satu dari 8 daerah resmi."}, nil
+	}
+
+	existingMap := s.ReadWaGatewayDaerahMap(ctx)
+	existing := existingMap[canon]
+
+	rawKey := strings.TrimSpace(form.ApiKey)
+	finalKey := rawKey
+	if rawKey == "" || strings.Contains(rawKey, "••••") {
+		finalKey = existing.ApiKey
+	}
+
+	provider := strings.ToLower(security.SanitizeText(form.Provider, 30))
+	if provider == "" {
+		provider = "starsender"
+	}
+	endpoint := security.SanitizeText(form.CustomEndpoint, 250)
+
+	_, err := s.Pool.Exec(ctx, `
+		INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)
+		VALUES ($1, $2, $3, $4, $5, NOW())
+		ON CONFLICT (daerah) DO UPDATE
+		SET provider = EXCLUDED.provider,
+		    api_key = EXCLUDED.api_key,
+		    custom_endpoint = EXCLUDED.custom_endpoint,
+		    aktif = EXCLUDED.aktif,
+		    updated_at = NOW()
+	`, canon, provider, finalKey, endpoint, form.Aktif)
+	if err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"success":   true,
+		"message":   "Pengaturan WA Gateway Daerah " + canon + " berhasil disimpan.",
+		"adminData": adminData,
+	}, nil
+}
+
+func (s *Service) TestSendWaDaerah(ctx context.Context, sessionToken, daerah, targetPhone string) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	canon := CanonicalDaerah(daerah)
+	if canon == "" {
+		return map[string]any{"success": false, "message": "Daerah tidak valid."}, nil
+	}
+
+	baseCfg := s.ReadWaConfig(ctx)
+	dMap := s.ReadWaGatewayDaerahMap(ctx)
+	dg, ok := dMap[canon]
+	if !ok || strings.TrimSpace(dg.ApiKey) == "" {
+		return map[string]any{"success": false, "message": "API Key WA Gateway untuk daerah " + canon + " masih kosong. Simpan terlebih dahulu."}, nil
+	}
+
+	cfg := baseCfg
+	cfg.Provider = dg.Provider
+	cfg.ApiKey = dg.ApiKey
+	cfg.CustomEndpoint = dg.CustomEndpoint
+
+	urlPortal := baseCfg.UrlPortal
+	if urlPortal == "" {
+		urlPortal = "-"
+	}
+	pesan := "✅ *Tes Koneksi WA Gateway Daerah (" + canon + ")*\n\n• Provider: *" + strings.ToUpper(cfg.Provider) + "*\n• Organisasi: *" + baseCfg.NamaOrganisasi + "*\n• Portal: " + urlPortal
+
+	if SendSingleWa(cfg, targetPhone, pesan) {
+		return map[string]any{"success": true, "message": "Pesan tes WA Daerah " + canon + " berhasil dikirim ke " + targetPhone + "!"}, nil
+	}
+	return map[string]any{"success": false, "message": "Gagal mengirim pesan WA Daerah " + canon + ". Periksa API Key, Provider, atau status perangkat."}, nil
+}

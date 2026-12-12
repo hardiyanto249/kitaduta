@@ -1,0 +1,17 @@
+{
+  "name": "LAZMitra Wilayah — Sinergi ZISWAF",
+  "short_name": "LAZMitra",
+  "description": "Portal 1-Klik Sebar ZISWAF & Etalase Donasi Resmi Anggota Wilayah (Harfa, Yakesma, IZI, Rumah Zakat)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8faf9",
+  "theme_color": "#065f46",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

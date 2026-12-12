@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-[#f6f9f7] text-slate-900 antialiased;
+  }
+}
+
+.islamic-pattern {
+  background-color: #064e3b;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(135deg, #022c22 0%, #064e3b 50%, #115e59 100%);
+  background-size: 20px 20px, 100% 100%;
+}

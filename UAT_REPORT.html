@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan UAT &amp; Uji Coba CRUD — Portal Duta Zakat (GoLang + PostgreSQL)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --emerald-200: #a7f3d0;
+      --emerald-800: #065f46;
+      --red-600: #dc2626;
+      --red-50: #fef2f2;
+      --blue-600: #2563eb;
+      --blue-50: #eff6ff;
+      --amber-600: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    .header {
+      background: linear-gradient(135deg, #064e3b 0%, #059669 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 28px 32px;
+      box-shadow: 0 10px 25px rgba(6, 78, 59, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .header h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+    .header p { margin: 0; color: #d1fae5; font-size: 14px; }
+    .badge-verdict {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 2px solid #6ee7b7;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+    }
+    .meta-item span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; font-weight: 600; letter-spacing: 0.04em; }
+    .meta-item strong { color: var(--text); font-weight: 600; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi .value { font-size: 30px; font-weight: 800; margin-top: 4px; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .kpi.pass .value { color: var(--emerald-600); }
+    .kpi.fail .value { color: var(--red-600); }
+    .kpi.rate .value { color: var(--blue-600); }
+
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-top: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .module-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fcfcfd;
+    }
+    .module-card .m-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .progress-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--emerald-600); border-radius: 999px; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .controls input, .controls select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .controls input { flex: 1; min-width: 220px; }
+    .controls input:focus, .controls select:focus { border-color: var(--emerald-600); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    tr:hover td { background: #f8fafc; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .pill.pass { background: var(--emerald-50); color: var(--emerald-800); border: 1px solid var(--emerald-200); }
+    .pill.fail { background: var(--red-50); color: var(--red-600); border: 1px solid #fecaca; }
+    .pill.mod { background: var(--blue-50); color: #1e40af; font-weight: 600; border: 1px solid #bfdbfe; white-space: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .evidence { color: #334155; font-size: 12.5px; }
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 26px;
+    }
+    @media print {
+      body { background: #fff; }
+      .controls { display: none; }
+      .header { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Laporan UAT &amp; Uji Coba CRUD — Portal Duta Zakat</h1>
+        <p>Pengujian End-to-End Seluruh Fitur pada Implementasi Lokal GoLang + PostgreSQL</p>
+      </div>
+      <div class="badge-verdict">✅ LULUS 100% (28 / 28 PASS)</div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item"><span>Tanggal Pengujian</span><strong>10 Desember 2026 (WIB)</strong></div>
+      <div class="meta-item"><span>Target Endpoint</span><strong class="mono">http://localhost:8090</strong></div>
+      <div class="meta-item"><span>Backend Runtime</span><strong>Go 1.25.1 (net/http + pgx/v5)</strong></div>
+      <div class="meta-item"><span>Database</span><strong>PostgreSQL 15 (kitadutazakat)</strong></div>
+      <div class="meta-item"><span>Status Database Pasca-UAT</span><strong>Bersih (Cleanup Otomatis)</strong></div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Total Skenario UAT</div>
+        <div class="value" id="kpi-total">28</div>
+        <div class="sub">Seluruh modul PRD &amp; TD</div>
+      </div>
+      <div class="kpi pass">
+        <div class="label">Lulus (PASS)</div>
+        <div class="value" id="kpi-pass">28</div>
+        <div class="sub">0 error / 0 regresi</div>
+      </div>
+      <div class="kpi fail">
+        <div class="label">Gagal (FAIL)</div>
+        <div class="value" id="kpi-fail">0</div>
+        <div class="sub">Seluruh assertion terpenuhi</div>
+      </div>
+      <div class="kpi rate">
+        <div class="label">Tingkat Kelulusan</div>
+        <div class="value" id="kpi-rate">100%</div>
+        <div class="sub">Siap digunakan di lokal</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Total Waktu Eksekusi</div>
+        <div class="value" id="kpi-time">2.46s</div>
+        <div class="sub">Rata-rata ~88 ms/skenario</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">Ringkasan Kelulusan per Modul</h2>
+      <div class="module-grid" id="module-summary"></div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title">
+        <span>Detail Hasil Pengujian UAT &amp; CRUD</span>
+        <span class="mono" style="font-size:12px; color:#64748b;" id="shown-count">Menampilkan 28 skenario</span>
+      </h2>
+      <div class="controls">
+        <input type="text" id="search-input" placeholder="Cari ID, nama skenario, atau bukti pengujian..." />
+        <select id="module-filter">
+          <option value="ALL">Semua Modul</option>
+        </select>
+        <select id="status-filter">
+          <option value="ALL">Semua Status</option>
+          <option value="PASS">PASS</option>
+          <option value="FAIL">FAIL</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Modul</th>
+              <th>Skenario Pengujian</th>
+              <th>Status</th>
+              <th>Durasi</th>
+              <th>Bukti / Output Aktual</th>
+            </tr>
+          </thead>
+          <tbody id="uat-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      Portal Duta Zakat v2.0 — GoLang + PostgreSQL Local UAT Report &bull; Dihasilkan otomatis dari eksekusi pengujian langsung terhadap server lokal.
+    </div>
+  </div>
+
+  <script>
+    const UAT_DATA = [
+      { id: "UAT-01", module: "Publik & UI", name: "Health Check & Halaman Utama SPA (bebas teks AKHIR FILE)", status: "PASS", durationMs: 177, evidence: "GET /health -> ok; GET / -> HTTP 200 (208336 bytes); bebas teks AKHIR FILE; fitur K-04 & K-05 terpasang." },
+      { id: "UAT-02", module: "Publik & UI", name: "Public Init Data (getPublicInitData)", status: "PASS", durationMs: 61, evidence: "lembagaList: [BAZNAS]" },
+      { id: "UAT-03", module: "Publik & UI", name: "Pendaftaran Mandiri Calon Duta (validasi invalid + sukses + tolak duplikat)", status: "PASS", durationMs: 62, evidence: "WA invalid ditolak; 2 pendaftar valid tersimpan (Pending); duplikat WA pending ditolak." },
+      { id: "UAT-04", module: "Publik & UI", name: "Lupa PIN (requestForgotPin) — validasi format WA & gateway nonaktif", status: "PASS", durationMs: 21, evidence: "Format WA invalid ditolak; saat API_KEY WA kosong, pesan informatif dikembalikan tanpa error server." },
+      { id: "UAT-05", module: "Keamanan", name: "Otorisasi Server-Side Admin (getAdminDashboardData tanpa token -> 401)", status: "PASS", durationMs: 58, evidence: "Pemanggilan getAdminDashboardData('') ditolak server dengan HTTP 401 Unauthorized." },
+      { id: "UAT-06", module: "Keamanan", name: "Anti-Enumerasi Status Akun pada Login (K-02)", status: "PASS", durationMs: 17, evidence: "Pesan identik untuk akun pending & tidak terdaftar: 'Nomor WhatsApp atau PIN tidak terdaftar.'." },
+      { id: "UAT-07", module: "Keamanan", name: "Brute-Force Rate Limiting Login (K-01: 5x gagal -> kunci 15 menit)", status: "PASS", durationMs: 27, evidence: "5x gagal dihitung; percobaan ke-6 diblokir: 'Terlalu banyak percobaan login gagal. Akun sementara dikunci. Silakan tunggu 15 menit dan coba lagi.'." },
+      { id: "UAT-08", module: "Keamanan", name: "Login Admin & Isolasi API Key di Payload Client (K-03)", status: "PASS", durationMs: 68, evidence: "Admin login sukses (role=admin, token=a4f25dcc-14e...); apiKey & restApiKey kosong di DOM payload." },
+      { id: "UAT-09", module: "CRUD Lembaga", name: "Create Lembaga Baru + Upload Blangko Piagam PNG (addLembaga)", status: "PASS", durationMs: 73, evidence: "Create 2 lembaga sukses: 'LAZ UAT Test' (id=2, hasCustomCert=true) & 'LAZ UAT Empty' (id=3)." },
+      { id: "UAT-10", module: "CRUD Lembaga", name: "Update Lembaga (rename, ubah target, hapus custom cert)", status: "PASS", durationMs: 34, evidence: "Update sukses: nama='LAZ UAT Updated', target=30000000, hasCustomCert=false." },
+      { id: "UAT-11", module: "CRUD Lembaga", name: "Delete Lembaga Kosong (deleteLembaga)", status: "PASS", durationMs: 53, evidence: "Lembaga kosong (id=3) berhasil dihapus." },
+      { id: "UAT-12", module: "Verifikasi Pendaftar", name: "Tolak Pendaftar (rejectApplicant) & Setujui Pendaftar (approveApplicant)", status: "PASS", durationMs: 70, evidence: "Pendaftar 2 ditolak; Pendaftar 1 disetujui menjadi Member aktif (id=1, ID Duta=BZ-UAT01)." },
+      { id: "UAT-13", module: "CRUD Member", name: "Create Member Manual (addMember) + Tolak Duplikat WA", status: "PASS", durationMs: 48, evidence: "Member manual tercipta (id=2, PIN masked '••••••'); duplikat WA ditolak." },
+      { id: "UAT-14", module: "CRUD Lembaga", name: "Proteksi Hapus Lembaga dengan Member Aktif (deleteLembaga)", status: "PASS", durationMs: 13, evidence: "Proteksi aktif: 'Tidak dapat menghapus \"LAZ UAT Updated\" karena masih terdapat 1 member aktif yang terdaftar di lembaga ini.'." },
+      { id: "UAT-15", module: "CRUD Member", name: "Impor Massal Member (importMembersBatch) + Skip Duplikat", status: "PASS", durationMs: 33, evidence: "Impor massal sukses: importedCount=1, skippedDuplicate=1." },
+      { id: "UAT-16", module: "CRUD Member", name: "Update Member (updateMember) & Reset PIN oleh Admin (resetMemberPinByAdmin)", status: "PASS", durationMs: 68, evidence: "Nama & target member ter-update; Reset PIN menghasilkan 6 digit baru dan terverifikasi bisa dipakai login." },
+      { id: "UAT-17", module: "Impor Rekap & Arsip", name: "Impor Batch 1 (6 Akad, Kalkulasi Reward & Pembagian Hasil)", status: "PASS", durationMs: 29, evidence: "Batch1 (BATCH-20261210-135425) impor 3 baris (Rp 6.000.000); UAT-M01 terkumpul Rp 5.000.000 -> rewardEligible=true (Rp 250.000)." },
+      { id: "UAT-18", module: "Impor Rekap & Arsip", name: "Impor Batch 2 -> Pengarsipan Otomatis Batch 1 ke Riwayat_Arsip", status: "PASS", durationMs: 1052, evidence: "Batch2 (BATCH-20261210-135426) impor 2 baris; 3 baris Batch1 otomatis diarsipkan ke riwayat_arsip." },
+      { id: "UAT-19", module: "Dashboard Member", name: "Login Member -> Capaian, Reward, Dual Leaderboard, Tren Mingguan & E-Piagam", status: "PASS", durationMs: 37, evidence: "Dashboard member OK: nama='UAT Pendaftar Satu', rankGlobal=#2/3, rankLembaga=#1/1, totalGlobal=Rp 6000000." },
+      { id: "UAT-20", module: "Dashboard Member", name: "Ganti PIN Mandiri Member (changeMemberPin)", status: "PASS", durationMs: 65, evidence: "PIN lama salah & PIN sama ditolak; ganti PIN ke 654321 sukses dan terverifikasi bisa login ulang." },
+      { id: "UAT-21", module: "Impor Rekap & Arsip", name: "Rollback Batch 2 -> Pulihkan Batch 1 dari Riwayat_Arsip", status: "PASS", durationMs: 27, evidence: "Rollback BATCH-20261210-135426 sukses: deletedCount=2, restoredCount=3; capaian UAT-M01 pulih ke Rp 5.000.000." },
+      { id: "UAT-22", module: "Pengaturan & Admin", name: "Simpan Pengaturan Sistem + REST API Key Terpisah (saveSystemSettings)", status: "PASS", durationMs: 24, evidence: "Pengaturan tersimpan; hasRestApiKey=true, restApiKey='' (tidak terekspos ke client)." },
+      { id: "UAT-23", module: "Pengaturan & Admin", name: "CRUD Admin (addAdmin, updateAdmin, proteksi self-delete, deleteAdmin)", status: "PASS", durationMs: 68, evidence: "Create, Update, dan Delete admin kedua sukses; proteksi hapus diri sendiri ditolak server." },
+      { id: "UAT-24", module: "REST API", name: "Autentikasi REST API (API Key salah -> HTTP 403)", status: "PASS", durationMs: 19, evidence: "GET /api dengan API Key salah ditolak dengan HTTP 403 Forbidden." },
+      { id: "UAT-25", module: "REST API", name: "GET /api?action=getStats & getMember", status: "PASS", durationMs: 39, evidence: "getStats: totalMember=3, totalGlobal=Rp 6000000; getMember UAT-M01: terkumpul=Rp 5000000 (100%)." },
+      { id: "UAT-26", module: "REST API", name: "POST /api addPenghimpunan (valid + tolak jenis invalid 400)", status: "PASS", durationMs: 23, evidence: "Jenis invalid ditolak HTTP 400; record valid tersimpan (batchId=API-20261210-135426, Fidyah Rp 500.000)." },
+      { id: "UAT-27", module: "REST API", name: "POST /api addPenghimpunanBatch (multi-record + validasi parsial)", status: "PASS", durationMs: 18, evidence: "Batch (APIBATCH-20261210-135426) sukses: importedCount=2, errorCount=1 (validasi per-baris bekerja)." },
+      { id: "UAT-28", module: "CRUD Member", name: "Delete Member & Cleanup Data Uji Coba", status: "PASS", durationMs: 157, evidence: "Seluruh member, lembaga, rekap, arsip, pendaftar, dan sesi uji UAT berhasil dihapus; database bersih kembali." }
+    ];
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Build module summary & dropdown
+    const modMap = {};
+    let totalMs = 0;
+    UAT_DATA.forEach(item => {
+      totalMs += item.durationMs;
+      if (!modMap[item.module]) modMap[item.module] = { total: 0, pass: 0 };
+      modMap[item.module].total++;
+      if (item.status === "PASS") modMap[item.module].pass++;
+    });
+
+    document.getElementById("kpi-time").textContent = (totalMs / 1000).toFixed(2) + "s";
+
+    const modSummaryEl = document.getElementById("module-summary");
+    const modSelectEl = document.getElementById("module-filter");
+    Object.keys(modMap).forEach(mod => {
+      const m = modMap[mod];
+      const pct = Math.round((m.pass / m.total) * 100);
+      modSummaryEl.innerHTML += `
+        <div class="module-card">
+          <div class="m-top">
+            <span>${esc(mod)}</span>
+            <span style="color:#059669">${m.pass}/${m.total} (${pct}%)</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+      const opt = document.createElement("option");
+      opt.value = mod;
+      opt.textContent = `${mod} (${m.total})`;
+      modSelectEl.appendChild(opt);
+    });
+
+    function renderTable() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const mod = document.getElementById("module-filter").value;
+      const st = document.getElementById("status-filter").value;
+
+      const filtered = UAT_DATA.filter(item => {
+        if (mod !== "ALL" && item.module !== mod) return false;
+        if (st !== "ALL" && item.status !== st) return false;
+        if (q && !(`${item.id} ${item.module} ${item.name} ${item.evidence}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("shown-count").textContent = `Menampilkan ${filtered.length} dari ${UAT_DATA.length} skenario`;
+      const tbody = document.getElementById("uat-tbody");
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td class="mono" style="font-weight:700; white-space:nowrap;">${esc(item.id)}</td>
+          <td><span class="pill mod">${esc(item.module)}</span></td>
+          <td style="font-weight:600;">${esc(item.name)}</td>
+          <td><span class="pill ${item.status === 'PASS' ? 'pass' : 'fail'}">${item.status === 'PASS' ? '✓ PASS' : '✕ FAIL'}</span></td>
+          <td class="mono" style="white-space:nowrap; color:#475569;">${item.durationMs} ms</td>
+          <td class="evidence">${esc(item.evidence)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("search-input").addEventListener("input", renderTable);
+    document.getElementById("module-filter").addEventListener("change", renderTable);
+    document.getElementById("status-filter").addEventListener("change", renderTable);
+    renderTable();
+  </script>
+</body>
+</html>

@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Design Document (TD) — Portal Duta Zakat (GoLang + PostgreSQL)</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --primary: #059669;
+      --primary-dark: #064e3b;
+      --primary-soft: #ecfdf5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #064e3b, #059669);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand h2 { margin: 0; font-size: 15px; line-height: 1.25; }
+    .brand span { font-size: 11px; color: var(--subtle); }
+    .toc-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      font-weight: 700;
+      margin: 14px 0 8px 8px;
+    }
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover { background: var(--primary-soft); color: var(--primary-dark); }
+    .main { padding: 32px 38px 80px; min-width: 0; }
+    .hero {
+      background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #0f766e 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 32px 36px;
+      box-shadow: 0 12px 28px rgba(6, 78, 59, 0.16);
+      margin-bottom: 24px;
+    }
+    .hero .tag {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #d1fae5; font-size: 14.5px; max-width: 780px; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .meta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .meta-card span { display: block; font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--subtle); }
+    .meta-card strong { font-size: 13.5px; color: var(--text); }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    section h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--primary-soft);
+      padding-bottom: 8px;
+    }
+    section h3 { margin: 20px 0 8px; font-size: 15px; color: var(--text); }
+    p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+    ul, ol { margin: 0 0 14px; padding-left: 20px; font-size: 14px; color: var(--muted); }
+    li { margin-bottom: 5px; }
+
+    .callout {
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      font-size: 13.5px;
+    }
+    .callout.info { background: var(--blue-soft); border-left: 4px solid var(--blue); color: #1e3a8a; }
+    .callout.warn { background: var(--amber-soft); border-left: 4px solid var(--amber); color: #78350f; }
+    .callout.ok { background: var(--primary-soft); border-left: 4px solid var(--primary); color: var(--primary-dark); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 16px 18px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 12px 0 16px;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.pub { background: #e0f2fe; color: #0369a1; }
+    .badge.mem { background: #dcfce7; color: #15803d; }
+    .badge.adm { background: #fef3c7; color: #b45309; }
+    .badge.api { background: #f3e8ff; color: #7e22ce; }
+
+    .mermaid {
+      background: #fcfcfd;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 14px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .box h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--text); }
+    .box p { margin: 0; font-size: 13px; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 20px 16px 60px; }
+    }
+    @media print {
+      .sidebar { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      body { background: #fff; }
+      section { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">DZ</div>
+        <div>
+          <h2>Portal Duta Zakat</h2>
+          <span>Technical Design v2.0</span>
+        </div>
+      </div>
+      <div class="toc">
+        <div class="toc-title">Daftar Isi</div>
+        <a href="#sec-1">1. Ikhtisar Arsitektur</a>
+        <a href="#sec-2">2. Stack &amp; Struktur Kode</a>
+        <a href="#sec-3">3. Skema Database PostgreSQL</a>
+        <a href="#sec-4">4. Penyimpanan File Lokal</a>
+        <a href="#sec-5">5. Keamanan, Sesi &amp; Rate Limit</a>
+        <a href="#sec-6">6. Kontrak RPC &amp; REST API</a>
+        <a href="#sec-7">7. Alur Data &amp; Algoritma Bisnis</a>
+        <a href="#sec-8">8. Desain Frontend SPA</a>
+        <a href="#sec-9">9. Deployment VPS &amp; Benchmark</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <div class="tag">Technical Design Document (TD) &bull; Versi 2.0</div>
+        <h1>Portal Duta Zakat &amp; Admin — Arsitektur GoLang + PostgreSQL</h1>
+        <p>Dokumen desain teknis lengkap untuk implementasi mandiri (self-hosted) Portal Duta Zakat hasil migrasi dari Google Apps Script + Google Sheets ke backend GoLang (<code>net/http</code> + <code>pgx/v5</code>) dan database relasional PostgreSQL 15.</p>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-card"><span>Nama Sistem</span><strong>Portal Duta Zakat &amp; Admin</strong></div>
+        <div class="meta-card"><span>Versi Dokumen</span><strong>2.0 (GoLang + PostgreSQL)</strong></div>
+        <div class="meta-card"><span>Tanggal Penyusunan</span><strong>10 Desember 2026</strong></div>
+        <div class="meta-card"><span>Runtime Backend</span><strong>Go 1.25.1 (CGO_ENABLED=0)</strong></div>
+        <div class="meta-card"><span>Database</span><strong>PostgreSQL 15 (pgxpool)</strong></div>
+        <div class="meta-card"><span>Domain Target</span><strong>kitaduta.lazmitra.my.id</strong></div>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section id="sec-1">
+        <h2>1. Ikhtisar Arsitektur Sistem</h2>
+        <p>Portal Duta Zakat dibangun dengan arsitektur <strong>Modular Monolith Self-Hosted</strong> menggunakan single binary GoLang yang menyajikan antarmuka SPA, endpoint RPC internal, REST API eksternal, dan koneksi langsung ke PostgreSQL melalui connection pool.</p>
+
+        <div class="mermaid">
+flowchart TD
+    Browser["Browser Client (SPA HTML/Tailwind/Chart.js/SheetJS/Canvas)"]
+    ExtApp["Sistem Mitra Eksternal (cURL / Python / CRM)"]
+    Nginx["Nginx Reverse Proxy (HTTPS / SSL Let's Encrypt — kitaduta.lazmitra.my.id)"]
+    GoApp["GoLang Backend Binary (net/http :8095 / lokal :8090)"]
+    RL["In-Memory Rate Limiter (sync.Mutex + TTL Cleanup)"]
+    PG[("PostgreSQL 15 (8 Tabel Relasional + 20 Indeks)")]
+    FS["Local Storage (/uploads: Berkas & Blangko Piagam)"]
+    WA["WhatsApp Gateway (StarSender / Fonnte / OneSender / Wablas)"]
+
+    Browser -- "HTTPS GET / & POST /rpc/{method}" --> Nginx
+    ExtApp -- "HTTPS GET/POST /api & /exec (+ X-API-Key)" --> Nginx
+    Nginx -- "HTTP Proxy 127.0.0.1:8095" --> GoApp
+    GoApp <--> RL
+    GoApp <-- "pgx/v5 Pool + SQL Transactions" --> PG
+    GoApp <-- "Read/Write Sanitized Files" --> FS
+    GoApp -- "HTTPS POST" --> WA
+        </div>
+
+        <h3>Pemetaan Migrasi dari Google Workspace ke Self-Hosted Stack</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Komponen Lama (GAS v1/v2)</th><th>Komponen Baru (GoLang + PostgreSQL)</th><th>Keunggulan Utama</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Code.gs</code> (Google Apps Script V8)</td><td>Binary GoLang (<code>cmd/server</code> + <code>internal/*</code>)</td><td>Latensi ~6ms (vs 1–4 detik GAS), tanpa batas 6 menit eksekusi, concurrent goroutines.</td></tr>
+              <tr><td><code>google.script.run</code> RPC</td><td><code>POST /rpc/{method}</code> + <code>fetch()</code> Proxy Bridge</td><td>Kompatibel 100% dengan frontend eksisting tanpa rewrite UI, mendukung HTTP status code standar.</td></tr>
+              <tr><td>7 Tab Google Sheets</td><td>8 Tabel PostgreSQL 15 (<code>001_init.sql</code>)</td><td>ACID transactions, UNIQUE constraints, indexing (20 indeks), integritas data terjamin.</td></tr>
+              <tr><td><code>CacheService.getScriptCache()</code></td><td>Tabel <code>user_sessions</code> (PG) + <code>sync.Mutex</code> RateLimiter</td><td>Sesi tahan restart server, rate limit thread-safe (~405 ns/op).</td></tr>
+              <tr><td>Google Drive Folders</td><td>Local Storage <code>./uploads/</code> + <code>LocalStorage</code></td><td>Bebas limit kuota Drive API, proteksi path traversal & batas 5 MB.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="sec-2">
+        <h2>2. Stack Teknologi &amp; Struktur Proyek</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h4>Backend (GoLang 1.25.1)</h4>
+            <p>Menggunakan standard library <code>net/http</code> (Go 1.22+ pattern routing), <code>github.com/jackc/pgx/v5/pgxpool</code> untuk PostgreSQL pooling, dan <code>github.com/google/uuid</code> untuk generasi token sesi. Dikompilasi sebagai static binary (<code>CGO_ENABLED=0</code>).</p>
+          </div>
+          <div class="box">
+            <h4>Frontend (SPA HTML/JS)</h4>
+            <p>Tailwind CSS (CDN), Chart.js (Bar &amp; Doughnut chart), SheetJS 0.20.1 (parsing &amp; ekspor multi-sheet <code>.xlsx</code>), Google Fonts (<code>Cinzel</code> &amp; <code>Plus Jakarta Sans</code>), dan HTML5 Canvas 2D (E-Piagam 2000&times;1414 px).</p>
+          </div>
+        </div>
+
+        <h3>Struktur Direktori Kode Sumber</h3>
+        <pre><code>KitaDutaZakat/
+├── cmd/server/main.go               # Entry point, load .env, migrasi DB, HTTP server &amp; graceful shutdown
+├── internal/
+│   ├── config/config.go             # Loader .env, PORT, DATABASE_URL, UPLOAD_DIR, TIMEZONE (Asia/Jakarta)
+│   ├── db/
+│   │   ├── db.go                    # pgxpool.New, embed 001_init.sql, auto-migrate &amp; seed awal
+│   │   └── migrations/001_init.sql  # Skema DDL 8 tabel + 20 indeks
+│   ├── model/models.go              # Struct domain &amp; kontrak JSON response (Admin, Member, Reward, Split)
+│   ├── security/
+│   │   ├── crypto.go                # SHA256$ salted PIN, NormalizeWa, IsValidIndoWa, SanitizeText
+│   │   ├── ratelimit.go             # Thread-safe TTL RateLimiter (sync.Mutex + background cleanup)
+│   │   └── session.go               # PostgreSQL SessionStore (4 jam sliding TTL, RequireAdmin/Member)
+│   ├── service/
+│   │   ├── service.go               # Dependency container (Pool, Sessions, RateLimiter, Storage, Timezone)
+│   │   ├── helpers.go               # 6 Akad kanonik, Reward calc, Pembagian Hasil, FormatRupiah, WA templates
+│   │   ├── wa.go                    # Multi-provider WA client (StarSender, Fonnte, OneSender, Wablas)
+│   │   ├── storage.go               # Penyimpanan lokal file base64 (sanitasi nama, batas 5 MB, anti-traversal)
+│   │   ├── settings.go              # Read/Save pengaturan_sistem + isolasi API_KEY &amp; REST_API_KEY
+│   │   ├── auth.go                  # Login, ForgotPin, Register, ChangePin, DestroySession, PublicInit
+│   │   ├── dashboard.go             # Agregasi AdminDashboardData &amp; MemberDashboardData (Dual Leaderboard)
+│   │   ├── admin_rekap.go           # ImportRekapBatch (TX arsip+insert) &amp; RollbackImportBatch (TX hapus+pulih)
+│   │   ├── admin_members.go         # CRUD Member, ImportMembersBatch, ResetPin, SendWa &amp; Blast
+│   │   ├── admin_misc.go            # Approve/Reject Applicant, CRUD Lembaga, CRUD Admin, TestSendWa
+│   │   └── rest_api.go              # getStats, getMember, addPenghimpunan, addPenghimpunanBatch
+│   └── handler/
+│       ├── router.go                # ServeMux, CORS, Security Headers, /health, /uploads/, SPA index.html
+│       ├── rpc.go                   # Dispatcher POST /rpc/{method} untuk 28 fungsi UI (MaxBytes 10 MB)
+│       └── api.go                   # Handler GET/POST /api &amp; /exec (MaxBytes 5 MB, Rate Limit 60/mnt)
+├── web/index.html                   # SPA Frontend + HTTP RPC bridge + K-04/K-05 + hidden register tab
+├── deploy/                          # kitadutazakat.service, nginx conf, deploy.sh (VPS Ubuntu)
+└── docker-compose.yml               # Opsional PostgreSQL 15 container untuk development</code></pre>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section id="sec-3">
+        <h2>3. Desain Skema Database (PostgreSQL 15)</h2>
+        <p>Skema database dijalankan otomatis saat startup melalui <code>//go:embed migrations/001_init.sql</code>. Kolom <code>id BIGSERIAL PRIMARY KEY</code> dipetakan ke field JSON <code>rowIndex</code> agar kompatibel penuh dengan kontrak UI lama.</p>
+
+        <div class="mermaid">
+erDiagram
+    target_lembaga {
+        bigserial id PK
+        varchar lembaga_zakat UK
+        bigint target_kolektif
+        text template_piagam_path
+        timestamptz created_at
+    }
+    data_admin {
+        bigserial id PK
+        varchar no_wa
+        varchar no_wa_norm UK
+        text pin_hash
+        varchar nama_admin
+        timestamptz created_at
+    }
+    data_member {
+        bigserial id PK
+        varchar id_organisasi
+        varchar nama_lengkap
+        varchar no_wa
+        varchar no_wa_norm UK
+        text pin_hash
+        varchar lembaga_zakat
+        varchar id_duta_lembaga
+        bigint target_pribadi
+        timestamptz created_at
+    }
+    rekap_penghimpunan {
+        bigserial id PK
+        varchar tanggal_update
+        varchar lembaga_zakat
+        varchar id_duta_lembaga
+        varchar jenis_penghimpunan
+        varchar nama_donatur
+        bigint nominal_terkumpul
+        varchar batch_id
+        timestamptz created_at
+    }
+    riwayat_arsip {
+        bigserial id PK
+        varchar tanggal_arsip
+        varchar tanggal_laporan
+        varchar lembaga_zakat
+        varchar id_duta_lembaga
+        varchar jenis_penghimpunan
+        varchar nama_donatur
+        bigint nominal_akumulasi
+        varchar batch_id
+        timestamptz created_at
+    }
+    pendaftaran_duta {
+        bigserial id PK
+        varchar timestamp_str
+        varchar nama_lengkap
+        varchar no_wa
+        varchar no_wa_norm
+        text pin_pilihan
+        varchar lembaga_pilihan
+        varchar domisili_keterangan
+        text link_dokumen
+        varchar status
+        timestamptz created_at
+    }
+    pengaturan_sistem {
+        varchar parameter PK
+        text nilai
+        timestamptz updated_at
+    }
+    user_sessions {
+        varchar token PK
+        varchar role
+        varchar no_wa_norm
+        varchar raw_wa
+        varchar nama
+        bigint user_id
+        timestamptz expires_at
+        timestamptz created_at
+    }
+        </div>
+
+        <h3>Ringkasan Tabel, Constraint &amp; Seed Awal</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Nama Tabel</th><th>Fungsi</th><th>Constraint / Indeks Utama</th><th>Seed Otomatis</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>target_lembaga</code></td><td>Daftar mitra LAZ, target kolektif, path piagam</td><td><code>UNIQUE (LOWER(lembaga_zakat))</code></td><td><code>BAZNAS</code> (Rp 500.000.000)</td></tr>
+              <tr><td><code>data_admin</code></td><td>Akun administrator portal</td><td><code>UNIQUE (no_wa_norm)</code></td><td><code>081234567890</code> / PIN <code>999999</code></td></tr>
+              <tr><td><code>data_member</code></td><td>Akun Duta Zakat aktif</td><td><code>UNIQUE (no_wa_norm)</code>, idx <code>(LOWER(lembaga), LOWER(id_duta))</code></td><td>-</td></tr>
+              <tr><td><code>rekap_penghimpunan</code></td><td>Transaksi penghimpunan aktif saat ini</td><td>idx <code>LOWER(lembaga)</code>, <code>batch_id</code>, composite duta</td><td>-</td></tr>
+              <tr><td><code>riwayat_arsip</code></td><td>Snapshot arsip pekan sebelumnya per batch</td><td>idx <code>(LOWER(lembaga), batch_id)</code>, composite duta</td><td>-</td></tr>
+              <tr><td><code>pendaftaran_duta</code></td><td>Antrean pendaftaran mandiri (<code>Pending/Disetujui/Ditolak</code>)</td><td>idx <code>status</code>, <code>(no_wa_norm, status)</code></td><td>-</td></tr>
+              <tr><td><code>pengaturan_sistem</code></td><td>Konfigurasi key-value (WA, REST key, Reward, Split, Template)</td><td><code>PRIMARY KEY (parameter)</code></td><td>Default in-code fallback</td></tr>
+              <tr><td><code>user_sessions</code></td><td>Sesi aktif Admin &amp; Member (TTL 4 jam sliding)</td><td><code>PRIMARY KEY (token)</code>, idx <code>expires_at</code></td><td>-</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="sec-4">
+        <h2>4. Desain Penyimpanan File Lokal (Pengganti Google Drive)</h2>
+        <p>Paket <code>internal/service/storage.go</code> (<code>LocalStorage</code>) mengelola dua subdirektori di dalam <code>UPLOAD_DIR</code> (default <code>./uploads</code> atau <code>/opt/kitadutazakat/uploads</code>):</p>
+        <ul>
+          <li><code>uploads/berkas_pendaftaran/</code>: menyimpan dokumen pendukung pendaftaran calon duta, diakses via <code>GET /uploads/berkas_pendaftaran/&lt;file&gt;</code>.</li>
+          <li><code>uploads/template_piagam/</code>: menyimpan gambar blangko piagam kustom (<code>.png</code>/<code>.jpg</code>) per lembaga. Saat member dengan progres &ge; 100% membuka dashboard, server membaca file melalui <code>ReadAsDataURI()</code> dan mengirimkannya sebagai base64 data URI agar Canvas HTML5 bebas masalah CORS.</li>
+        </ul>
+        <div class="callout ok">
+          <strong>Kontrol Keamanan Upload:</strong> Ukuran file didekode dibatasi maksimal <strong>5 MB</strong>, karakter non-alfanumerik pada nama file disanitasi via regex <code>[^a-zA-Z0-9._-]+</code>, path dicek dengan <code>filepath.Clean</code> (menolak <code>..</code> dan path absolut), dan seluruh respons HTTP membawa header <code>X-Content-Type-Options: nosniff</code>.
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="sec-5">
+        <h2>5. Arsitektur Keamanan, Sesi &amp; Rate Limiting</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h4>Hashing &amp; Validasi PIN</h4>
+            <p>PIN 6 digit di-hash menggunakan <code>SHA-256</code> dengan salt <code>PDZ_SALT_2026_V2_</code> berformat <code>SHA256$&lt;64-hex&gt;</code>. PIN plaintext legacy dimigrasi otomatis ke hash saat login berhasil. PIN baru di-generate secara kriptografis melalui <code>crypto/rand</code>.</p>
+          </div>
+          <div class="box">
+            <h4>Sesi Server-Side &amp; RBAC</h4>
+            <p>Token sesi berupa gabungan dua UUID v4 tersimpan di tabel <code>user_sessions</code> dengan TTL <strong>4 jam sliding</strong>. Seluruh fungsi admin memanggil <code>RequireAdmin()</code> dan fungsi member memanggil <code>RequireMember()</code> — kegagalan mengembalikan HTTP <code>401 Unauthorized</code>.</p>
+          </div>
+        </div>
+
+        <h3>Konfigurasi Rate Limiting (Thread-Safe <code>sync.Mutex</code>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Aksi</th><th>Prefix Key</th><th>Batas Maks</th><th>Jendela TTL</th><th>Perilaku Saat Melebihi Batas</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Login Gagal (<code>loginUser</code>)</td><td><code>LOGIN_FAIL_&lt;wa&gt;</code></td><td>5 gagal</td><td>15 menit</td><td>Akun dikunci sementara; counter di-reset saat login sukses (K-01).</td></tr>
+              <tr><td>Lupa PIN (<code>requestForgotPin</code>)</td><td><code>RL_FORGOT_PIN_&lt;wa&gt;</code></td><td>2 request</td><td>15 menit</td><td>Menolak permintaan berulang untuk mencegah spam WA.</td></tr>
+              <tr><td>Daftar Duta (<code>submitPendaftaranDuta</code>)</td><td><code>RL_REGISTER_DUTA_&lt;wa&gt;</code></td><td>3 request</td><td>30 menit</td><td>Membatasi spam pendaftaran mandiri.</td></tr>
+              <tr><td>REST API POST (<code>/api</code>, <code>/exec</code>)</td><td><code>RL_API_POST_&lt;key32&gt;</code></td><td>60 request</td><td>1 menit</td><td>Mengembalikan HTTP <code>429 Too Many Requests</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Hardening Keamanan &amp; Proteksi Serangan Web</h3>
+        <ul>
+          <li><strong>Anti-Enumerasi (K-02):</strong> Login akun pending maupun tidak terdaftar mengembalikan pesan generik identik; fitur Lupa PIN mengembalikan pesan netral identik.</li>
+          <li><strong>Secret Isolation (K-03):</strong> <code>API_KEY</code> (WA Gateway) dan <code>REST_API_KEY</code> disimpan terpisah di <code>pengaturan_sistem</code> dan tidak pernah dikirim ke client (hanya flag <code>hasApiKey</code> &amp; <code>hasRestApiKey</code>).</li>
+          <li><strong>Anti-XSS &amp; Anti-SQLi:</strong> Seluruh query database menggunakan parameterized queries <code>pgx</code> (<code>$1, $2...</code>); seluruh output dinamis DOM di-escape melalui <code>escapeHtml()</code>.</li>
+          <li><strong>Proteksi OOM:</strong> Request body dibatasi <code>http.MaxBytesReader</code> sebesar <strong>10 MB</strong> untuk RPC dan <strong>5 MB</strong> untuk REST API.</li>
+          <li><strong>Backlog UX Keamanan (K-04 &amp; K-05):</strong> Konfirmasi PIN pada form registrasi dan modal UI internal dengan salin otomatis clipboard untuk hasil Reset PIN sudah terpasang.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="sec-6">
+        <h2>6. Spesifikasi Kontrak RPC &amp; REST API</h2>
+
+        <h3>6.1. Endpoint RPC Internal (<code>POST /rpc/{method}</code>)</h3>
+        <p>Format request: <code>{"args": [arg0, arg1, ...]}</code>. Format sukses: HTTP <code>200</code> <code>{"result": ...}</code>. Format error otorisasi: HTTP <code>401</code> <code>{"error": "..."}</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Method RPC</th><th>Akses</th><th>Argumen</th><th>Ringkasan Output</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>getPublicInitData</code></td><td><span class="badge pub">Publik</span></td><td><code>[]</code></td><td><code>{ lembagaList }</code></td></tr>
+              <tr><td><code>submitPendaftaranDuta</code></td><td><span class="badge pub">Publik</span></td><td><code>[form]</code></td><td><code>{ success, message? }</code></td></tr>
+              <tr><td><code>requestForgotPin</code></td><td><span class="badge pub">Publik</span></td><td><code>[noWa]</code></td><td><code>{ success, message }</code></td></tr>
+              <tr><td><code>loginUser</code></td><td><span class="badge pub">Publik</span></td><td><code>[noWa, pin]</code></td><td><code>{ success, role, sessionToken, adminData / pribadi+global }</code></td></tr>
+              <tr><td><code>destroySessionToken</code></td><td><span class="badge pub">Token</span></td><td><code>[token]</code></td><td><code>{ success: true }</code></td></tr>
+              <tr><td><code>getMemberSessionData</code></td><td><span class="badge mem">Member</span></td><td><code>[token]</code></td><td>Payload dashboard member lengkap</td></tr>
+              <tr><td><code>changeMemberPin</code></td><td><span class="badge mem">Member</span></td><td><code>[token, oldPin, newPin]</code></td><td><code>{ success, message }</code></td></tr>
+              <tr><td><code>getAdminDashboardData</code></td><td><span class="badge adm">Admin</span></td><td><code>[token]</code></td><td>Payload dashboard admin lengkap</td></tr>
+              <tr><td><code>importRekapBatch</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, lembaga, rows, sendWa]</code></td><td><code>{ success, batchId, importedCount, archivedCount, waReport, adminData }</code></td></tr>
+              <tr><td><code>rollbackImportBatch</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, batchId]</code></td><td><code>{ success, deletedCount, restoredCount, adminData }</code></td></tr>
+              <tr><td><code>addMember / updateMember / deleteMember</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, form / rowIndex]</code></td><td><code>{ success, adminData }</code></td></tr>
+              <tr><td><code>importMembersBatch</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, defaultLembaga, rows]</code></td><td><code>{ success, importedCount, skippedDuplicate, adminData }</code></td></tr>
+              <tr><td><code>resetMemberPinByAdmin</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, rowIndex]</code></td><td><code>{ success, nama, newPin, waSent, adminData }</code></td></tr>
+              <tr><td><code>sendSingleMemberCapaianWa / sendMemberAccountInfo</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, rowIndex]</code></td><td><code>{ success, message }</code></td></tr>
+              <tr><td><code>sendManualBlastToAll</code></td><td><span class="badge adm">Admin</span></td><td><code>[token]</code></td><td><code>{ success, waReport }</code></td></tr>
+              <tr><td><code>approveApplicant / rejectApplicant</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, payload / rowIndex]</code></td><td><code>{ success, waSent?, adminData }</code></td></tr>
+              <tr><td><code>addLembaga / updateLembaga / deleteLembaga</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, form / rowIndex]</code></td><td><code>{ success, adminData }</code></td></tr>
+              <tr><td><code>saveSystemSettings / testSendWa</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, form / phone]</code></td><td><code>{ success, adminData / message }</code></td></tr>
+              <tr><td><code>addAdmin / updateAdmin / deleteAdmin</code></td><td><span class="badge adm">Admin</span></td><td><code>[token, form / rowIndex]</code></td><td><code>{ success, updatedAdmin?, adminData }</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>6.2. REST API Eksternal (<code>/api</code>, <code>/exec</code>, dan <code>/?action=...</code>)</h3>
+        <p>Autentikasi via header <code>X-API-Key</code>, query <code>api_key</code>, atau body JSON <code>api_key</code> (dicocokkan terhadap <code>REST_API_KEY</code>). Mengembalikan HTTP status code standar (<code>200</code>, <code>400</code>, <code>403</code>, <code>429</code>).</p>
+        <pre><code># 1. GET Statistik Global
+curl -H "X-API-Key: REST_API_KEY_ANDA" "https://kitaduta.lazmitra.my.id/api?action=getStats"
+
+# 2. GET Info Member
+curl -H "X-API-Key: REST_API_KEY_ANDA" "https://kitaduta.lazmitra.my.id/api?action=getMember&id_duta=IZI-001&lembaga=IZI"
+
+# 3. POST Tambah 1 Record Penghimpunan (atau addPenghimpunanBatch hingga 500 record)
+curl -X POST "https://kitaduta.lazmitra.my.id/api" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: REST_API_KEY_ANDA" \
+  -d '{"action":"addPenghimpunan","id_duta":"IZI-001","lembaga":"IZI","jenis":"Zakat Fitrah","nominal":500000,"donatur":"Budi"}'</code></pre>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section id="sec-7">
+        <h2>7. Alur Data &amp; Algoritma Bisnis Utama</h2>
+
+        <h3>7.1. Alur Impor Rekap, Pengarsipan Otomatis &amp; Rollback (Transaksional ACID)</h3>
+        <div class="mermaid">
+sequenceDiagram
+    participant A as Admin UI
+    participant G as Go Service (admin_rekap.go)
+    participant PG as PostgreSQL (TX)
+
+    Note over A,PG: Skenario 1: ImportRekapBatch (1 Atomic Transaction)
+    A->>G: POST /rpc/importRekapBatch (token, lembaga, rows, sendWa)
+    G->>PG: BEGIN TX
+    G->>PG: INSERT INTO riwayat_arsip SELECT ... FROM rekap_penghimpunan WHERE LOWER(lembaga)=...
+    G->>PG: DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga)=...
+    G->>PG: INSERT INTO rekap_penghimpunan (rows dengan BATCH-yyyyMMdd-HHmmss)
+    G->>PG: COMMIT
+    G-->>A: { success, batchId, importedCount, archivedCount, waReport, adminData }
+
+    Note over A,PG: Skenario 2: RollbackImportBatch (1 Atomic Transaction)
+    A->>G: POST /rpc/rollbackImportBatch (token, batchId)
+    G->>PG: BEGIN TX
+    G->>PG: DELETE FROM rekap_penghimpunan WHERE batch_id = $1
+    G->>PG: SELECT latest batch_id FROM riwayat_arsip WHERE LOWER(lembaga)=... ORDER BY id DESC LIMIT 1
+    G->>PG: INSERT INTO rekap_penghimpunan SELECT ... FROM riwayat_arsip WHERE batch_id = latest
+    G->>PG: DELETE FROM riwayat_arsip WHERE batch_id = latest
+    G->>PG: COMMIT
+    G-->>A: { success, deletedCount, restoredCount, adminData }
+        </div>
+
+        <h3>7.2. Standar 6 Akad, Aturan Reward &amp; Matriks Pembagian Hasil</h3>
+        <p>Seluruh agregasi member menggunakan composite key case-insensitive <code>LOWER(lembaga_zakat) || '|' || LOWER(id_duta_lembaga)</code>. Reward layak jika <code>terkumpul &ge; REWARD_MIN_NOMINAL</code> (default Rp 5.000.000) sebesar <code>round(terkumpul * REWARD_PERSEN / 100)</code> (default 5%).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Jenis Penghimpunan (Kanonik)</th><th>LAZ Mitra (%)</th><th>Daerah (%)</th><th>Wilayah (%)</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Zakat Fitrah</code></td><td>12.5%</td><td>50.0%</td><td>37.5%</td><td>100%</td></tr>
+              <tr><td><code>Zakat Maal/Zakat Profesi</code></td><td>12.5%</td><td>50.0%</td><td>37.5%</td><td>100%</td></tr>
+              <tr><td><code>Fidyah</code></td><td>12.5%</td><td>50.0%</td><td>37.5%</td><td>100%</td></tr>
+              <tr><td><code>Infak Sedekah</code></td><td>20.0%</td><td>50.0%</td><td>30.0%</td><td>100%</td></tr>
+              <tr><td><code>Infak Terikat Daerah</code></td><td>10.0%</td><td>70.0%</td><td>20.0%</td><td>100%</td></tr>
+              <tr><td><code>Infak Palestina</code></td><td>15.0%</td><td>35.0%</td><td>50.0%</td><td>100%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section id="sec-8">
+        <h2>8. Desain Frontend SPA &amp; Modul UI</h2>
+        <ul>
+          <li><strong>HTTP RPC Proxy Bridge:</strong> <code>web/index.html</code> mengganti shim <code>window.google.script.run</code> dengan <code>Proxy</code> berbasis <code>fetch('/rpc/' + prop)</code> yang mendukung chaining <code>.withSuccessHandler()</code> dan <code>.withFailureHandler()</code> dalam urutan apa pun.</li>
+          <li><strong>State Global Klien:</strong> <code>currentSessionToken</code>, <code>currentMemberSession</code>, <code>currentAdminData</code>, <code>currentAdminPhone</code>, dan <code>activeLeaderboardScope</code>.</li>
+          <li><strong>Engine E-Piagam (2000&times;1414 px):</strong> Merender sertifikat landscape A4 resolusi tinggi dengan 2 mode (blangko kustom lembaga dari <code>customCertBase64</code> atau template standar hijau-emas + stempel digital) dan ekspor PNG 1-klik.</li>
+          <li><strong>Engine Impor &amp; Ekspor Excel (SheetJS):</strong> Parsing fleksibel alias kolom CSV/XLS/XLSX dan ekspor workbook multi-sheet (<code>Rekap Global Member</code>, <code>Rekap Global Per Jenis</code>, <code>Pembagian Per Jenis</code>, dan <code>Peringkat &lt;Lembaga&gt;</code>).</li>
+          <li><strong>Konfigurasi UI Terbaru:</strong> Form registrasi publik (<code>#auth-tab-switcher</code> / <code>#register-form</code>) disembunyikan sesuai kebijakan operasional, sementara pendaftaran member dikelola oleh Admin melalui Tab 2 (manual atau impor massal).</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section id="sec-9">
+        <h2>9. Deployment Produksi VPS &amp; Hasil Benchmark</h2>
+        <div class="grid-2">
+          <div class="box">
+            <h4>Topologi Produksi (<code>kitaduta.lazmitra.my.id</code>)</h4>
+            <p>VPS Ubuntu <code>x86_64</code> (<code>157.66.34.57</code>). Aplikasi GoLang berjalan di <code>/opt/kitadutazakat/kitadutazakat</code> sebagai <code>systemd</code> service pada port <code>127.0.0.1:8095</code>, di-proxy oleh Nginx (<code>client_max_body_size 12M</code>) dengan HTTPS Certbot Let's Encrypt.</p>
+          </div>
+          <div class="box">
+            <h4>Ringkasan Benchmark &amp; UAT (10 Des 2026)</h4>
+            <p><strong>26 / 26 PASS (9 Domain, BENAR &amp; SALAH)</strong>. Agregasi 201 member + 700 transaksi dalam <strong>6 ms</strong>; 50 concurrent read requests 100% sukses (136 ms); 20 concurrent race-write 100% konsisten; RAM puncak stabil di <strong>50.69 MB</strong>; <code>BenchmarkHashPin</code> 604.3 ns/op.</p>
+          </div>
+        </div>
+
+        <pre><code># Perintah Aktivasi / Update Produksi di VPS Linux
+ssh -t yanhardiyanto@157.66.34.57 "sudo bash ~/kitadutazakat/deploy/deploy.sh &amp;&amp; sudo certbot --nginx -d kitaduta.lazmitra.my.id"</code></pre>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+  </script>
+</body>
+</html>

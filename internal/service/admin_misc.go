@@ -1,0 +1,489 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"kitadutazakat/internal/model"
+	"kitadutazakat/internal/security"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type ApproveApplicantPayload struct {
+	RowIndex model.FlexInt   `json:"rowIndex"`
+	IdOrg    string          `json:"idOrg"`
+	IdDuta   string          `json:"idDuta"`
+	Target   model.FlexFloat `json:"target"`
+}
+
+func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, payload ApproveApplicantPayload) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	idOrg := security.SanitizeText(payload.IdOrg, 40)
+	idDuta := security.SanitizeText(payload.IdDuta, 40)
+	target := int64(payload.Target)
+	if target < 0 {
+		target = 0
+	}
+
+	if idOrg == "" || idDuta == "" {
+		return map[string]any{"success": false, "message": "ID Organisasi dan ID Duta Lembaga wajib diisi."}, nil
+	}
+
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	var nama, noWa, noWaNorm, storedPin, lembaga, status string
+	err = tx.QueryRow(ctx, `
+		SELECT nama_lengkap, no_wa, no_wa_norm, pin_pilihan, lembaga_pilihan, status
+		FROM pendaftaran_duta
+		WHERE id = $1
+		FOR UPDATE
+	`, payload.RowIndex).Scan(&nama, &noWa, &noWaNorm, &storedPin, &lembaga, &status)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Data pendaftar tidak ditemukan."}, nil
+		}
+		return nil, err
+	}
+	if strings.TrimSpace(status) != "Pending" {
+		return map[string]any{"success": false, "message": "Pendaftar ini sudah diproses sebelumnya."}, nil
+	}
+
+	pinHash := strings.TrimSpace(storedPin)
+	if !strings.HasPrefix(pinHash, "SHA256$") {
+		pinHash = security.HashPin(pinHash)
+	}
+
+	// Ensure WA not already in data_member
+	var dup int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM data_member WHERE no_wa_norm = $1`, noWaNorm).Scan(&dup); err != nil {
+		return nil, err
+	}
+	if dup > 0 {
+		return map[string]any{"success": false, "message": "Nomor WhatsApp pendaftar sudah terdaftar sebagai member aktif."}, nil
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, target_pribadi)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, idOrg, nama, noWa, noWaNorm, pinHash, lembaga, idDuta, target); err != nil {
+		return nil, err
+	}
+
+	if _, err := tx.Exec(ctx, `UPDATE pendaftaran_duta SET status = 'Disetujui' WHERE id = $1`, payload.RowIndex); err != nil {
+		return nil, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	cfg := s.ReadWaConfig(ctx)
+	waSent := false
+	if strings.TrimSpace(cfg.ApiKey) != "" {
+		urlPortal := cfg.UrlPortal
+		if urlPortal == "" {
+			urlPortal = "-"
+		}
+		pesanAktivasi := RenderWaTemplate(cfg.TplAktivasi, map[string]string{
+			"nama":            nama,
+			"id_org":          idOrg,
+			"lembaga":         lembaga,
+			"id_duta":         idDuta,
+			"target":          FormatRupiah(target),
+			"no_wa":           noWa,
+			"pin":             "••••••",
+			"url_portal":      urlPortal,
+			"nama_organisasi": cfg.NamaOrganisasi,
+		})
+		waSent = SendSingleWa(cfg, noWa, pesanAktivasi)
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"success":   true,
+		"waSent":    waSent,
+		"adminData": adminData,
+	}, nil
+}
+
+func (s *Service) RejectApplicant(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	tag, err := s.Pool.Exec(ctx, `UPDATE pendaftaran_duta SET status = 'Ditolak' WHERE id = $1`, rowIndex)
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return map[string]any{"success": false, "message": "Baris pendaftar tidak valid."}, nil
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}
+
+type LembagaForm struct {
+	RowIndex         model.FlexInt   `json:"rowIndex"`
+	Nama             string          `json:"nama"`
+	Target           model.FlexFloat `json:"target"`
+	CertImageData    string          `json:"certImageData"`
+	CertFileName     string          `json:"certFileName"`
+	RemoveCustomCert bool            `json:"removeCustomCert"`
+}
+
+func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	namaBaru := security.SanitizeText(form.Nama, 80)
+	targetBaru := int64(form.Target)
+	if targetBaru < 0 {
+		targetBaru = 0
+	}
+	if namaBaru == "" {
+		return map[string]any{"success": false, "message": "Nama lembaga wajib diisi."}, nil
+	}
+
+	var exists int
+	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM target_lembaga WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaBaru).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if exists > 0 {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`Lembaga zakat "%s" sudah terdaftar.`, namaBaru)}, nil
+	}
+
+	templatePath := "-"
+	if strings.TrimSpace(form.CertImageData) != "" && strings.TrimSpace(form.CertFileName) != "" {
+		relPath, err := s.Storage.SaveDataURI("template_piagam", "Piagam_"+namaBaru, form.CertFileName, form.CertImageData)
+		if err != nil {
+			return map[string]any{"success": false, "message": "Gagal mengunggah desain piagam: " + err.Error()}, nil
+		}
+		templatePath = relPath
+	}
+
+	if _, err := s.Pool.Exec(ctx, `
+		INSERT INTO target_lembaga (lembaga_zakat, target_kolektif, template_piagam_path)
+		VALUES ($1, $2, $3)
+	`, namaBaru, targetBaru, templatePath); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}
+
+func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	namaBaru := security.SanitizeText(form.Nama, 80)
+	targetBaru := int64(form.Target)
+	if targetBaru < 0 {
+		targetBaru = 0
+	}
+	if form.RowIndex <= 0 || namaBaru == "" {
+		return map[string]any{"success": false, "message": "Data lembaga tidak valid."}, nil
+	}
+
+	var namaLama, templatePath string
+	err := s.Pool.QueryRow(ctx, `SELECT lembaga_zakat, template_piagam_path FROM target_lembaga WHERE id = $1`, form.RowIndex).Scan(&namaLama, &templatePath)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Data lembaga tidak valid."}, nil
+		}
+		return nil, err
+	}
+
+	if form.RemoveCustomCert {
+		templatePath = "-"
+	} else if strings.TrimSpace(form.CertImageData) != "" && strings.TrimSpace(form.CertFileName) != "" {
+		relPath, err := s.Storage.SaveDataURI("template_piagam", "Piagam_"+namaBaru, form.CertFileName, form.CertImageData)
+		if err != nil {
+			return map[string]any{"success": false, "message": "Gagal mengunggah desain piagam baru: " + err.Error()}, nil
+		}
+		templatePath = relPath
+	}
+
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE target_lembaga
+		SET lembaga_zakat = $1, target_kolektif = $2, template_piagam_path = $3
+		WHERE id = $4
+	`, namaBaru, targetBaru, templatePath, form.RowIndex); err != nil {
+		return nil, err
+	}
+
+	if namaLama != "" && namaLama != namaBaru {
+		if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}
+
+func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	var namaLbg string
+	err := s.Pool.QueryRow(ctx, `SELECT lembaga_zakat FROM target_lembaga WHERE id = $1`, rowIndex).Scan(&namaLbg)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Baris lembaga tidak valid."}, nil
+		}
+		return nil, err
+	}
+
+	var usedCount int
+	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_member WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaLbg).Scan(&usedCount); err != nil {
+		return nil, err
+	}
+	if usedCount > 0 {
+		return map[string]any{
+			"success": false,
+			"message": fmt.Sprintf(`Tidak dapat menghapus "%s" karena masih terdapat %d member aktif yang terdaftar di lembaga ini.`, namaLbg, usedCount),
+		}, nil
+	}
+
+	if _, err := s.Pool.Exec(ctx, `DELETE FROM target_lembaga WHERE id = $1`, rowIndex); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}
+
+func (s *Service) TestSendWa(ctx context.Context, sessionToken, targetPhone string) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	cfg := s.ReadWaConfig(ctx)
+	if strings.TrimSpace(cfg.ApiKey) == "" {
+		return map[string]any{"success": false, "message": "API Key / Token WhatsApp masih kosong. Silakan simpan pengaturan terlebih dahulu."}, nil
+	}
+
+	urlPortal := cfg.UrlPortal
+	if urlPortal == "" {
+		urlPortal = "-"
+	}
+	pesanTes := fmt.Sprintf(
+		"✅ *Tes Koneksi Portal Duta Zakat Berhasil!*\n\n• Provider Gateway: *%s*\n• Organisasi: *%s*\n• Tautan Portal: %s",
+		strings.ToUpper(cfg.Provider), cfg.NamaOrganisasi, urlPortal,
+	)
+
+	if SendSingleWa(cfg, targetPhone, pesanTes) {
+		return map[string]any{"success": true, "message": "Pesan tes berhasil dikirim ke " + targetPhone + "!"}, nil
+	}
+	return map[string]any{"success": false, "message": "Gagal mengirim pesan. Periksa kembali API Key, Provider, Endpoint URL, atau status perangkat WhatsApp Anda."}, nil
+}
+
+type AdminForm struct {
+	RowIndex model.FlexInt `json:"rowIndex"`
+	Nama     string        `json:"nama"`
+	NoWa     string        `json:"noWa"`
+	Pin      string        `json:"pin"`
+}
+
+func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+
+	rawWa := strings.TrimSpace(form.NoWa)
+	cleanWa := security.NormalizeWa(rawWa)
+	nama := security.SanitizeText(form.Nama, 80)
+	pin := strings.TrimSpace(form.Pin)
+
+	if len([]rune(nama)) < 2 {
+		return map[string]any{"success": false, "message": "Nama administrator minimal 2 karakter."}, nil
+	}
+	if !security.IsValidIndoWa(cleanWa) {
+		return map[string]any{"success": false, "message": "Nomor WhatsApp administrator tidak valid (10–15 digit, diawali 08 atau 628)."}, nil
+	}
+	if !security.IsValidPin(pin) {
+		return map[string]any{"success": false, "message": "PIN akses admin wajib terdiri dari 6 digit angka."}, nil
+	}
+
+	var exists int
+	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_admin WHERE no_wa_norm = $1`, cleanWa).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if exists > 0 {
+		return map[string]any{"success": false, "message": "Nomor WhatsApp ini sudah terdaftar sebagai administrator."}, nil
+	}
+
+	if _, err := s.Pool.Exec(ctx, `
+		INSERT INTO data_admin (no_wa, no_wa_norm, pin_hash, nama_admin)
+		VALUES ($1, $2, $3, $4)
+	`, rawWa, cleanWa, security.HashPin(pin), nama); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}
+
+func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
+		return nil, err
+	}
+
+	rawWa := strings.TrimSpace(form.NoWa)
+	cleanWa := security.NormalizeWa(rawWa)
+	nama := security.SanitizeText(form.Nama, 80)
+	pin := strings.TrimSpace(form.Pin)
+
+	if form.RowIndex <= 0 || len([]rune(nama)) < 2 || !security.IsValidIndoWa(cleanWa) {
+		return map[string]any{"success": false, "message": "Nama dan nomor WhatsApp administrator wajib diisi dengan valid."}, nil
+	}
+	if pin != "" && !security.IsValidPin(pin) {
+		return map[string]any{"success": false, "message": "PIN baru administrator wajib terdiri dari tepat 6 digit angka."}, nil
+	}
+
+	var oldNoWa, oldNoWaNorm, oldPinHash string
+	err = s.Pool.QueryRow(ctx, `SELECT no_wa, no_wa_norm, pin_hash FROM data_admin WHERE id = $1`, form.RowIndex).Scan(&oldNoWa, &oldNoWaNorm, &oldPinHash)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Baris administrator tidak valid."}, nil
+		}
+		return nil, err
+	}
+
+	var dup int
+	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_admin WHERE no_wa_norm = $1 AND id <> $2`, cleanWa, form.RowIndex).Scan(&dup); err != nil {
+		return nil, err
+	}
+	if dup > 0 {
+		return map[string]any{"success": false, "message": "Nomor WhatsApp tersebut sudah digunakan oleh administrator lain."}, nil
+	}
+
+	finalPinHash := oldPinHash
+	if pin != "" {
+		finalPinHash = security.HashPin(pin)
+	}
+
+	if _, err := s.Pool.Exec(ctx, `
+		UPDATE data_admin SET no_wa = $1, no_wa_norm = $2, pin_hash = $3, nama_admin = $4
+		WHERE id = $5
+	`, rawWa, cleanWa, finalPinHash, nama, form.RowIndex); err != nil {
+		return nil, err
+	}
+
+	// Notify admin via WA if credentials changed
+	cfg := s.ReadWaConfig(ctx)
+	if strings.TrimSpace(cfg.ApiKey) != "" && (pin != "" || oldNoWaNorm != cleanWa) {
+		pinLine := ""
+		if pin != "" {
+			pinLine = "• Status PIN: *PIN telah diperbarui*\n"
+		}
+		pesanNotif := fmt.Sprintf(
+			"Assalamu'alaikum *%s*,\n\nInformasi akun *Administrator Portal Duta Zakat* Anda baru saja diperbarui.\n• Nama: *%s*\n• Nomor WA Login: %s\n%s\nJika Anda tidak merasa melakukan perubahan ini, segera hubungi koordinator utama.",
+			nama, nama, rawWa, pinLine,
+		)
+		SendSingleWa(cfg, rawWa, pesanNotif)
+	}
+
+	// Update active session if editing self
+	if sess.NoWa == oldNoWaNorm {
+		sess.NoWa = cleanWa
+		sess.RawWa = rawWa
+		sess.Nama = nama
+		_ = s.Sessions.Update(ctx, sessionToken, *sess)
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"success":      true,
+		"updatedAdmin": map[string]any{"nama": nama, "noWa": rawWa},
+		"adminData":    adminData,
+	}, nil
+}
+
+func (s *Service) DeleteAdmin(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
+		return nil, err
+	}
+
+	var targetWaNorm string
+	err = s.Pool.QueryRow(ctx, `SELECT no_wa_norm FROM data_admin WHERE id = $1`, rowIndex).Scan(&targetWaNorm)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Baris administrator tidak valid."}, nil
+		}
+		return nil, err
+	}
+
+	if targetWaNorm == sess.NoWa {
+		return map[string]any{"success": false, "message": "Anda tidak dapat menghapus akun administrator Anda sendiri yang sedang aktif."}, nil
+	}
+
+	var count int
+	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_admin`).Scan(&count); err != nil {
+		return nil, err
+	}
+	if count <= 1 {
+		return map[string]any{"success": false, "message": "Tidak dapat menghapus satu-satunya akun administrator yang tersisa."}, nil
+	}
+
+	if _, err := s.Pool.Exec(ctx, `DELETE FROM data_admin WHERE id = $1`, rowIndex); err != nil {
+		return nil, err
+	}
+
+	adminData, err := s.BuildAdminDashboardData(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"success": true, "adminData": adminData}, nil
+}

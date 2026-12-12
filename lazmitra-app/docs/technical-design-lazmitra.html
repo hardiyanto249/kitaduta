@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Design Document — LAZMitra Wilayah (lazmitra-app)</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f8faf9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --primary: #065f46;
+      --primary-dark: #022c22;
+      --primary-light: #ecfdf5;
+      --accent: #d97706;
+      --accent-light: #fffbeb;
+      --blue: #2563eb;
+      --pink: #db2777;
+      --violet: #7c3aed;
+      --teal: #0d9488;
+      --orange: #ea580c;
+      --green: #16a34a;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--primary-dark);
+      color: #d1fae5;
+      padding: 24px 18px;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #fbbf24);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #022c22;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; color: #fff; }
+    .brand-sub { font-size: 11px; color: #6ee7b7; }
+    .toc-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+      font-weight: 700;
+      margin: 16px 0 8px 10px;
+    }
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: #d1fae5;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .sidebar-meta {
+      margin-top: 24px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      font-size: 11.5px;
+      color: #a7f3d0;
+    }
+    .sidebar-meta div { margin-bottom: 4px; }
+    .sidebar-meta strong { color: #fff; }
+
+    /* Main Content */
+    .main {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 36px 72px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #022c22 0%, #065f46 60%, #0f766e 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 30px 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .pill-gold { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .pill-glass { background: rgba(255,255,255,0.12); color: #ecfdf5; border: 1px solid rgba(255,255,255,0.2); }
+    .hero h1 { font-size: 26px; font-weight: 850; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .hero p { color: #d1fae5; max-width: 780px; font-size: 14px; }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 11px; color: #a7f3d0; font-weight: 600; text-transform: uppercase; }
+    .stat-val { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .stat-sub { font-size: 11px; color: #d1fae5; opacity: 0.85; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    section h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 800;
+      border: 1px solid #a7f3d0;
+    }
+    .sec-desc {
+      color: var(--subtle);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    h3 {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--text);
+      margin: 18px 0 8px;
+    }
+    p { margin-bottom: 10px; color: var(--muted); }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .card-title { font-weight: 750; font-size: 13.5px; color: var(--text); margin-bottom: 6px; }
+    .card p, .card li { font-size: 13px; color: var(--muted); }
+    .card ul { padding-left: 18px; }
+    .card li { margin-bottom: 4px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; text-align: left; }
+    thead { background: #f1f5f9; }
+    th { padding: 10px 12px; font-weight: 750; color: #334155; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: var(--muted); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 750;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .m-get { background: #dcfce7; color: #166534; }
+    .m-post { background: #dbeafe; color: #1e40af; }
+    .m-patch { background: #fef3c7; color: #92400e; }
+    .m-put { background: #ede9fe; color: #5b21b6; }
+    .m-del { background: #ffe4e6; color: #9f1239; }
+    .b-white { color: #fff; }
+
+    /* Code */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.2px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    pre code { background: none; color: inherit; padding: 0; }
+
+    /* Callout */
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-light);
+      padding: 12px 15px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      color: #064e3b;
+      margin: 12px 0;
+    }
+    .callout-warn {
+      border-left-color: var(--accent);
+      background: var(--accent-light);
+      color: #78350f;
+    }
+
+    /* Diagram container */
+    .diagram-box {
+      background: #fafcfb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .diagram-box svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Print button */
+    .toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: #047857; }
+
+    /* Responsive & Print */
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .main { padding: 20px 16px 48px; }
+      .hero-stats { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .toolbar { display: none !important; }
+      .layout { grid-template-columns: 1fr; }
+      body { background: #fff; }
+      section { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">LM</div>
+      <div>
+        <div class="brand-title">LAZMitra Wilayah</div>
+        <div class="brand-sub">Technical Design Document</div>
+      </div>
+    </div>
+
+    <div class="toc">
+      <div class="toc-label">Daftar Isi</div>
+      <a href="#overview">1. Ringkasan & Tujuan Sistem</a>
+      <a href="#architecture">2. Arsitektur Sistem Lokal</a>
+      <a href="#techstack">3. Tech Stack & Struktur Direktori</a>
+      <a href="#database">4. Skema Database PostgreSQL 15</a>
+      <a href="#lembaga-mitra">5. Master 7 Lembaga Mitra & CRUD</a>
+      <a href="#routes">6. Halaman UI & Alur Pengguna</a>
+      <a href="#api">7. Spesifikasi REST API</a>
+      <a href="#etl-lk">8. Mesin ETL, LK Non-LAZ & Export</a>
+      <a href="#security-ops">9. Keamanan, Konfigurasi & Operasional</a>
+    </div>
+
+    <div class="sidebar-meta">
+      <div><strong>Aplikasi:</strong> lazmitra-app v1.0.0</div>
+      <div><strong>URL Lokal:</strong> http://localhost:3001</div>
+      <div><strong>DB Lokal:</strong> PostgreSQL 15 (lazmitra)</div>
+      <div><strong>Workspace:</strong> D:\Users\Yan\Panziswil\1448H\lazmitra-app</div>
+      <div><strong>Tanggal:</strong> 2 Desember 2026</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+    </div>
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-badges">
+        <span class="pill pill-gold">Technical Design Document (TDD)</span>
+        <span class="pill pill-glass">Mode Aktif: PostgreSQL 15 Lokal</span>
+        <span class="pill pill-glass">Next.js 15 App Router + React 19</span>
+      </div>
+      <h1>Sistem Penghimpunan &amp; Agregasi ZISWAF — LAZMitra Wilayah</h1>
+      <p>
+        Dokumentasi desain teknis lengkap untuk sistem lokal <code>lazmitra-app</code> (<code>lazmitra.my.id</code>):
+        Portal Sebar Relawan 1-Klik WA/IG, Bio Link Publik pengganti Lynk.id, Smart Redirector Affiliate,
+        Konfirmasi Transfer Manual (termasuk dukungan Lembaga Kemanusiaan non-LAZ), CRUD Master Lembaga Mitra,
+        Mesin ETL 3-Lapis, dan Export Excel Multi-Sheet berbasis PostgreSQL 15 lokal.
+      </p>
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-label">Lembaga Mitra</div>
+          <div class="stat-val">7 Mitra (CRUD)</div>
+          <div class="stat-sub">4 LAZ • 2 LK • 1 LM</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Database Lokal</div>
+          <div class="stat-val">PostgreSQL 15</div>
+          <div class="stat-sub">9 Tabel + 1 View + Fallback JSON</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Endpoint API</div>
+          <div class="stat-val">8 Route API</div>
+          <div class="stat-sub">CRUD, ETL, Confirm, Export</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Halaman Utama</div>
+          <div class="stat-val">5 Modul UI</div>
+          <div class="stat-sub">/, /saya, /p, /go, /admin</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. OVERVIEW -->
+    <section id="overview">
+      <h2><span class="sec-num">1</span> Ringkasan &amp; Tujuan Sistem</h2>
+      <p class="sec-desc">Masalah yang diselesaikan dan ruang lingkup implementasi pada lingkungan lokal saat ini.</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Masalah Operasional yang Diselesaikan</div>
+          <ul>
+            <li>Menghilangkan ketergantungan pada ~150 akun Lynk.id terpisah melalui Bio Link terpusat (<code>/p/[slug]</code>).</li>
+            <li>Memudahkan anggota wilayah menyebarkan 7+ program ZISWAF ke WhatsApp &amp; Instagram dalam 1 klik dengan link affiliate masing-masing.</li>
+            <li>Mengagregasi laporan transaksi mentah CSV/XLSX dari banyak Lembaga Mitra (LAZ/LK/LM) tanpa input manual dan anti-duplikat.</li>
+            <li>Menangani konfirmasi transfer manual — termasuk donasi bantuan kemanusiaan Palestina non-LAZ (<code>SPM</code>, <code>ADARA</code>, <code>MANDIRI</code>) via kolom <code>lk</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Prinsip Arsitektur Lokal-First</div>
+          <ul>
+            <li><strong>PostgreSQL 15 Lokal</strong> sebagai sumber kebenaran utama (<code>DATABASE_URL</code> di <code>.env.local</code>).</li>
+            <li><strong>Zero-friction Fallback</strong>: jika <code>DATABASE_URL</code> kosong, layer <code>store.ts</code> otomatis beralih ke <code>data/db.json</code>.</li>
+            <li><strong>Siap Migrasi Produksi</strong>: skema <code>supabase/schema.sql</code> identik untuk PostgreSQL 15 lokal maupun Supabase Cloud.</li>
+            <li><strong>Konfigurasi Dinamis</strong>: seluruh daftar Lembaga Mitra, Program, Periode, dan Template URL dapat dikelola dari <code>/admin</code> tanpa ubah kode.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ARCHITECTURE -->
+    <section id="architecture">
+      <h2><span class="sec-num">2</span> Arsitektur Sistem Lokal</h2>
+      <p class="sec-desc">Aliran request dari browser pengguna/admin melalui Next.js App Router hingga penyimpanan PostgreSQL 15 lokal.</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 960 360" width="940" height="352" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, Arial, sans-serif">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+            </marker>
+          </defs>
+
+          <!-- Layer 1: Clients -->
+          <rect x="16" y="20" width="210" height="318" rx="14" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+          <text x="121" y="45" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">CLIENT / BROWSER</text>
+
+          <rect x="32" y="64" width="178" height="62" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+          <text x="121" y="86" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Anggota / Relawan</text>
+          <text x="121" y="103" text-anchor="middle" font-size="10.5" fill="#475569">/, /saya/[slug]</text>
+          <text x="121" y="117" text-anchor="middle" font-size="10" fill="#64748b">WA Share, Poster QR, Profil</text>
+
+          <rect x="32" y="142" width="178" height="62" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+          <text x="121" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Donatur / Publik</text>
+          <text x="121" y="181" text-anchor="middle" font-size="10.5" fill="#475569">/p/[slug], /go/[slug]/[prog]</text>
+          <text x="121" y="195" text-anchor="middle" font-size="10" fill="#64748b">Bio Link, Konfirmasi Manual + LK</text>
+
+          <rect x="32" y="220" width="178" height="62" rx="10" fill="#ffffff" stroke="#fbbf24"/>
+          <text x="121" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Admin Wilayah</text>
+          <text x="121" y="259" text-anchor="middle" font-size="10.5" fill="#475569">/admin (5 Tab)</text>
+          <text x="121" y="273" text-anchor="middle" font-size="10" fill="#64748b">CRUD Mitra, ETL, Verifikasi, XLSX</text>
+
+          <text x="121" y="316" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">http://localhost:3001</text>
+
+          <!-- Layer 2: Next.js Server -->
+          <rect x="274" y="20" width="380" height="318" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="464" y="45" text-anchor="middle" font-size="12" font-weight="800" fill="#1e293b">NEXT.JS 15 APP ROUTER (NODE.JS)</text>
+
+          <rect x="292" y="64" width="165" height="114" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="374" y="84" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Server Components</text>
+          <text x="304" y="103" font-size="10.5" fill="#475569">• app/page.tsx</text>
+          <text x="304" y="120" font-size="10.5" fill="#475569">• app/saya/[slug]/page.tsx</text>
+          <text x="304" y="137" font-size="10.5" fill="#475569">• app/p/[slug]/page.tsx</text>
+          <text x="304" y="154" font-size="10.5" fill="#475569">• app/go/[slug]/[program]</text>
+          <text x="304" y="170" font-size="10.5" fill="#475569">• app/admin/page.tsx</text>
+
+          <rect x="472" y="64" width="165" height="114" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="554" y="84" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">REST API Routes</text>
+          <text x="484" y="103" font-size="10.5" fill="#475569">• /api/laz (CRUD)</text>
+          <text x="484" y="120" font-size="10.5" fill="#475569">• /api/confirm (+ LK)</text>
+          <text x="484" y="137" font-size="10.5" fill="#475569">• /api/import (ETL)</text>
+          <text x="484" y="154" font-size="10.5" fill="#475569">• /api/relawan &amp; /profile</text>
+          <text x="484" y="170" font-size="10.5" fill="#475569">• /api/programs, /state, /export</text>
+
+          <!-- Domain & Data Access Layer -->
+          <rect x="292" y="196" width="345" height="62" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="464" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Domain &amp; Service Layer (src/lib/*)</text>
+          <text x="464" y="234" text-anchor="middle" font-size="10.5" fill="#1d4ed8">etl.ts (3-Layer Match) • export-excel.ts (xlsx) • format.ts (Smart URL)</text>
+          <text x="464" y="249" text-anchor="middle" font-size="10" fill="#3b82f6">Sanitasi auth_pass sebelum kirim state ke client</text>
+
+          <rect x="292" y="272" width="345" height="50" rx="10" fill="#fef3c7" stroke="#fcd34d"/>
+          <text x="464" y="293" text-anchor="middle" font-size="11.5" font-weight="800" fill="#78350f">Data Access Abstraction (store.ts + pg.ts)</text>
+          <text x="464" y="310" text-anchor="middle" font-size="10.5" fill="#92400e">Auto-detect DATABASE_URL → Pool PG | Fallback data/db.json</text>
+
+          <!-- Layer 3: Storage & External -->
+          <rect x="702" y="20" width="242" height="318" rx="14" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="823" y="45" text-anchor="middle" font-size="12" font-weight="800" fill="#1e293b">DATA &amp; EKSTERNAL</text>
+
+          <rect x="718" y="64" width="210" height="96" rx="10" fill="#065f46" stroke="#047857"/>
+          <text x="823" y="88" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">PostgreSQL 15 Lokal</text>
+          <text x="823" y="106" text-anchor="middle" font-size="10.5" fill="#a7f3d0">localhost:5432 / lazmitra</text>
+          <text x="823" y="124" text-anchor="middle" font-size="10" fill="#d1fae5">9 Tabel + View v_rekap_perorangan</text>
+          <text x="823" y="142" text-anchor="middle" font-size="10" fill="#fde68a">Migrasi: scripts/init-pg.mjs</text>
+
+          <rect x="718" y="176" width="210" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <text x="823" y="198" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">Fallback / Seed Lokal</text>
+          <text x="823" y="215" text-anchor="middle" font-size="10.5" fill="#64748b">data/db.json &amp; seed_relawan.json</text>
+          <text x="823" y="229" text-anchor="middle" font-size="10" fill="#94a3b8">Aktif otomatis jika DATABASE_URL kosong</text>
+
+          <rect x="718" y="254" width="210" height="68" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="823" y="275" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">Portal Eksternal Mitra</text>
+          <text x="823" y="292" text-anchor="middle" font-size="10" fill="#64748b">lazharfa.org • zakatpedia.com</text>
+          <text x="823" y="307" text-anchor="middle" font-size="10" fill="#64748b">rumahzakat.org • temanberbagi.org • wa.me</text>
+
+          <!-- Arrows -->
+          <line x1="226" y1="120" x2="274" y2="120" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="226" y1="250" x2="274" y2="250" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+          <line x1="464" y1="178" x2="464" y2="196" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="464" y1="258" x2="464" y2="272" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="637" y1="297" x2="718" y2="120" stroke="#065f46" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="637" y1="297" x2="718" y2="207" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3. TECH STACK & DIRECTORY -->
+    <section id="techstack">
+      <h2><span class="sec-num">3</span> Tech Stack &amp; Struktur Direktori</h2>
+      <p class="sec-desc">Dependensi aktual pada <code>package.json</code> dan pemetaan modul kode sumber.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Tech Stack Utama</div>
+          <ul>
+            <li><strong>Framework:</strong> Next.js <code>15.3.3</code> (App Router, Server + Client Components)</li>
+            <li><strong>UI &amp; Styling:</strong> React <code>19.1.0</code>, Tailwind CSS <code>3.4.17</code>, Lucide Icons <code>0.511.0</code></li>
+            <li><strong>Bahasa:</strong> TypeScript <code>5.8.3</code> (strict type-checking via <code>tsc --noEmit</code>)</li>
+            <li><strong>Database Driver:</strong> <code>pg</code> <code>8.23.1</code> (PostgreSQL 15 lokal) + <code>@supabase/supabase-js</code> <code>2.49.4</code> (siap produksi)</li>
+            <li><strong>Utilitas Dokumen:</strong> <code>xlsx</code> <code>0.18.5</code> (ETL import &amp; export Excel), <code>qrcode</code> <code>1.5.4</code> (poster &amp; QR Bio Link)</li>
+            <li><strong>Package Manager:</strong> <code>pnpm</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Struktur Folder Inti</div>
+          <pre><code>lazmitra-app/
+├── .env.local              # DATABASE_URL Postgres 15 lokal
+├── scripts/
+│   └── init-pg.mjs         # Create DB + migrasi + seed 7 mitra
+├── supabase/
+│   └── schema.sql          # DDL 9 tabel + view + ALTER idempoten
+├── data/
+│   ├── seed_relawan.json   # Data awal 139 anggota &amp; kelas
+│   └── db.json             # Snapshot lokal / fallback JSON
+├── src/
+│   ├── app/                # Pages &amp; 8 REST API routes
+│   ├── components/         # AdminClient, BioLinkClient, PortalClient...
+│   └── lib/                # pg.ts, store.ts, etl.ts, export-excel.ts,
+│                           # defaults.ts, format.ts, types.ts
+└── docs/
+    └── technical-design-lazmitra.html</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DATABASE SCHEMA -->
+    <section id="database">
+      <h2><span class="sec-num">4</span> Skema Database PostgreSQL 15 (<code>lazmitra</code>)</h2>
+      <p class="sec-desc">Didefinisikan di <code>supabase/schema.sql</code> dan dimigrasi secara idempoten oleh <code>scripts/init-pg.mjs</code> maupun auto-init <code>ensurePgReady()</code> di <code>store.ts</code>.</p>
+
+      <!-- ERD SVG -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 940 310" width="920" height="304" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, Arial, sans-serif">
+          <defs>
+            <marker id="fk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/>
+            </marker>
+          </defs>
+
+          <!-- laz -->
+          <rect x="14" y="18" width="188" height="122" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <rect x="14" y="18" width="188" height="26" rx="10" fill="#065f46"/>
+          <text x="108" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">laz (Master Mitra)</text>
+          <text x="24" y="60" font-size="10.5" fill="#0f172a">PK laz_id (TEXT)</text>
+          <text x="24" y="76" font-size="10.5" fill="#334155">kode (LAZ-01 / LK-01 / LM-01)</text>
+          <text x="24" y="92" font-size="10.5" fill="#334155">nama, singkatan, urutan</text>
+          <text x="24" y="108" font-size="10.5" fill="#334155">warna_hex, badge_bg/text</text>
+          <text x="24" y="124" font-size="10.5" fill="#334155">url_dashboard, aktif</text>
+
+          <!-- anggota_wilayah -->
+          <rect x="246" y="18" width="210" height="132" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+          <rect x="246" y="18" width="210" height="26" rx="10" fill="#0f766e"/>
+          <text x="351" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">anggota_wilayah</text>
+          <text x="256" y="60" font-size="10.5" fill="#0f172a">PK kode_wilayah (TEXT)</text>
+          <text x="256" y="76" font-size="10.5" fill="#334155">FK kelas → kelas(kelas)</text>
+          <text x="256" y="92" font-size="10.5" fill="#334155">FK laz_id → laz(laz_id)</text>
+          <text x="256" y="108" font-size="10.5" fill="#334155">slug (UNIQUE), nama, display_name</text>
+          <text x="256" y="124" font-size="10.5" fill="#334155">kode_mitra, kode_unik, auth_user/pass</text>
+          <text x="256" y="140" font-size="10.5" fill="#334155">affiliate_links (JSONB), no_wa</text>
+
+          <!-- transaksi -->
+          <rect x="500" y="18" width="222" height="148" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+          <rect x="500" y="18" width="222" height="26" rx="10" fill="#b45309"/>
+          <text x="611" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">transaksi (Agregasi &amp; Manual)</text>
+          <text x="510" y="60" font-size="10.5" fill="#0f172a">PK trx_hash (SHA-256 20 char)</text>
+          <text x="510" y="76" font-size="10.5" fill="#334155">FK laz_id, periode_id, program_id</text>
+          <text x="510" y="92" font-size="10.5" fill="#334155">FK kode_wilayah (NULL = No Name)</text>
+          <text x="510" y="108" font-size="10.5" fill="#334155">tanggal, nama_donatur, nominal</text>
+          <text x="510" y="124" font-size="10.5" font-weight="700" fill="#9f1239">lk (SPM | ADARA | MANDIRI | '')</text>
+          <text x="510" y="140" font-size="10.5" fill="#334155">sumber_data, status, catatan</text>
+          <text x="510" y="156" font-size="10.5" fill="#334155">kode_mitra_raw, jenis_raw</text>
+
+          <!-- program -->
+          <rect x="758" y="18" width="168" height="122" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+          <rect x="758" y="18" width="168" height="26" rx="10" fill="#1d4ed8"/>
+          <text x="842" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">program</text>
+          <text x="768" y="60" font-size="10.5" fill="#0f172a">PK program_id</text>
+          <text x="768" y="76" font-size="10.5" fill="#334155">FK periode_id</text>
+          <text x="768" y="92" font-size="10.5" fill="#334155">nama, deskripsi, ikon</text>
+          <text x="768" y="108" font-size="10.5" fill="#334155">pct_mitra, pct_wilayah</text>
+          <text x="768" y="124" font-size="10.5" fill="#334155">template_wa/ig, aktif</text>
+
+          <!-- Bottom Row -->
+          <rect x="14" y="190" width="188" height="100" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+          <rect x="14" y="190" width="188" height="24" rx="10" fill="#334155"/>
+          <text x="108" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">link_program_laz</text>
+          <text x="24" y="230" font-size="10.5" fill="#0f172a">PK id ({prog}_{laz})</text>
+          <text x="24" y="246" font-size="10.5" fill="#334155">FK program_id, laz_id</text>
+          <text x="24" y="262" font-size="10.5" fill="#334155">url_template ({kode_mitra})</text>
+          <text x="24" y="278" font-size="10.5" fill="#334155">UNIQUE (program_id, laz_id)</text>
+
+          <rect x="246" y="190" width="175" height="100" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+          <rect x="246" y="190" width="175" height="24" rx="10" fill="#334155"/>
+          <text x="333" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">kelas &amp; app_config</text>
+          <text x="256" y="230" font-size="10.5" fill="#0f172a">kelas(kelas PK, jumlah_siswa,</text>
+          <text x="256" y="244" font-size="10.5" fill="#334155">target_per_siswa)</text>
+          <text x="256" y="264" font-size="10.5" fill="#0f172a">app_config(key PK, value)</text>
+          <text x="256" y="278" font-size="10" fill="#64748b">active_periode_id, site_domain</text>
+
+          <rect x="454" y="190" width="215" height="100" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+          <rect x="454" y="190" width="215" height="24" rx="10" fill="#334155"/>
+          <text x="561" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">click_log (Analytics)</text>
+          <text x="464" y="230" font-size="10.5" fill="#0f172a">PK id (TEXT clk_*)</text>
+          <text x="464" y="246" font-size="10.5" fill="#334155">FK kode_wilayah, laz_id, program_id</text>
+          <text x="464" y="262" font-size="10.5" fill="#334155">channel (wa | ig | bio | web)</text>
+          <text x="464" y="278" font-size="10.5" fill="#334155">created_at (TIMESTAMPTZ)</text>
+
+          <rect x="702" y="190" width="224" height="100" rx="10" fill="#f5f3ff" stroke="#7c3aed"/>
+          <rect x="702" y="190" width="224" height="24" rx="10" fill="#6d28d9"/>
+          <text x="814" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">periode &amp; v_rekap_perorangan</text>
+          <text x="712" y="230" font-size="10.5" fill="#0f172a">periode(periode_id PK, tgl_mulai/selesai)</text>
+          <text x="712" y="250" font-size="10.5" font-weight="700" fill="#5b21b6">VIEW v_rekap_perorangan:</text>
+          <text x="712" y="266" font-size="10" fill="#475569">JOIN anggota_wilayah + transaksi + program</text>
+          <text x="712" y="280" font-size="10" fill="#475569">SUM(nominal), hak_mitra, hak_wilayah</text>
+
+          <!-- Relation Lines -->
+          <line x1="202" y1="78" x2="246" y2="78" stroke="#0f766e" stroke-width="1.5" marker-end="url(#fk)"/>
+          <line x1="456" y1="88" x2="500" y2="88" stroke="#0f766e" stroke-width="1.5" marker-end="url(#fk)"/>
+          <line x1="758" y1="78" x2="722" y2="78" stroke="#0f766e" stroke-width="1.5" marker-end="url(#fk)"/>
+          <line x1="108" y1="140" x2="108" y2="190" stroke="#0f766e" stroke-width="1.4" marker-end="url(#fk)"/>
+          <line x1="333" y1="190" x2="333" y2="150" stroke="#0f766e" stroke-width="1.4" marker-end="url(#fk)"/>
+          <line x1="561" y1="190" x2="561" y2="166" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 3"/>
+        </svg>
+      </div>
+
+      <h3>Ringkasan 9 Tabel &amp; Index Utama</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tabel / View</th>
+              <th>Primary Key</th>
+              <th>Fungsi &amp; Catatan Teknis</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>app_config</code></td>
+              <td><code>key</code></td>
+              <td>Menyimpan konfigurasi global (<code>active_periode_id</code>, <code>site_domain</code>).</td>
+            </tr>
+            <tr>
+              <td><code>laz</code></td>
+              <td><code>laz_id</code></td>
+              <td>Master Lembaga Mitra (LAZ, LK, LM) dengan <code>kode</code>, <code>singkatan</code>, warna badge, dan <code>urutan</code>. Mendukung CRUD penuh.</td>
+            </tr>
+            <tr>
+              <td><code>periode</code></td>
+              <td><code>periode_id</code></td>
+              <td>Dukungan multi-periode (<code>RAMADHAN_1448H</code>, <code>QURBAN_1448H</code>, <code>REGULER_2027</code>).</td>
+            </tr>
+            <tr>
+              <td><code>kelas</code></td>
+              <td><code>kelas</code></td>
+              <td>Master kelas/kelompok wilayah dan target per siswa (default Rp 7.500.000).</td>
+            </tr>
+            <tr>
+              <td><code>anggota_wilayah</code></td>
+              <td><code>kode_wilayah</code></td>
+              <td>Mapping 1 anggota = maksimal 1 Lembaga Mitra (<code>laz_id</code> nullable), <code>slug</code> unik, <code>affiliate_links</code> (JSONB), kredensial <code>auth_user/auth_pass</code>. Index: <code>idx_anggota_slug</code>, <code>idx_anggota_laz_kode</code>.</td>
+            </tr>
+            <tr>
+              <td><code>program</code></td>
+              <td><code>program_id</code></td>
+              <td>7+ modul program ZISWAF beserta rasio bagi hasil (<code>pct_mitra</code> 25% / 100%, <code>pct_wilayah</code> 75% / 0%) serta template WA &amp; IG.</td>
+            </tr>
+            <tr>
+              <td><code>link_program_laz</code></td>
+              <td><code>id</code></td>
+              <td>Matrix template URL affiliate per Program × Lembaga Mitra dengan placeholder <code>{kode_mitra}</code>. <code>ON DELETE CASCADE</code> dari <code>laz</code> &amp; <code>program</code>.</td>
+            </tr>
+            <tr>
+              <td><code>click_log</code></td>
+              <td><code>id</code> (TEXT)</td>
+              <td>Log klik dari Smart Redirector (<code>/go/[slug]/[program]</code>) dengan channel <code>wa</code>, <code>ig</code>, <code>bio</code>, <code>web</code>. Index: <code>idx_click_relawan</code>.</td>
+            </tr>
+            <tr>
+              <td><code>transaksi</code></td>
+              <td><code>trx_hash</code></td>
+              <td>Seluruh transaksi hasil ETL CSV/XLSX &amp; Konfirmasi Manual. Kolom <code>lk</code> menyimpan Lembaga Kemanusiaan non-LAZ (<code>SPM</code>, <code>ADARA</code>, <code>MANDIRI</code>). Index: <code>idx_trx_relawan</code>, <code>idx_trx_laz</code>.</td>
+            </tr>
+            <tr>
+              <td><code>v_rekap_perorangan</code></td>
+              <td><em>SQL View</em></td>
+              <td>Agregasi real-time total perolehan, hak mitra, hak wilayah, dan jumlah transaksi terverifikasi per anggota.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. MASTER 7 LEMBAGA MITRA -->
+    <section id="lembaga-mitra">
+      <h2><span class="sec-num">5</span> Master 7 Lembaga Mitra &amp; Desain CRUD</h2>
+      <p class="sec-desc">Konfigurasi awal Lembaga Mitra yang telah dimigrasi ke tabel <code>laz</code> dan dapat dikelola penuh lewat <code>/admin</code> → tab <strong>Konfigurasi &amp; Lembaga Mitra</strong>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Urutan</th>
+              <th>Kode</th>
+              <th>Singkatan</th>
+              <th>ID Sistem (<code>laz_id</code>)</th>
+              <th>Nama Lembaga</th>
+              <th>Kategori</th>
+              <th>Contoh Kode Mitra</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td><span class="badge b-white" style="background:#0d9488">LAZ-01</span></td>
+              <td><strong>HARFA</strong></td>
+              <td><code>HARFA</code></td>
+              <td>LAZ Harfa</td>
+              <td>LAZ</td>
+              <td><code>BNTN48</code></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td><span class="badge b-white" style="background:#16a34a">LAZ-02</span></td>
+              <td><strong>IZI</strong></td>
+              <td><code>IZI</code></td>
+              <td>Inisiatif Zakat Indonesia (IZI)</td>
+              <td>LAZ</td>
+              <td><code>Banten_009</code></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td><span class="badge b-white" style="background:#ea580c">LAZ-03</span></td>
+              <td><strong>RZ</strong></td>
+              <td><code>RUMAHZAKAT</code></td>
+              <td>Rumah Zakat</td>
+              <td>LAZ</td>
+              <td><code>9032436000001</code></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><span class="badge b-white" style="background:#2563eb">LAZ-04</span></td>
+              <td><strong>YKSM</strong></td>
+              <td><code>YAKESMA</code></td>
+              <td>LAZNAS Yakesma</td>
+              <td>LAZ</td>
+              <td><code>BTWL10045</code></td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td><span class="badge b-white" style="background:#db2777">LK-01</span></td>
+              <td><strong>ADARA</strong></td>
+              <td><code>ADARA</code></td>
+              <td>Adara Relief International</td>
+              <td>Lembaga Kemanusiaan (LK)</td>
+              <td><code>LK-01</code></td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td><span class="badge b-white" style="background:#7c3aed">LK-02</span></td>
+              <td><strong>SPM</strong></td>
+              <td><code>SPM</code></td>
+              <td>SPM</td>
+              <td>Lembaga Kemanusiaan (LK)</td>
+              <td><code>LK-02</code></td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td><span class="badge b-white" style="background:#ca8a04">LM-01</span></td>
+              <td><strong>MDR</strong></td>
+              <td><code>MDR</code></td>
+              <td>Mandiri (LK)</td>
+              <td>Lembaga Kemanusiaan (LK)</td>
+              <td><code>LM-01</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Aturan Integritas &amp; Perhitungan Custom Lembaga Mitra:</strong>
+        (1) <code>laz_id</code> dan <code>kode</code> wajib unik.
+        (2) Setiap Lembaga Mitra memiliki 2 flag custom yang bisa di-toggle 1-klik oleh admin di tab Konfigurasi: <code>hitung_target_user</code> (default <code>TRUE</code> untuk semua LAZ &amp; LK — basis Target User Rp 10.000.000 di <code>app_config.target_user_nominal</code>) dan <code>hitung_hak_salur</code> (default <code>TRUE</code> untuk LAZ-01..04, <code>FALSE</code> untuk LK seperti ADARA, SPM, Mandiri/MDR).
+        (3) Saat <code>DELETE /api/laz</code>, server menolak dengan HTTP <code>409 Conflict</code> jika masih ada data di <code>anggota_wilayah</code> atau <code>transaksi</code>.
+      </div>
+    </section>
+
+    <!-- 6. PAGES & USER FLOWS -->
+    <section id="routes">
+      <h2><span class="sec-num">6</span> Halaman UI &amp; Alur Pengguna</h2>
+      <p class="sec-desc">Lima modul halaman utama berbasis Next.js App Router (<code>force-dynamic</code> untuk data selalu segar).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Route</th>
+              <th>File Utama</th>
+              <th>Pengguna</th>
+              <th>Kapabilitas Kunci</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/</code></td>
+              <td><code>app/page.tsx</code><br/><code>HomeClient.tsx</code></td>
+              <td>Semua Anggota</td>
+              <td>Gerbang masuk tanpa password (ketik 2+ karakter nama/kode/slug), ringkasan perolehan wilayah, showcase demo mitra, indikator mode storage (<code>PostgreSQL Lokal</code>).</td>
+            </tr>
+            <tr>
+              <td><code>/saya/[slug]</code></td>
+              <td><code>app/saya/[slug]/page.tsx</code><br/><code>PortalClient.tsx</code></td>
+              <td>Relawan</td>
+              <td>Portal Sebar 1-klik ke WhatsApp &amp; caption Instagram, generator Poster PNG + QR Code (<code>PosterModal</code>), modal input nomor WA tujuan (<code>ShareWaModal</code>), kartu perolehan pribadi, serta self-service ubah Nama Tampilan (autentikasi <code>auth_user</code> &amp; <code>auth_pass</code>).</td>
+            </tr>
+            <tr>
+              <td><code>/p/[slug]</code></td>
+              <td><code>app/p/[slug]/page.tsx</code><br/><code>BioLinkClient.tsx</code></td>
+              <td>Donatur / Publik</td>
+              <td>Etalase Bio Link publik (pengganti Lynk.id), tombol sebar WA per program maupun semua menu, serta <strong>Modal Konfirmasi Donasi Manual</strong> yang mencakup field opsional <strong>LK</strong> (<code>SPM</code>, <code>ADARA</code>, <code>MANDIRI</code>) untuk bantuan Palestina non-LAZ.</td>
+            </tr>
+            <tr>
+              <td><code>/go/[slug]/[program]</code></td>
+              <td><code>app/go/[slug]/[program]/page.tsx</code><br/><code>RedirectClient.tsx</code></td>
+              <td>Donatur (Klik Link)</td>
+              <td>Smart Redirector: mencatat <code>click_log</code> ke DB, menyediakan Open Graph metadata WA/IG, lalu me-resolve URL affiliate dengan prioritas: (1) <code>relawan.affiliate_links[program]</code>, (2) <code>link_program_laz.url_template</code> dengan substitusi <code>{kode_mitra}</code>.</td>
+            </tr>
+            <tr>
+              <td><code>/admin</code></td>
+              <td><code>app/admin/page.tsx</code><br/><code>AdminClient.tsx</code></td>
+              <td>Admin Wilayah</td>
+              <td>5 tab manajemen: (1) <strong>Ringkasan &amp; Rekap</strong>, (2) <strong>Importer ETL</strong>, (3) <strong>Master Mapping</strong> (filter dinamis semua Lembaga Mitra), (4) <strong>Konfigurasi &amp; Lembaga Mitra</strong> (CRUD Mitra, Periode, Program, Template URL), (5) <strong>Verifikasi / No Name</strong> (termasuk badge <code>LK</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. API SPEC -->
+    <section id="api">
+      <h2><span class="sec-num">7</span> Spesifikasi REST API (<code>/api/*</code>)</h2>
+      <p class="sec-desc">Seluruh operasi mutasi data dilakukan melalui Next.js Route Handlers dengan validasi sisi server.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Payload / Query Utama</th>
+              <th>Fungsi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge m-get">GET</span></td>
+              <td><code>/api/state</code></td>
+              <td>—</td>
+              <td>Mengembalikan <code>{ mode, db }</code> ter-sanitasi (<code>auth_pass</code> dibuang, <code>has_auth</code> dihitung).</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-get">GET</span></td>
+              <td><code>/api/laz</code></td>
+              <td>—</td>
+              <td>Daftar seluruh Lembaga Mitra terurut berdasarkan <code>urutan</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-post">POST</span></td>
+              <td><code>/api/laz</code></td>
+              <td><code>kode, singkatan, nama, laz_id?, platform_nama?, warna_hex?, ...</code></td>
+              <td>Menambah Lembaga Mitra baru ke tabel <code>laz</code> (HTTP 201 / 409 jika duplikat).</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-patch">PATCH</span></td>
+              <td><code>/api/laz</code></td>
+              <td><code>laz_id, kode?, nama?, singkatan?, aktif?, urutan?, ...</code></td>
+              <td>Memperbarui atribut atau toggle aktif/nonaktif Lembaga Mitra.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-del">DELETE</span></td>
+              <td><code>/api/laz</code></td>
+              <td><code>?laz_id=...</code> atau JSON body</td>
+              <td>Menghapus Lembaga Mitra jika belum dipakai di <code>anggota_wilayah</code> maupun <code>transaksi</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-patch">PATCH</span></td>
+              <td><code>/api/relawan</code></td>
+              <td><code>kode_wilayah, laz_id, kode_mitra, kode_unik, no_wa</code></td>
+              <td>Update mapping relawan (validasi <code>laz_id</code> dinamis terhadap tabel <code>laz</code>).</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-post">POST</span></td>
+              <td><code>/api/relawan/profile</code></td>
+              <td><code>slug, username, password, display_name</code></td>
+              <td>Self-service ubah nama tampilan relawan setelah verifikasi <code>auth_user</code> &amp; <code>auth_pass</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-patch">PATCH</span><br/><span class="badge m-put">PUT</span></td>
+              <td><code>/api/programs</code></td>
+              <td><code>PATCH:</code> <code>active_periode_id</code> atau <code>program_id + aktif/nama/...</code><br/><code>PUT:</code> <code>program_id, laz_id, url_template</code></td>
+              <td>Ganti periode aktif, toggle program musiman, atau simpan template URL affiliate per Program × Mitra.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-post">POST</span></td>
+              <td><code>/api/import</code></td>
+              <td>Multipart <code>(laz_id, file)</code> atau JSON <code>action: "sample" | "commit"</code></td>
+              <td>Parse CSV/XLSX, jalankan auto-matching 3 lapis &amp; deteksi duplikat, lalu commit ke <code>transaksi</code>.</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-post">POST</span><br/><span class="badge m-patch">PATCH</span></td>
+              <td><code>/api/confirm</code></td>
+              <td><code>POST:</code> <code>slug, nama_donatur, program_id, nominal, lk, catatan</code><br/><code>PATCH:</code> <code>trx_hash, kode_wilayah, program_id?</code></td>
+              <td><code>POST</code>: Catat konfirmasi transfer manual (status <code>PERLU_CEK</code>, simpan kolom <code>lk</code>).<br/><code>PATCH</code>: Verifikasi &amp; assign transaksi ke relawan (<code>VERIFIED</code>).</td>
+            </tr>
+            <tr>
+              <td><span class="badge m-get">GET</span></td>
+              <td><code>/api/export</code></td>
+              <td>—</td>
+              <td>Generate &amp; stream file <code>Rekap_ZISWAF_Wilayah_1448H_YYYY-MM-DD.xlsx</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. ETL, LK NON-LAZ & EXPORT -->
+    <section id="etl-lk">
+      <h2><span class="sec-num">8</span> Mesin ETL 3-Lapis, Field LK Non-LAZ &amp; Export Excel</h2>
+      <p class="sec-desc">Logika bisnis inti untuk memastikan akurasi atribusi donasi, anti-duplikat, dan pelaporan siap setor.</p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">1. Auto-Matching 3 Lapis (<code>etl.ts</code>)</div>
+          <ul>
+            <li><strong>Lapis 1 (Kode Mitra):</strong> Normalisasi variasi kode per LAZ (<code>rw_banten3</code> ↔ <code>9032436000003</code>, <code>bntn48</code>, <code>banten_009</code>) lalu cocokkan ke <code>anggota_wilayah</code>.</li>
+            <li><strong>Lapis 2 (Kode Unik 3 Digit):</strong> Ambil <code>nominal % 1000</code> dan cocokkan ke <code>kode_unik</code> unik pada LAZ yang sama.</li>
+            <li><strong>Lapis 3 (Antrean No Name):</strong> Jika tidak cocok, <code>kode_wilayah = NULL</code> dan <code>status = PERLU_CEK</code> agar diverifikasi admin.</li>
+            <li><strong>Anti-Duplikat:</strong> <code>trx_hash = SHA256(laz|tgl|donatur|nominal|kode).slice(0,20)</code> dengan <code>ON CONFLICT DO NOTHING</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">2. Alur Konfirmasi Manual &amp; Kolom <code>lk</code></div>
+          <ul>
+            <li>Donatur membuka <code>/p/[slug]</code> → klik <strong>Konfirmasi Transfer Manual di Sini</strong>.</li>
+            <li>Mengisi Nama Donatur, Jenis Program, Nominal, pilihan opsional <strong>LK</strong> (<em>Jika bantuan kemanusiaan Palestina tidak melalui LAZ</em>: <code>SPM</code> / <code>ADARA</code> / <code>MANDIRI</code>), dan Catatan/Bank Tujuan.</li>
+            <li><code>POST /api/confirm</code> memvalidasi whitelist <code>lk</code> dan menyimpan ke <code>transaksi.lk</code> dengan status <code>PERLU_CEK</code>.</li>
+            <li>Admin melihat badge <code>LK: ...</code> di tab Verifikasi dan kolom <code>LK</code> di file Excel.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">3. Workbook Excel Multi-Sheet (<code>export-excel.ts</code>)</div>
+          <ul>
+            <li><code>RINGKASAN</code>: Rekap bagi hasil per Lembaga Mitra × Program (25%/75% reguler, 100%/0% Dunia Islam).</li>
+            <li><strong>Sheet per Lembaga Mitra:</strong> Dinamis dari tabel <code>laz</code> (<code>HARFA</code>, <code>IZI</code>, <code>RZ</code>, <code>YKSM</code>, <code>ADARA</code>, <code>SPM</code>, <code>MDR</code>...) lengkap dengan kolom <code>KODE LEMBAGA</code> &amp; <code>LK</code>.</li>
+            <li><code>WILAYAH</code>: Rekap per kelas &amp; persentase capaian target.</li>
+            <li><code>PERORANGAN</code>: Rekap seluruh anggota &amp; status target 7,5 jt.</li>
+            <li><code>NO_NAME</code>: Daftar transaksi <code>PERLU_CEK</code> beserta kolom <code>LK</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. SECURITY & OPS -->
+    <section id="security-ops">
+      <h2><span class="sec-num">9</span> Keamanan, Konfigurasi &amp; Operasional Lokal</h2>
+      <p class="sec-desc">Ringkasan praktik keamanan, variabel lingkungan, dan perintah operasional harian.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Keamanan &amp; Proteksi Data</div>
+          <ul>
+            <li><strong>Sanitasi Kredensial:</strong> <code>sanitizeRelawanForClient()</code> selalu menghapus field <code>auth_pass</code> sebelum data dikirim ke komponen client atau <code>GET /api/state</code>.</li>
+            <li><strong>Parameterized SQL:</strong> Seluruh query di <code>store.ts</code> dan <code>init-pg.mjs</code> memakai parameter <code>$1..$N</code> dari <code>pg</code> (bebas SQL Injection).</li>
+            <li><strong>Isolasi Secret:</strong> <code>.env.local</code> terdaftar di <code>.gitignore</code> sehingga kredensial PostgreSQL tidak pernah ter-commit ke repositori.</li>
+            <li><strong>Integritas Relasi:</strong> Foreign key PostgreSQL + pengecekan eksplisit di <code>deleteLaz()</code> mencegah penghapusan mitra yang masih memiliki data transaksi/anggota.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Perintah Operasional Lokal</div>
+          <pre><code># 1. Konfigurasi koneksi PostgreSQL 15 lokal (.env.local)
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+DATABASE_URL=postgresql://postgres:&lt;PASSWORD&gt;@localhost:5432/lazmitra
+ADMIN_PIN=1448
+
+# 2. Buat DB (jika belum ada), migrasi schema.sql &amp; seed data
+pnpm run db:init
+
+# 3. Jalankan server lokal (port 3000 atau 3001 jika 3000 terpakai)
+pnpm run dev
+pnpm exec next dev --port 3001
+
+# 4. Verifikasi TypeScript &amp; Production Build
+pnpm exec tsc --noEmit
+pnpm run build</code></pre>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>Catatan Roadmap Produksi:</strong> Saat siap deploy ke <code>https://lazmitra.my.id</code> (Vercel + Supabase atau VPS Nginx), cukup arahkan <code>DATABASE_URL</code> ke PostgreSQL produksi (atau jalankan <code>supabase/schema.sql</code>), aktifkan proteksi PIN/autentikasi pada route <code>/admin</code> dan mutasi API admin, lalu ubah <code>NEXT_PUBLIC_SITE_URL=https://lazmitra.my.id</code>.
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

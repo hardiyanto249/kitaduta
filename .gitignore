@@ -1,0 +1,32 @@
+# Binaries & Go build caches
+bin/
+.tmp/
+.gocache/
+*.exe
+*.bak
+
+# Environment & credentials (NEVER commit)
+.env
+.env.local
+.env.*.local
+userpass.txt
+
+# Local uploads (keep directory structure only)
+uploads/berkas_pendaftaran/*
+uploads/template_piagam/*
+!uploads/.gitkeep
+
+# Next.js / Node.js (lazmitra-app)
+node_modules/
+.next/
+out/
+logs/
+*.log
+*.tsbuildinfo
+lazmitra-app/data/db.json
+
+# OS & archives
+.DS_Store
+Thumbs.db
+*.tar.gz
+*.zip

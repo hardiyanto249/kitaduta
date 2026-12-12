@@ -1,0 +1,632 @@
+package service
+
+import (
+	"context"
+	"log"
+	"sort"
+	"strings"
+	"time"
+
+	"kitadutazakat/internal/model"
+	"kitadutazakat/internal/security"
+)
+
+func (s *Service) GetAdminDashboardData(ctx context.Context, sessionToken string) (*model.AdminDashboardData, error) {
+	if _, err := s.Sessions.RequireAdmin(ctx, sessionToken); err != nil {
+		return nil, err
+	}
+	return s.BuildAdminDashboardData(ctx)
+}
+
+func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDashboardData, error) {
+	rekapMap := make(map[string]int64)
+	rekapMemberJenisMap := make(map[string]map[string]int64)
+	rekapLembagaMap := make(map[string]int64)
+	batchGroupMap := make(map[string]*model.ImportBatchItem)
+	globalPerJenis := NewZeroPerJenis()
+	var totalGlobal int64
+
+	// 1. Active Rekap_Penghimpunan
+	rRows, err := s.Pool.Query(ctx, `
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nominal_terkumpul, batch_id
+		FROM rekap_penghimpunan
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for rRows.Next() {
+		var tglRaw, lbgRaw, idDutaRaw, jenisRaw, batchId string
+		var nom int64
+		if err := rRows.Scan(&tglRaw, &lbgRaw, &idDutaRaw, &jenisRaw, &nom, &batchId); err != nil {
+			continue
+		}
+		if nom <= 0 {
+			continue
+		}
+		lbg := strings.ToLower(strings.TrimSpace(lbgRaw))
+		idDuta := strings.ToLower(strings.TrimSpace(idDutaRaw))
+		jenis := strings.TrimSpace(jenisRaw)
+		if jenis == "" {
+			jenis = "Infak Sedekah"
+		}
+		batchId = strings.TrimSpace(batchId)
+
+		totalGlobal += nom
+		globalPerJenis[jenis] += nom
+
+		key := lbg + "|" + idDuta
+		rekapMap[key] += nom
+
+		if _, ok := rekapMemberJenisMap[key]; !ok {
+			rekapMemberJenisMap[key] = NewZeroPerJenis()
+		}
+		rekapMemberJenisMap[key][jenis] += nom
+		rekapLembagaMap[lbg] += nom
+
+		if batchId != "" {
+			bg, ok := batchGroupMap[batchId]
+			if !ok {
+				bg = &model.ImportBatchItem{
+					BatchId: batchId,
+					Lembaga: strings.TrimSpace(lbgRaw),
+					Tanggal: FormatDateDisplay(tglRaw),
+					Status:  "Aktif",
+				}
+				batchGroupMap[batchId] = bg
+			}
+			bg.JumlahBaris++
+			bg.TotalNominal += nom
+		}
+	}
+	rRows.Close()
+
+	// 2. Archived Riwayat_Arsip
+	aRows, err := s.Pool.Query(ctx, `
+		SELECT tanggal_laporan, lembaga_zakat, nominal_akumulasi, batch_id
+		FROM riwayat_arsip
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for aRows.Next() {
+		var tglLap, lbgRaw, batchId string
+		var nom int64
+		if err := aRows.Scan(&tglLap, &lbgRaw, &nom, &batchId); err != nil {
+			continue
+		}
+		batchId = strings.TrimSpace(batchId)
+		if batchId == "" || nom <= 0 {
+			continue
+		}
+		bg, ok := batchGroupMap[batchId]
+		if !ok {
+			bg = &model.ImportBatchItem{
+				BatchId: batchId,
+				Lembaga: strings.TrimSpace(lbgRaw),
+				Tanggal: FormatDateDisplay(tglLap),
+				Status:  "Diarsipkan",
+			}
+			batchGroupMap[batchId] = bg
+		}
+		if bg.Status == "Diarsipkan" {
+			bg.JumlahBaris++
+			bg.TotalNominal += nom
+		}
+	}
+	aRows.Close()
+
+	importBatches := make([]model.ImportBatchItem, 0, len(batchGroupMap))
+	for _, b := range batchGroupMap {
+		importBatches = append(importBatches, *b)
+	}
+	sort.Slice(importBatches, func(i, j int) bool {
+		return importBatches[i].BatchId > importBatches[j].BatchId
+	})
+
+	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
+	pembagianHasil := CalculatePembagianPerJenis(globalPerJenis, rewardSplitCfg.PembagianAkad)
+
+	// 3. Members
+	members := make([]model.AdminMemberItem, 0)
+	memberCountByLembaga := make(map[string]int)
+	var totalEstimasiReward int64
+
+	mRows, err := s.Pool.Query(ctx, `
+		SELECT id, id_organisasi, nama_lengkap, no_wa, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi
+		FROM data_member
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for mRows.Next() {
+		var id, target int64
+		var idOrg, nama, noWa, lbg, idDuta, daerah string
+		if err := mRows.Scan(&id, &idOrg, &nama, &noWa, &lbg, &idDuta, &daerah, &target); err != nil {
+			continue
+		}
+		lbgTrim := strings.TrimSpace(lbg)
+		idDutaTrim := strings.TrimSpace(idDuta)
+		key := strings.ToLower(lbgTrim) + "|" + strings.ToLower(idDutaTrim)
+		terkumpul := rekapMap[key]
+
+		perJenis := rekapMemberJenisMap[key]
+		if perJenis == nil {
+			perJenis = NewZeroPerJenis()
+		}
+
+		rewardInfo := CalculateRewardDuta(terkumpul, rewardSplitCfg.RewardMinNominal, rewardSplitCfg.RewardPersen)
+		totalEstimasiReward += rewardInfo.EstimasiReward
+		memberCountByLembaga[strings.ToLower(lbgTrim)]++
+
+		members = append(members, model.AdminMemberItem{
+			RowIndex:       id,
+			IdOrg:          strings.TrimSpace(idOrg),
+			Nama:           strings.TrimSpace(nama),
+			NoWa:           strings.TrimSpace(noWa),
+			Pin:            "••••••",
+			Lembaga:        lbgTrim,
+			IdDuta:         idDutaTrim,
+			Daerah:         strings.TrimSpace(daerah),
+			Target:         target,
+			Terkumpul:      terkumpul,
+			EstimasiReward: rewardInfo.EstimasiReward,
+			RewardEligible: rewardInfo.Eligible,
+			PerJenis:       perJenis,
+		})
+	}
+	mRows.Close()
+
+	// 4. Lembaga
+	lembagaList := make([]string, 0)
+	lembagaDetails := make([]model.LembagaDetail, 0)
+
+	tRows, err := s.Pool.Query(ctx, `
+		SELECT id, lembaga_zakat, target_kolektif, template_piagam_path
+		FROM target_lembaga
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for tRows.Next() {
+		var id, target int64
+		var nama, tmplPath string
+		if err := tRows.Scan(&id, &nama, &target, &tmplPath); err != nil {
+			continue
+		}
+		nama = strings.TrimSpace(nama)
+		if nama == "" {
+			continue
+		}
+		tmplPath = strings.TrimSpace(tmplPath)
+		lower := strings.ToLower(nama)
+
+		lembagaList = append(lembagaList, nama)
+		lembagaDetails = append(lembagaDetails, model.LembagaDetail{
+			RowIndex:      id,
+			Nama:          nama,
+			Target:        target,
+			HasCustomCert: tmplPath != "" && tmplPath != "-",
+			Terkumpul:     rekapLembagaMap[lower],
+			JumlahMember:  memberCountByLembaga[lower],
+		})
+	}
+	tRows.Close()
+
+	// 5. Pending Applicants
+	pendingApplicants := make([]model.PendingApplicant, 0)
+	pRows, err := s.Pool.Query(ctx, `
+		SELECT id, timestamp_str, nama_lengkap, no_wa, lembaga_pilihan, domisili_keterangan, link_dokumen
+		FROM pendaftaran_duta
+		WHERE status = 'Pending'
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for pRows.Next() {
+		var a model.PendingApplicant
+		if err := pRows.Scan(&a.RowIndex, &a.Timestamp, &a.Nama, &a.NoWa, &a.Lembaga, &a.Keterangan, &a.FileUrl); err == nil {
+			pendingApplicants = append(pendingApplicants, a)
+		}
+	}
+	pRows.Close()
+
+	// 6. Admins
+	admins := make([]model.AdminAccount, 0)
+	adRows, err := s.Pool.Query(ctx, `SELECT id, no_wa, nama_admin FROM data_admin ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	for adRows.Next() {
+		var id int64
+		var noWa, nama string
+		if err := adRows.Scan(&id, &noWa, &nama); err == nil {
+			if strings.TrimSpace(nama) == "" {
+				nama = "Admin"
+			}
+			admins = append(admins, model.AdminAccount{
+				RowIndex: id,
+				NoWa:     strings.TrimSpace(noWa),
+				Pin:      "••••••",
+				Nama:     strings.TrimSpace(nama),
+			})
+		}
+	}
+	adRows.Close()
+
+	baseSettings := s.ReadWaConfig(ctx)
+
+	return &model.AdminDashboardData{
+		LembagaList:         lembagaList,
+		LembagaDetails:      lembagaDetails,
+		DaerahList:          DaftarDaerah,
+		WaGatewayDaerah:     s.ReadWaGatewayDaerahClient(ctx),
+		Members:             members,
+		TotalGlobal:         totalGlobal,
+		TotalEstimasiReward: totalEstimasiReward,
+		GlobalPerJenis:      globalPerJenis,
+		PembagianHasil:      pembagianHasil,
+		PendingApplicants:   pendingApplicants,
+		Admins:              admins,
+		ImportBatches:       importBatches,
+		JenisList:           DaftarJenisPenghimpunan,
+		Settings: model.ClientSettings{
+			Provider:          baseSettings.Provider,
+			ApiKey:            "", // K-03: never send API key to client
+			HasApiKey:         strings.TrimSpace(baseSettings.ApiKey) != "",
+			RestApiKey:        "", // Separate key, never send to client
+			HasRestApiKey:     strings.TrimSpace(baseSettings.RestApiKey) != "",
+			CustomEndpoint:    baseSettings.CustomEndpoint,
+			UrlPortal:         baseSettings.UrlPortal,
+			NamaOrganisasi:    baseSettings.NamaOrganisasi,
+			NamaKetua:         baseSettings.NamaKetua,
+			IdOrganisasiTetap: baseSettings.IdOrganisasiTetap,
+			TplCapaian:        baseSettings.TplCapaian,
+			TplAktivasi:       baseSettings.TplAktivasi,
+			TplAkun:           baseSettings.TplAkun,
+			RewardMinNominal:  rewardSplitCfg.RewardMinNominal,
+			RewardPersen:      rewardSplitCfg.RewardPersen,
+			PembagianAkad:     rewardSplitCfg.PembagianAkad,
+		},
+	}, nil
+}
+
+func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) (*model.MemberDashboardResponse, error) {
+	type mInfo struct {
+		idOrg         string
+		nama          string
+		noWa          string
+		noWaNorm      string
+		lembaga       string
+		idDuta        string
+		daerah        string
+		targetPribadi int64
+	}
+
+	mRows, err := s.Pool.Query(ctx, `
+		SELECT id_organisasi, nama_lengkap, no_wa, no_wa_norm, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi
+		FROM data_member
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+
+	allMembers := make([]mInfo, 0)
+	var current *mInfo
+	for mRows.Next() {
+		var m mInfo
+		if err := mRows.Scan(&m.idOrg, &m.nama, &m.noWa, &m.noWaNorm, &m.lembaga, &m.idDuta, &m.daerah, &m.targetPribadi); err != nil {
+			continue
+		}
+		m.idOrg = strings.TrimSpace(m.idOrg)
+		m.nama = strings.TrimSpace(m.nama)
+		m.noWa = strings.TrimSpace(m.noWa)
+		m.lembaga = strings.TrimSpace(m.lembaga)
+		m.idDuta = strings.TrimSpace(m.idDuta)
+		m.daerah = strings.TrimSpace(m.daerah)
+		allMembers = append(allMembers, m)
+		if security.NormalizeWa(m.noWaNorm) == cleanWa || security.NormalizeWa(m.noWa) == cleanWa {
+			cp := m
+			current = &cp
+		}
+	}
+	mRows.Close()
+
+	if current == nil {
+		return &model.MemberDashboardResponse{Success: false, Message: "Data member tidak ditemukan."}, nil
+	}
+
+	// Target lembaga
+	rekapPerLembaga := make(map[string]*model.LembagaProgress)
+	lembagaOrder := make([]string, 0)
+	var totalTargetGlobal int64
+	var memberCertPath string
+
+	tRows, err := s.Pool.Query(ctx, `SELECT lembaga_zakat, target_kolektif, template_piagam_path FROM target_lembaga ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	for tRows.Next() {
+		var nama, tmplPath string
+		var target int64
+		if err := tRows.Scan(&nama, &target, &tmplPath); err != nil {
+			continue
+		}
+		nama = strings.TrimSpace(nama)
+		if nama == "" {
+			continue
+		}
+		rekapPerLembaga[nama] = &model.LembagaProgress{Lembaga: nama, Target: target, Terkumpul: 0}
+		lembagaOrder = append(lembagaOrder, nama)
+		totalTargetGlobal += target
+		if strings.EqualFold(nama, current.lembaga) && strings.TrimSpace(tmplPath) != "" && strings.TrimSpace(tmplPath) != "-" {
+			memberCertPath = strings.TrimSpace(tmplPath)
+		}
+	}
+	tRows.Close()
+
+	kategoriPribadi := NewZeroPerJenis()
+	kategoriGlobal := NewZeroPerJenis()
+	var totalTerkumpulPribadi, totalTerkumpulGlobal int64
+	rincianAktif := make([]model.MemberRiwayatItem, 0)
+	capaiMap := make(map[string]int64)
+	var activeBatchId, activeTanggal string
+
+	rRows, err := s.Pool.Query(ctx, `
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id
+		FROM rekap_penghimpunan
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for rRows.Next() {
+		var tglRaw, lbg, idDuta, jenis, donatur, batchId string
+		var nom int64
+		if err := rRows.Scan(&tglRaw, &lbg, &idDuta, &jenis, &donatur, &nom, &batchId); err != nil {
+			continue
+		}
+		if nom <= 0 {
+			continue
+		}
+		tgl := FormatDateDisplay(tglRaw)
+		lbg = strings.TrimSpace(lbg)
+		idDuta = strings.TrimSpace(idDuta)
+		jenis = strings.TrimSpace(jenis)
+		if jenis == "" {
+			jenis = "Infak Sedekah"
+		}
+		donatur = strings.TrimSpace(donatur)
+		if donatur == "" {
+			donatur = "Donatur"
+		}
+		batchId = strings.TrimSpace(batchId)
+		if batchId == "" {
+			batchId = "AKTIF"
+		}
+
+		totalTerkumpulGlobal += nom
+		kategoriGlobal[jenis] += nom
+
+		if _, ok := rekapPerLembaga[lbg]; !ok {
+			rekapPerLembaga[lbg] = &model.LembagaProgress{Lembaga: lbg, Target: 0, Terkumpul: 0}
+			lembagaOrder = append(lembagaOrder, lbg)
+		}
+		rekapPerLembaga[lbg].Terkumpul += nom
+
+		mapKey := strings.ToLower(lbg) + "|" + strings.ToLower(idDuta)
+		capaiMap[mapKey] += nom
+
+		if strings.EqualFold(lbg, current.lembaga) && strings.EqualFold(idDuta, current.idDuta) {
+			totalTerkumpulPribadi += nom
+			kategoriPribadi[jenis] += nom
+			activeBatchId = batchId
+			activeTanggal = tgl
+			rincianAktif = append(rincianAktif, model.MemberRiwayatItem{
+				Tanggal: tgl,
+				Jenis:   jenis,
+				Donatur: donatur,
+				Nominal: nom,
+			})
+		}
+	}
+	rRows.Close()
+
+	// Reverse rincianAktif (latest first)
+	for i, j := 0, len(rincianAktif)-1; i < j; i, j = i+1, j-1 {
+		rincianAktif[i], rincianAktif[j] = rincianAktif[j], rincianAktif[i]
+	}
+
+	isTargetAchieved := current.targetPribadi > 0 && totalTerkumpulPribadi >= current.targetPribadi
+	customCertBase64 := ""
+	if isTargetAchieved && memberCertPath != "" {
+		if dataURI, err := s.Storage.ReadAsDataURI(memberCertPath); err == nil {
+			customCertBase64 = dataURI
+		} else {
+			log.Printf("[MemberDashboard] Gagal baca template piagam %s: %v", memberCertPath, err)
+		}
+	}
+
+	// Weekly trend snapshots from riwayat_arsip
+	snapshotMap := make(map[string]*model.MemberWeeklyItem)
+	aRows, err := s.Pool.Query(ctx, `
+		SELECT tanggal_laporan, nominal_akumulasi, batch_id
+		FROM riwayat_arsip
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2) AND nominal_akumulasi > 0
+		ORDER BY id ASC
+	`, current.lembaga, current.idDuta)
+	if err == nil {
+		for aRows.Next() {
+			var tglLap, bId string
+			var nom int64
+			if err := aRows.Scan(&tglLap, &nom, &bId); err != nil {
+				continue
+			}
+			tglDisp := FormatDateDisplay(tglLap)
+			bId = strings.TrimSpace(bId)
+			if bId == "" {
+				bId = "ARSIP-" + tglDisp
+			}
+			snap, ok := snapshotMap[bId]
+			if !ok {
+				snap = &model.MemberWeeklyItem{
+					BatchId: bId,
+					Tanggal: tglDisp,
+					Status:  "Arsip Pekan Sebelumnya",
+				}
+				snapshotMap[bId] = snap
+			}
+			snap.TotalAkumulasi += nom
+		}
+		aRows.Close()
+	}
+
+	if totalTerkumpulPribadi > 0 {
+		curKey := activeBatchId
+		if curKey == "" {
+			curKey = "PERIODE-AKTIF"
+		}
+		tgl := activeTanggal
+		if tgl == "" {
+			tgl = "Terkini"
+		}
+		snapshotMap[curKey] = &model.MemberWeeklyItem{
+			BatchId:        curKey,
+			Tanggal:        tgl,
+			TotalAkumulasi: totalTerkumpulPribadi,
+			Status:         "Capaian Aktif Terkini",
+		}
+	}
+
+	kronologis := make([]model.MemberWeeklyItem, 0, len(snapshotMap))
+	for _, v := range snapshotMap {
+		kronologis = append(kronologis, *v)
+	}
+	sort.Slice(kronologis, func(i, j int) bool {
+		return kronologis[i].BatchId < kronologis[j].BatchId
+	})
+	for i := range kronologis {
+		var prev int64
+		if i > 0 {
+			prev = kronologis[i-1].TotalAkumulasi
+		}
+		kronologis[i].KenaikanPekan = kronologis[i].TotalAkumulasi - prev
+	}
+	// Reverse kronologis (latest first)
+	for i, j := 0, len(kronologis)-1; i < j; i, j = i+1, j-1 {
+		kronologis[i], kronologis[j] = kronologis[j], kronologis[i]
+	}
+
+	// Dual leaderboard
+	rankedGlobal := make([]model.LeaderboardItem, 0, len(allMembers))
+	for _, m := range allMembers {
+		key := strings.ToLower(m.lembaga) + "|" + strings.ToLower(m.idDuta)
+		terkumpul := capaiMap[key]
+		rankedGlobal = append(rankedGlobal, model.LeaderboardItem{
+			IdOrg:         m.idOrg,
+			Nama:          m.nama,
+			Lembaga:       m.lembaga,
+			Terkumpul:     terkumpul,
+			Persentase:    FormatPersenStr(terkumpul, m.targetPribadi),
+			IsCurrentUser: m.idOrg == current.idOrg && m.idDuta == current.idDuta && strings.EqualFold(m.lembaga, current.lembaga),
+		})
+	}
+	sort.SliceStable(rankedGlobal, func(i, j int) bool {
+		return rankedGlobal[i].Terkumpul > rankedGlobal[j].Terkumpul
+	})
+
+	var myGlobalRank any = "-"
+	for idx, item := range rankedGlobal {
+		if item.IsCurrentUser {
+			myGlobalRank = idx + 1
+			break
+		}
+	}
+
+	rankedLembaga := make([]model.LeaderboardItem, 0)
+	for _, item := range rankedGlobal {
+		if strings.EqualFold(item.Lembaga, current.lembaga) {
+			rankedLembaga = append(rankedLembaga, item)
+		}
+	}
+	var myLembagaRank any = "-"
+	for idx, item := range rankedLembaga {
+		if item.IsCurrentUser {
+			myLembagaRank = idx + 1
+			break
+		}
+	}
+
+	topGlobal := rankedGlobal
+	if len(topGlobal) > 10 {
+		topGlobal = topGlobal[:10]
+	}
+	topLembaga := rankedLembaga
+	if len(topLembaga) > 10 {
+		topLembaga = topLembaga[:10]
+	}
+
+	perLembagaSlice := make([]model.LembagaProgress, 0, len(lembagaOrder))
+	for _, name := range lembagaOrder {
+		if lp, ok := rekapPerLembaga[name]; ok {
+			perLembagaSlice = append(perLembagaSlice, *lp)
+		}
+	}
+
+	sysCfg := s.ReadWaConfig(ctx)
+	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
+	rewardInfo := CalculateRewardDuta(totalTerkumpulPribadi, rewardSplitCfg.RewardMinNominal, rewardSplitCfg.RewardPersen)
+	now := time.Now().In(s.Timezone)
+
+	sisaTarget := current.targetPribadi - totalTerkumpulPribadi
+	if sisaTarget < 0 {
+		sisaTarget = 0
+	}
+
+	return &model.MemberDashboardResponse{
+		Success: true,
+		Role:    "member",
+		OrgInfo: &model.OrgInfo{
+			NamaOrganisasi: sysCfg.NamaOrganisasi,
+			NamaKetua:      sysCfg.NamaKetua,
+			TanggalTerbit:  FormatTanggalID(now),
+			Tahun:          now.Year(),
+		},
+		Pribadi: &model.MemberPribadi{
+			IdOrg:            current.idOrg,
+			Nama:             current.nama,
+			NoWa:             current.noWa,
+			Lembaga:          current.lembaga,
+			IdDuta:           current.idDuta,
+			Daerah:           current.daerah,
+			TargetPribadi:    current.targetPribadi,
+			Terkumpul:        totalTerkumpulPribadi,
+			SisaTarget:       sisaTarget,
+			Persentase:       FormatPersenStr(totalTerkumpulPribadi, current.targetPribadi),
+			IsTargetAchieved: isTargetAchieved,
+			CustomCertBase64: customCertBase64,
+			Reward:           rewardInfo,
+			PeringkatGlobal:  myGlobalRank,
+			TotalDutaGlobal:  len(rankedGlobal),
+			PeringkatLembaga: myLembagaRank,
+			TotalDutaLembaga: len(rankedLembaga),
+			PerJenis:         kategoriPribadi,
+			Riwayat:          rincianAktif,
+			RiwayatMingguan:  kronologis,
+		},
+		Global: &model.MemberGlobal{
+			TotalTarget:        totalTargetGlobal,
+			TotalTerkumpul:     totalTerkumpulGlobal,
+			Persentase:         FormatPersenStr(totalTerkumpulGlobal, totalTargetGlobal),
+			PerLembaga:         perLembagaSlice,
+			PerJenis:           kategoriGlobal,
+			LeaderboardGlobal:  topGlobal,
+			LeaderboardLembaga: topLembaga,
+		},
+	}, nil
+}

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dokumentasi REST API — Portal Duta Zakat (kitaduta.lazmitra.my.id)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --emerald: #059669;
+      --emerald-dark: #064e3b;
+      --emerald-soft: #ecfdf5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1420px;
+      margin: 0 auto;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #064e3b, #059669);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .brand h2 { margin: 0; font-size: 15px; }
+    .brand span { font-size: 11px; color: var(--subtle); }
+    .nav-group {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      font-weight: 700;
+      margin: 16px 0 6px 8px;
+    }
+    .sidebar a {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .sidebar a:hover { background: var(--emerald-soft); color: var(--emerald-dark); }
+    .m-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+    }
+    .m-post { background: #dcfce7; color: #166534; }
+    .m-get { background: #dbeafe; color: #1e40af; }
+
+    .main { padding: 32px 38px 80px; min-width: 0; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #064e3b 65%, #059669 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 32px 36px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+      margin-bottom: 24px;
+    }
+    .hero .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 27px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14.5px; max-width: 820px; }
+    .base-url-box {
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+      color: var(--emerald-dark);
+      border-bottom: 2px solid var(--emerald-soft);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    section h3 { margin: 20px 0 8px; font-size: 14.5px; color: var(--text); }
+    p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+    ul { margin: 0 0 12px; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+    li { margin-bottom: 5px; }
+
+    .endpoint-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin: 10px 0 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .callout {
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin: 14px 0;
+      font-size: 13.5px;
+    }
+    .callout.ok { background: var(--emerald-soft); border-left: 4px solid var(--emerald); color: var(--emerald-dark); }
+    .callout.info { background: var(--blue-soft); border-left: 4px solid var(--blue); color: #1e3a8a; }
+    .callout.warn { background: var(--amber-soft); border-left: 4px solid var(--amber); color: #78350f; }
+
+    .table-wrap { overflow-x: auto; margin: 10px 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+    tr:hover td { background: #f8fafc; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .req-badge { background: #fee2e2; color: #b91c1c; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .opt-badge { background: #e2e8f0; color: #475569; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+
+    .code-card {
+      background: var(--code-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 12px 0 16px;
+      border: 1px solid #1e293b;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      padding: 8px 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #059669; color: #fff; }
+    .copy-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #475569; }
+    pre {
+      margin: 0;
+      padding: 15px 18px;
+      color: var(--code-fg);
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+    .code-pane { display: none; }
+    .code-pane.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .box h4 { margin: 0 0 6px; font-size: 13.5px; }
+    .box p { margin: 0; font-size: 13px; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 20px 16px 60px; }
+    }
+    @media print { .sidebar, .copy-btn { display: none; } .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">API</div>
+        <div>
+          <h2>Portal Duta Zakat</h2>
+          <span>REST API Docs v2.2</span>
+        </div>
+      </div>
+
+      <div class="nav-group">Panduan Dasar</div>
+      <a href="#overview">Ringkasan &amp; Base URL</a>
+      <a href="#auth">Autentikasi &amp; Rate Limit</a>
+      <a href="#routing">Aturan Smart Routing</a>
+      <a href="#reference">Daftar 6 Akad, 9 Wilayah &amp; LAZ</a>
+
+      <div class="nav-group">Endpoint Utama (Terpadu)</div>
+      <a href="#ep-transaksi-single"><span class="m-tag m-post">POST</span> /api/transaksi (Single)</a>
+      <a href="#ep-transaksi-batch"><span class="m-tag m-post">POST</span> /api/transaksi (Batch)</a>
+
+      <div class="nav-group">Endpoint Query &amp; Statistik</div>
+      <a href="#ep-stats"><span class="m-tag m-get">GET</span> getStats</a>
+      <a href="#ep-member"><span class="m-tag m-get">GET</span> getMember</a>
+      <a href="#ep-health"><span class="m-tag m-get">GET</span> /health</a>
+
+      <div class="nav-group">Endpoint Kompatibilitas</div>
+      <a href="#ep-legacy"><span class="m-tag m-post">POST</span> addPenghimpunan</a>
+
+      <div class="nav-group">Referensi Error</div>
+      <a href="#errors">Kode Error &amp; Troubleshooting</a>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <div class="pill">Third-Party Integration Guide &bull; REST API v2.2</div>
+        <h1>Dokumentasi REST API — Portal Duta Zakat</h1>
+        <p>Panduan integrasi lengkap untuk sistem pihak ketiga (CRM, website donasi, payment gateway, atau otomasi internal) dalam mengirim transaksi penghimpunan zakat/infak serta menarik statistik capaian duta secara real-time.</p>
+        <div class="base-url-box">
+          <span style="color:#6ee7b7; font-weight:700;">BASE URL:</span>
+          <span>https://kitaduta.lazmitra.my.id</span>
+        </div>
+      </div>
+
+      <!-- 1. OVERVIEW -->
+      <section id="overview">
+        <h2>1. Ringkasan &amp; Konvensi Dasar</h2>
+        <ul>
+          <li><strong>Protokol:</strong> HTTPS (JSON UTF-8, <code>Content-Type: application/json</code>).</li>
+          <li><strong>Timezone Server:</strong> <code>Asia/Jakarta</code> (WIB / UTC+7). Format tanggal standar: <code>YYYY-MM-DD</code>.</li>
+          <li><strong>Batas Ukuran Request Body:</strong> Maksimum <strong>5 MB</strong> per request POST.</li>
+          <li><strong>CORS:</strong> Aktif (<code>Access-Control-Allow-Origin: *</code>, mendukung header <code>Content-Type</code> &amp; <code>X-API-Key</code>).</li>
+          <li><strong>Konvensi Respons:</strong> Seluruh endpoint mengembalikan JSON dengan field boolean <code>"success"</code> (<code>true</code>/<code>false</code>) dan HTTP status code standar (<code>200</code>, <code>400</code>, <code>403</code>, <code>429</code>, <code>500</code>).</li>
+        </ul>
+      </section>
+
+      <!-- 2. AUTH -->
+      <section id="auth">
+        <h2>2. Autentikasi &amp; Rate Limiting</h2>
+        <p>Seluruh endpoint API (kecuali <code>GET /health</code>) wajib menyertakan <strong>REST API Key</strong> yang dikonfigurasi oleh Administrator di <strong>Portal Admin &rarr; Tab 5 (Pengaturan Sistem) &rarr; REST API Key</strong>.</p>
+        <div class="callout warn">
+          <strong>Penting:</strong> <code>REST_API_KEY</code> disimpan <strong>terpisah</strong> dari API Key WhatsApp Gateway. Jika <code>REST_API_KEY</code> belum diisi di Pengaturan Sistem, semua request akan ditolak dengan <code>HTTP 403 Forbidden</code>.
+        </div>
+        <h3>Cara Mengirim API Key (Urutan Prioritas)</h3>
+        <ol style="font-size:13.5px; color:var(--muted); padding-left:20px;">
+          <li><strong>Header HTTP (Direkomendasikan):</strong> <code>X-API-Key: &lt;REST_API_KEY&gt;</code></li>
+          <li><strong>JSON Body (POST):</strong> <code>"api_key": "&lt;REST_API_KEY&gt;"</code></li>
+          <li><strong>Query Parameter (GET/POST):</strong> <code>?api_key=&lt;REST_API_KEY&gt;</code></li>
+        </ol>
+        <h3>Rate Limit</h3>
+        <ul>
+          <li>Maksimum <strong>60 request POST per menit</strong> per API Key.</li>
+          <li>Jika melebihi batas, server mengembalikan <code>HTTP 429 Too Many Requests</code>. Untuk volume besar, gunakan endpoint <strong>Batch</strong> (hingga <strong>500 record</strong> dalam 1 request).</li>
+        </ul>
+      </section>
+
+      <!-- 3. SMART ROUTING -->
+      <section id="routing">
+        <h2>3. Aturan Smart Routing (<code>id_kode</code>: Khusus vs Non-Khusus)</h2>
+        <p>Endpoint terpadu <code>POST /api/transaksi</code> (dan <code>action: "inputTransaksi"</code>) secara otomatis memeriksa <code>id_kode</code> di sisi server dan mengarahkan transaksi ke tabel yang tepat:</p>
+        <div class="grid-2">
+          <div class="box" style="border-left:4px solid #7c3aed;">
+            <h4>A. Duta Khusus (Whitelist Resmi 139 Duta — Wilayah Banten) &rarr; <code>transaksi_khusus</code></h4>
+            <p><strong>HANYA</strong> jika <code>id_kode</code> cocok <strong>exact full-code</strong> (case-insensitive, tanpa wildcard) di tabel <code>whitelist_duta_khusus</code> (<code>aktif = TRUE</code>). Contoh: <code>BNTN100</code> &rarr; <code>"is_khusus": true</code>, <code>"target_table": "transaksi_khusus"</code>, <code>"daerah": "Wilayah Banten"</code> (dikunci otomatis ke <code>Wilayah Banten</code> demi akurasi rekonsiliasi; jika payload mengirim nama kokab lain, server tetap menyimpan ke <code>Wilayah Banten</code> dan mengembalikan <code>"warning"</code>).</p>
+          </div>
+          <div class="box" style="border-left:4px solid #059669;">
+            <h4>B. Duta Non-Khusus (8 Kota/Kabupaten) &rarr; <code>rekap_penghimpunan</code></h4>
+            <p>Untuk seluruh <code>id_kode</code> yang <strong>tidak terdaftar</strong> di <code>whitelist_duta_khusus</code> (contoh: <code>BNTN200</code>, <code>TGR-001</code>, <code>CLG-012</code>). Response mengembalikan <code>"is_khusus": false</code>, <code>"target_table": "rekap_penghimpunan"</code>. Field <code>daerah</code> divalidasi ke 8 kokab resmi; jika dikosongkan, otomatis mengambil dari <code>data_member.daerah</code> (atau disimpan sebagai <code>BELUM_DIPETAKAN</code> jika belum terdaftar).</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. REFERENCE VALUES -->
+      <section id="reference">
+        <h2>4. Daftar Nilai Referensi (6 Akad, 9 Wilayah &amp; Lembaga)</h2>
+        <h3>4.1. Daftar 6 Jenis Penghimpunan Kanonik &amp; Alias Diterima</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Nilai Kanonik (<code>jenis</code>)</th><th><code>program_id</code> / Alias yang Otomatis Dikenali</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Zakat Fitrah</code></td><td><code>fitrah</code>, <code>zakat_fitrah</code></td></tr>
+              <tr><td><code>Zakat Maal/Zakat Profesi</code></td><td><code>maal</code>, <code>profesi</code>, <code>zakat_maal</code>, <code>zakat maal</code>, <code>zakat profesi</code></td></tr>
+              <tr><td><code>Fidyah</code></td><td><code>fidyah</code></td></tr>
+              <tr><td><code>Infak Sedekah</code></td><td><code>sedekah</code>, <code>infak_sedekah</code>, <code>infak</code></td></tr>
+              <tr><td><code>Infak Terikat Daerah</code></td><td><code>infak_terikat</code>, <code>infak_terikat_daerah</code>, <code>infak terikat</code></td></tr>
+              <tr><td><code>Infak Palestina</code></td><td><code>infak_palestina</code>, <code>palestina</code>, <code>dunia_islam</code>, <code>bantuan dunia islam</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="box">
+            <h4>4.2. Daftar 9 Wilayah Resmi (8 Kota/Kab + 1 Wilayah Banten)</h4>
+            <p><strong>8 Kota/Kab (Non-Khusus):</strong> <code>Kota Tangerang</code>, <code>Tangerang Selatan</code>, <code>Kab. Tangerang</code>, <code>Cilegon</code>, <code>Kota Serang</code>, <code>Kab. Serang</code>, <code>Pandeglang</code>, <code>Lebak</code>.<br/><strong>1 Wilayah Khusus:</strong> <code>Wilayah Banten</code> (otomatis dikunci untuk 139 Duta Khusus).</p>
+          </div>
+          <div class="box">
+            <h4>4.3. Daftar Mitra Lembaga (<code>lembaga</code>)</h4>
+            <p><code>BAZNAS</code>, <code>HARFA</code>, <code>IZI</code>, <code>RUMAHZAKAT</code>, <code>YAKESMA</code>, <code>ADARA</code>, <code>SPM</code>, <code>MDR</code> *(mengikuti daftar aktif di Tab 4 Portal Admin)*.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. POST /api/transaksi (SINGLE) -->
+      <section id="ep-transaksi-single">
+        <h2><span class="m-tag m-post">POST</span> 5. Input Transaksi Terpadu (Single — Auto Routing)</h2>
+        <p>Mengirim 1 transaksi penghimpunan. Server otomatis menentukan apakah masuk ke <code>transaksi_khusus</code> atau <code>rekap_penghimpunan</code> berdasarkan <code>id_kode</code>.</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-post">POST</span>
+          <span>https://kitaduta.lazmitra.my.id/api/transaksi</span>
+          <span style="color:#64748b; font-weight:400;">(atau POST /api dengan "action": "inputTransaksi")</span>
+        </div>
+
+        <h3>Parameter Request Body (JSON)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Tipe</th><th>Status</th><th>Keterangan &amp; Alias</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>id_kode</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Kode unik Duta Zakat (alias: <code>id_duta</code> atau <code>kode_wilayah</code>). Menentukan routing Khusus vs Non-Khusus.</td></tr>
+              <tr><td><code>lembaga</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Nama/kode Mitra Lembaga (alias: <code>laz_id</code>), misal <code>HARFA</code>, <code>IZI</code>, <code>YAKESMA</code>, <code>BAZNAS</code>.</td></tr>
+              <tr><td><code>jenis</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Salah satu dari 6 akad kanonik atau alias <code>program_id</code> (alias: <code>program_id</code>).</td></tr>
+              <tr><td><code>nominal</code></td><td>number</td><td><span class="req-badge">Wajib</span></td><td>Nominal donasi dalam Rupiah (bilangan bulat &gt; 0, tanpa titik/koma).</td></tr>
+              <tr><td><code>nama_donatur</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Nama muzaki/donatur (alias: <code>donatur</code>). Default: <code>"Hamba Allah"</code>.</td></tr>
+              <tr><td><code>daerah</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Asal Kota/Kabupaten (alias: <code>kota_kab</code>). Untuk <strong>Non-Khusus</strong>: salah satu dari 8 kokab resmi (jika kosong otomatis ambil dari <code>data_member.daerah</code>, atau <code>BELUM_DIPETAKAN</code> bila belum terdaftar). Untuk <strong>Khusus</strong>: otomatis dikunci ke <code>Wilayah Banten</code> (input lain di-override + mengembalikan <code>warning</code>).</td></tr>
+              <tr><td><code>tanggal</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Tanggal transaksi format <code>YYYY-MM-DD</code>. Default: tanggal hari ini (WIB).</td></tr>
+              <tr><td><code>catatan</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Keterangan tambahan / referensi bank (maks 250 karakter).</td></tr>
+              <tr><td><code>status</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Khusus tabel <code>transaksi_khusus</code>: <code>"VERIFIED"</code> (default) atau <code>"PERLU_CEK"</code>.</td></tr>
+              <tr><td><code>trx_hash</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>ID idempotensi transaksi (mencegah duplikasi jika retry pada <code>transaksi_khusus</code>). Otomatis dibuat jika kosong.</td></tr>
+              <tr><td><code>kirim_notif_wa</code></td><td>boolean</td><td><span class="opt-badge">Opsional</span></td><td>Khusus Non-Khusus: <code>true</code> untuk langsung kirim WA update capaian via WA Gateway Daerah duta (default <code>false</code>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Contoh Integrasi (cURL, JavaScript, Python, PHP)</h3>
+        <div class="code-card" data-tab-group="single">
+          <div class="code-head">
+            <div class="tabs">
+              <button class="tab-btn active" onclick="switchTab(this,'s-curl')">cURL</button>
+              <button class="tab-btn" onclick="switchTab(this,'s-js')">JavaScript (fetch)</button>
+              <button class="tab-btn" onclick="switchTab(this,'s-py')">Python (requests)</button>
+              <button class="tab-btn" onclick="switchTab(this,'s-php')">PHP (cURL)</button>
+            </div>
+            <button class="copy-btn" onclick="copyActiveCode(this)">Salin Kode</button>
+          </div>
+          <div id="s-curl" class="code-pane active"><pre><code>curl -X POST "https://kitaduta.lazmitra.my.id/api/transaksi" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: REST_API_KEY_ANDA" \
+  -d '{
+    "id_kode": "BNTN01",
+    "lembaga": "HARFA",
+    "jenis": "Zakat Fitrah",
+    "nominal": 250000,
+    "nama_donatur": "Budi Santoso",
+    "tanggal": "2026-12-10",
+    "catatan": "Transfer BSI #INV-9021",
+    "status": "VERIFIED",
+    "kirim_notif_wa": false
+  }'</code></pre></div>
+          <div id="s-js" class="code-pane"><pre><code>const res = await fetch("https://kitaduta.lazmitra.my.id/api/transaksi", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-API-Key": "REST_API_KEY_ANDA"
+  },
+  body: JSON.stringify({
+    id_kode: "TGR-001",
+    lembaga: "BAZNAS",
+    daerah: "Kota Tangerang",
+    jenis: "Zakat Maal/Zakat Profesi",
+    nominal: 1500000,
+    nama_donatur: "Ahmad Fauzi",
+    tanggal: "2026-12-10",
+    kirim_notif_wa: true
+  })
+});
+const data = await res.json();
+console.log(data.is_khusus, data.target_table, data);</code></pre></div>
+          <div id="s-py" class="code-pane"><pre><code>import requests
+
+resp = requests.post(
+    "https://kitaduta.lazmitra.my.id/api/transaksi",
+    headers={"X-API-Key": "REST_API_KEY_ANDA"},
+    json={
+        "id_kode": "BTWL10028",
+        "lembaga": "YAKESMA",
+        "jenis": "maal",
+        "nominal": 500000,
+        "nama_donatur": "Hamba Allah",
+        "tanggal": "2026-12-10",
+    },
+    timeout=10,
+)
+print(resp.status_code, resp.json())</code></pre></div>
+          <div id="s-php" class="code-pane"><pre><code>&lt;?php
+$ch = curl_init("https://kitaduta.lazmitra.my.id/api/transaksi");
+curl_setopt_array($ch, [
+  CURLOPT_POST =&gt; true,
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; [
+    "Content-Type: application/json",
+    "X-API-Key: REST_API_KEY_ANDA"
+  ],
+  CURLOPT_POSTFIELDS =&gt; json_encode([
+    "id_kode"      =&gt; "TGR-001",
+    "lembaga"      =&gt; "BAZNAS",
+    "jenis"        =&gt; "Infak Palestina",
+    "nominal"      =&gt; 300000,
+    "nama_donatur" =&gt; "Siti Aminah",
+  ])
+]);
+$result = json_decode(curl_exec($ch), true);
+curl_close($ch);
+print_r($result);</code></pre></div>
+        </div>
+
+        <h3>Contoh Response Sukses (HTTP 200)</h3>
+        <div class="grid-2">
+          <div class="code-card" style="margin:0;">
+            <div class="code-head"><span style="color:#c4b5fd;font-size:12px;font-weight:700;">Jika Duta Khusus (<code>is_khusus: true</code>)</span></div>
+            <pre><code>{
+  "success": true,
+  "message": "Transaksi Duta Khusus berhasil disimpan ke tabel khusus.",
+  "is_khusus": true,
+  "target_table": "transaksi_khusus",
+  "trx_hash": "TRX-8b4d1f0a9c...",
+  "data": {
+    "id_kode": "BNTN01",
+    "lembaga": "HARFA",
+    "daerah": "Wilayah Banten",
+    "program_id": "zakat_fitrah",
+    "jenis": "Zakat Fitrah",
+    "nominal": 250000,
+    "nama_donatur": "Budi Santoso",
+    "tanggal": "2026-12-10",
+    "status": "VERIFIED",
+    "catatan": "Transfer BSI #INV-9021"
+  }
+}</code></pre>
+          </div>
+          <div class="code-card" style="margin:0;">
+            <div class="code-head"><span style="color:#6ee7b7;font-size:12px;font-weight:700;">Jika Duta Non-Khusus (<code>is_khusus: false</code>)</span></div>
+            <pre><code>{
+  "success": true,
+  "message": "Transaksi Duta Non-Khusus berhasil disimpan ke kitaduta (rekap_penghimpunan).",
+  "is_khusus": false,
+  "target_table": "rekap_penghimpunan",
+  "batchId": "API-20261210-195012",
+  "data": {
+    "id_kode": "TGR-001",
+    "lembaga": "BAZNAS",
+    "daerah": "Kota Tangerang",
+    "program_id": "zakat_maal",
+    "jenis": "Zakat Maal/Zakat Profesi",
+    "nominal": 1500000,
+    "nama_donatur": "Ahmad Fauzi",
+    "tanggal": "2026-12-10"
+  },
+  "notifikasi_wa": { "sent": 1, "failed": 0, "skipped": false }
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. POST /api/transaksi (BATCH) -->
+      <section id="ep-transaksi-batch">
+        <h2><span class="m-tag m-post">POST</span> 6. Input Transaksi Terpadu (Batch hingga 500 Record)</h2>
+        <p>Mengirim banyak transaksi sekaligus dalam 1 request. Anda dapat mencampur <code>id_kode</code> Khusus dan Non-Khusus dalam array <code>records</code> — server akan merutekan tiap baris secara independen dan melaporkan error parsial jika ada baris invalid.</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-post">POST</span>
+          <span>https://kitaduta.lazmitra.my.id/api/transaksi</span>
+          <span style="color:#64748b; font-weight:400;">(cukup sertakan array "records": [...])</span>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span style="color:#cbd5e1;font-size:12px;font-weight:700;">Contoh Request Batch (cURL)</span>
+            <button class="copy-btn" onclick="copyActiveCode(this)">Salin Kode</button>
+          </div>
+          <div class="code-pane active"><pre><code>curl -X POST "https://kitaduta.lazmitra.my.id/api/transaksi" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: REST_API_KEY_ANDA" \
+  -d '{
+    "lembaga": "HARFA",
+    "kirim_notif_wa": false,
+    "records": [
+      { "id_kode": "BNTN01",    "jenis": "fitrah",          "nominal": 100000, "nama_donatur": "Donatur 1" },
+      { "id_kode": "BTWL10028", "lembaga": "YAKESMA", "jenis": "maal", "nominal": 500000, "nama_donatur": "Donatur 2" },
+      { "id_kode": "TGR-001",   "lembaga": "BAZNAS",  "daerah": "Kota Tangerang", "jenis": "Infak Palestina", "nominal": 300000 }
+    ]
+  }'</code></pre></div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head"><span style="color:#6ee7b7;font-size:12px;font-weight:700;">Response Batch (HTTP 200)</span></div>
+          <pre><code>{
+  "success": true,
+  "message": "3 record berhasil diproses (Khusus: 2, Non-Khusus: 1).",
+  "importedCount": 3,
+  "khususCount": 2,
+  "nonKhususCount": 1,
+  "errorCount": 0,
+  "errors": []
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 7. GET STATS -->
+      <section id="ep-stats">
+        <h2><span class="m-tag m-get">GET</span> 7. Statistik Penghimpunan Global (<code>getStats</code>)</h2>
+        <p>Mengambil total penghimpunan global <code>kitaduta.lazmitra.my.id</code>, jumlah member, jumlah lembaga, serta rincian nominal per 6 akad.</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-get">GET</span>
+          <span>https://kitaduta.lazmitra.my.id/api?action=getStats</span>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span style="color:#cbd5e1;font-size:12px;font-weight:700;">cURL &amp; Response</span>
+            <button class="copy-btn" onclick="copyActiveCode(this)">Salin Kode</button>
+          </div>
+          <div class="code-pane active"><pre><code>curl -H "X-API-Key: REST_API_KEY_ANDA" \
+  "https://kitaduta.lazmitra.my.id/api?action=getStats"
+
+# Response (HTTP 200):
+{
+  "success": true,
+  "data": {
+    "totalMember": 45,
+    "totalGlobal": 125000000,
+    "totalLembaga": 8,
+    "globalPerJenis": {
+      "Zakat Fitrah": 20000000,
+      "Zakat Maal/Zakat Profesi": 55000000,
+      "Fidyah": 5000000,
+      "Infak Sedekah": 25000000,
+      "Infak Terikat Daerah": 10000000,
+      "Infak Palestina": 10000000
+    }
+  }
+}</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 8. GET MEMBER -->
+      <section id="ep-member">
+        <h2><span class="m-tag m-get">GET</span> 8. Detail Capaian Satu Duta (<code>getMember</code>)</h2>
+        <p>Mengambil capaian, target pribadi, dan persentase progres satu duta non-khusus berdasarkan <code>id_duta</code> (dan opsional <code>lembaga</code>).</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-get">GET</span>
+          <span>https://kitaduta.lazmitra.my.id/api?action=getMember&amp;id_duta=TGR-001&amp;lembaga=BAZNAS</span>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span style="color:#cbd5e1;font-size:12px;font-weight:700;">cURL &amp; Response</span>
+            <button class="copy-btn" onclick="copyActiveCode(this)">Salin Kode</button>
+          </div>
+          <div class="code-pane active"><pre><code>curl -H "X-API-Key: REST_API_KEY_ANDA" \
+  "https://kitaduta.lazmitra.my.id/api?action=getMember&amp;id_duta=TGR-001&amp;lembaga=BAZNAS"
+
+# Response (HTTP 200):
+{
+  "success": true,
+  "data": {
+    "nama": "Ahmad Fauzi",
+    "idDuta": "TGR-001",
+    "lembaga": "BAZNAS",
+    "daerah": "Kota Tangerang",
+    "terkumpul": 7500000,
+    "targetPribadi": 10000000,
+    "persentase": 75
+  }
+}</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 9. HEALTH -->
+      <section id="ep-health">
+        <h2><span class="m-tag m-get">GET</span> 9. Health Check (<code>/health</code>)</h2>
+        <p>Endpoint publik tanpa API Key untuk monitoring uptime server.</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-get">GET</span>
+          <span>https://kitaduta.lazmitra.my.id/health</span>
+        </div>
+        <div class="code-card">
+          <pre><code>{ "status": "ok", "time": "2026-12-10T19:50:00+07:00" }</code></pre>
+        </div>
+      </section>
+
+      <!-- 10. LEGACY COMPAT -->
+      <section id="ep-legacy">
+        <h2><span class="m-tag m-post">POST</span> 10. Endpoint Kompatibilitas Lama (<code>addPenghimpunan</code>)</h2>
+        <p>Untuk klien lama yang sebelumnya terhubung ke Google Apps Script (<code>/exec</code>), action <code>addPenghimpunan</code> dan <code>addPenghimpunanBatch</code> pada <code>POST /api</code> atau <code>POST /exec</code> tetap didukung penuh (menulis langsung ke <code>rekap_penghimpunan</code>). Untuk integrasi baru, sangat disarankan menggunakan <strong><code>POST /api/transaksi</code></strong> agar mendapatkan fitur smart routing otomatis.</p>
+      </section>
+
+      <!-- 11. ERRORS -->
+      <section id="errors">
+        <h2>11. Kode Error HTTP &amp; Panduan Troubleshooting</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>HTTP Status</th><th>Contoh Response</th><th>Penyebab &amp; Solusi</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>400 Bad Request</code></td>
+                <td><code>{"success":false,"error":"Field nominal harus lebih dari 0."}</code></td>
+                <td>JSON tidak valid, field wajib kosong, <code>nominal &le; 0</code>, <code>jenis</code> di luar 6 akad, batch &gt; 500 record, atau payload &gt; 5 MB.</td>
+              </tr>
+              <tr>
+                <td><code>403 Forbidden</code></td>
+                <td><code>{"success":false,"error":"REST API Key tidak valid atau tidak diberikan."}</code></td>
+                <td>Header <code>X-API-Key</code> salah/kosong, atau <code>REST_API_KEY</code> belum diatur di Tab 5 Pengaturan Sistem.</td>
+              </tr>
+              <tr>
+                <td><code>429 Too Many Requests</code></td>
+                <td><code>{"success":false,"error":"Rate limit tercapai. Maksimum 60 request per menit."}</code></td>
+                <td>Terlalu banyak request POST dalam 1 menit. Tunggu 60 detik atau gabungkan ke endpoint Batch (<code>records[]</code>).</td>
+              </tr>
+              <tr>
+                <td><code>500 Internal Server Error</code></td>
+                <td><code>{"success":false,"error":"..."}</code></td>
+                <td>Gangguan internal server/database. Lakukan retry dengan <code>trx_hash</code> yang sama untuk mencegah duplikasi.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function switchTab(btn, paneId) {
+      const card = btn.closest('.code-card');
+      card.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      card.querySelectorAll('.code-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(paneId).classList.add('active');
+    }
+
+    function copyActiveCode(btn) {
+      const card = btn.closest('.code-card');
+      const active = card.querySelector('.code-pane.active pre') || card.querySelector('pre');
+      if (!active) return;
+      navigator.clipboard.writeText(active.innerText).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Tersalin!';
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

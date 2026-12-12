@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LPJ ZISWAF 1447H v2 - Wisme Interactive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * { font-family: 'Outfit', sans-serif; }
+    body {
+      background: radial-gradient(ellipse at top left, #0f2027, #203a43, #2c5364);
+      min-height: 100vh; overflow-x: hidden;
+    }
+    .glass { background: rgba(255,255,255,0.96); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+    .slide-wrap { min-height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; }
+    @keyframes countUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: countUp 0.6s ease forwards; }
+    .bar-fill { transition: width 1.2s cubic-bezier(0.16,1,0.3,1); }
+    /* Podium colors */
+    .rank-1 { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .rank-2 { background: linear-gradient(135deg, #334155, #64748b); }
+    .rank-3 { background: linear-gradient(135deg, #b45309, #f59e0b); }
+    .rank-other { background: linear-gradient(135deg, #1e40af, #3b82f6); }
+    .laz-harfa { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
+    .laz-yakesma { background: linear-gradient(135deg, #065f46, #34d399); }
+    .laz-izi { background: linear-gradient(135deg, #b45309, #fbbf24); }
+    .laz-rz { background: linear-gradient(135deg, #6d28d9, #a78bfa); }
+    .progress-bar { height: 12px; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 9999px; transition: width 1s ease; }
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+
+<body x-data="{
+  slide: 1,
+  total: 10,
+  go(n) { this.slide = n; setTimeout(() => renderCharts(n), 80); },
+  next() { this.slide < this.total ? this.go(this.slide+1) : this.go(1); },
+  prev() { this.slide > 1 ? this.go(this.slide-1) : this.go(this.total); }
+}" x-init="setTimeout(() => renderCharts(1), 200)">
+
+<!-- NAV -->
+<nav class="fixed top-0 left-0 w-full z-50 bg-slate-900/85 backdrop-blur border-b border-slate-700 px-6 py-3 flex justify-between items-center">
+  <div class="flex items-center gap-3">
+    <div class="w-9 h-9 bg-gradient-to-tr from-purple-600 to-pink-500 rounded-xl flex items-center justify-center text-white shadow-lg">
+      <i class="fa-solid fa-chart-pie text-sm"></i>
+    </div>
+    <span class="text-lg font-black text-white tracking-wide">LPJ ZISWAF <span class="text-amber-400">1447H</span> <span class="text-xs text-slate-400 font-normal ml-1">| Data Valid per April 2026</span></span>
+  </div>
+  <div class="flex items-center gap-2">
+    <template x-for="i in total" :key="i">
+      <button @click="go(i)" class="rounded-full transition-all duration-300"
+        :class="slide == i ? 'w-6 h-3 bg-amber-400' : 'w-3 h-3 bg-slate-600 hover:bg-slate-400'"></button>
+    </template>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="pt-16 pb-4 px-4 flex justify-center items-start">
+  <div class="w-full max-w-5xl glass rounded-3xl overflow-hidden relative shadow-2xl mt-4">
+    <div class="p-8 md:p-10 slide-wrap">
+
+      <!-- ===== SLIDE 1: COVER ===== -->
+      <div x-show="slide===1" x-transition.opacity.duration.400ms class="text-center animate-in">
+        <div class="inline-flex items-center gap-2 bg-purple-100 text-purple-700 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest mb-6">
+          <i class="fa-solid fa-mosque"></i> Wilayah Banten · Ramadhan 1447H
+        </div>
+        <h1 class="text-4xl md:text-6xl font-black text-slate-900 mb-3 leading-tight">LPJ KINERJA<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-700 to-pink-600">ZISWAF 1447H</span></h1>
+        <p class="text-slate-500 text-lg mb-10">Laporan Pertanggungjawaban Penghimpunan Dana Zakat, Infaq, Sedekah & Wakaf</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-10">
+          <div class="p-6 bg-purple-50 rounded-2xl border border-purple-100 shadow-sm flex flex-col justify-center">
+            <i class="fa-solid fa-users text-3xl text-purple-600 mb-2"></i>
+            <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">PARTISIPASI RELAWAN</p>
+            <p class="text-5xl font-black text-purple-700">96%</p>
+            <p class="text-xs text-slate-400 mt-2">↑ Meningkat dari 91% (1446H)</p>
+          </div>
+          <div class="p-6 bg-amber-50 rounded-3xl border-2 border-amber-200 shadow-lg flex flex-col justify-center relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-amber-400/10 rounded-full -mr-10 -mt-10"></div>
+            <i class="fa-solid fa-crown text-3xl text-amber-500 mb-2"></i>
+            <p class="text-xs font-black text-amber-600 uppercase tracking-widest mb-1">PENCAPAIAN TALENT BANTEN</p>
+            <p class="text-5xl font-black text-slate-800">4,38 <span class="text-2xl">M</span></p>
+            <p class="text-sm font-bold text-amber-700 mt-2">Tahun Lalu: 4,2 M</p>
+          </div>
+          <div class="p-6 bg-emerald-50 rounded-2xl border border-emerald-100 shadow-sm flex flex-col justify-center">
+            <i class="fa-solid fa-circle-check text-3xl text-emerald-600 mb-2"></i>
+            <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">PENGHIMPUNAN TALENT WILAYAH</p>
+            <p class="text-5xl font-black text-emerald-600">1,08 <span class="text-2xl">M</span></p>
+            <p class="text-xs text-slate-400 mt-2">📊 Data valid per April 2026</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 text-xs font-bold text-slate-500">
+          <span class="px-3 py-1.5 bg-slate-100 rounded-full">📊 Data Valid: data_2026_updated.xlsx</span>
+          <span class="px-3 py-1.5 bg-slate-100 rounded-full">🏦 4 LAZ Mitra: HARFA · IZI · YAKESMA · RZ</span>
+          <span class="px-3 py-1.5 bg-slate-100 rounded-full">👥 141 Relawan Aktif (96%)</span>
+          <span class="px-3 py-1.5 bg-slate-100 rounded-full">🤝 337 Donatur Terlayani</span>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 2: STATISTIK TREN ===== -->
+      <div x-show="slide===2" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-red-700 tracking-wide mb-1">STATISTIK TREN</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-1">Partisipasi Relawan & Penghimpunan (2024–2026)</p>
+        <p class="text-xs text-slate-400 mb-4 text-center max-w-xl">Terjadi pertumbuhan konsisten: penghimpunan naik dari Rp 540 Juta (2024) → Rp 1.011 M (2025) → <strong>Rp 1.082 M (2026)</strong>. Partisipasi relawan juga meningkat dari 78% ke 91%.</p>
+        <div class="w-full max-w-3xl" style="height:320px">
+          <canvas id="statsChart"></canvas>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 3: PEROLEHAN PER-LAZ ===== -->
+      <div x-show="slide===3" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-slate-800 mb-1">PEROLEHAN PER-LAZ</h2>
+        <p class="text-slate-500 text-sm font-semibold mb-5">Distribusi Penghimpunan Total Rp 1.082 M berdasarkan Lembaga</p>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl">
+          <div class="md:w-2/5" style="height:260px">
+            <canvas id="lazPieChart"></canvas>
+          </div>
+          <div class="md:w-3/5 flex flex-col gap-3">
+            <div class="p-3 laz-harfa rounded-xl text-white flex justify-between items-center shadow-md">
+              <div><p class="text-[10px] font-black opacity-75 uppercase">HARFA · 70 Relawan · 383 Trx</p><p class="text-lg font-black">Rp 565.181.990</p></div>
+              <span class="text-2xl font-black bg-white/20 px-3 py-1 rounded-lg">52.2%</span>
+            </div>
+            <div class="p-3 bg-slate-100 border border-slate-200 rounded-xl flex justify-between items-center">
+              <div><p class="text-[10px] font-black text-slate-400 uppercase">INDIVIDU · Non-Relawan · 279 Trx</p><p class="text-lg font-black text-slate-700">Rp 379.289.014</p></div>
+              <span class="text-xl font-black text-slate-600 bg-slate-200 px-3 py-1 rounded-lg">35.1%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2 laz-yakesma rounded-xl text-white text-center shadow-sm">
+                <p class="text-[9px] font-black opacity-75">YAKESMA</p>
+                <p class="text-sm font-black">Rp 52.7 Jt</p>
+                <p class="text-xs font-bold opacity-80">4.9%</p>
+              </div>
+              <div class="p-2 laz-izi rounded-xl text-white text-center shadow-sm">
+                <p class="text-[9px] font-black opacity-75">IZI</p>
+                <p class="text-sm font-black">Rp 49.8 Jt</p>
+                <p class="text-xs font-bold opacity-80">4.6%</p>
+              </div>
+              <div class="p-2 laz-rz rounded-xl text-white text-center shadow-sm">
+                <p class="text-[9px] font-black opacity-75">RZ</p>
+                <p class="text-sm font-black">Rp 34.8 Jt</p>
+                <p class="text-xs font-bold opacity-80">3.2%</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 mt-4 italic">* HARFA mendominasi dengan 70 relawan aktif dan kontribusi 52.2% dari total penghimpunan LAZ.</p>
+      </div>
+
+      <!-- ===== SLIDE 4: RETENSI & CHURN (Ember Bocor) ===== -->
+      <div x-show="slide===4" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-red-800 mb-1">ANALISA RETENSI & LOYALITAS</h2>
+        <p class="text-slate-600 font-semibold text-sm mb-1">"Ember Bocor": Relawan Sukses Mencari, Gagal Merawat Donatur Lama</p>
+
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl items-start">
+          <div class="md:w-1/3" style="height:220px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-1">Komposisi Donatur 2026</h4>
+            <canvas id="retChart"></canvas>
+          </div>
+          <div class="md:w-1/3" style="height:220px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-1">Sumber Dana (per jenis)</h4>
+            <canvas id="typeChart"></canvas>
+          </div>
+          <div class="md:w-1/3 space-y-2">
+            <div class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl flex justify-between items-center">
+              <div><p class="text-xs font-black text-emerald-800">✅ Donatur Baru</p><p class="text-[10px] text-slate-400">Ekspansi ke lingkaran baru</p></div>
+              <span class="text-xl font-black text-emerald-600">+237</span>
+            </div>
+            <div class="p-3 bg-purple-50 border border-purple-100 rounded-xl flex justify-between items-center">
+              <div><p class="text-xs font-black text-purple-800">💜 Donatur Tetap</p><p class="text-[10px] text-slate-400">Terbukti rutin berdonasi</p></div>
+              <span class="text-xl font-black text-purple-600">100</span>
+            </div>
+            <div class="p-3 bg-red-50 border border-red-100 rounded-xl flex justify-between items-center">
+              <div><p class="text-xs font-black text-red-800">🔴 Donatur Hilang (Churn)</p><p class="text-[10px] text-slate-400">Tidak berdonasi kembali di 2026</p></div>
+              <span class="text-xl font-black text-red-600">-409</span>
+            </div>
+            <div class="p-3 bg-amber-500 rounded-xl text-white flex justify-between items-center shadow-lg">
+              <div><p class="text-xs font-black">🤖 Potensi CRM Otomatis</p><p class="text-[10px] text-amber-100">Selamatkan 30% dari 409 donatur hilang</p></div>
+              <div class="text-right"><p class="text-sm font-black">+122 Donatur</p><p class="text-xs text-amber-200">~Rp 12,2 Jt/Bln</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 w-full max-w-4xl p-3 bg-slate-100 rounded-xl">
+          <p class="text-xs font-black text-slate-600 mb-1">📍 SUMBER KEBOCORAN PER-LAZ:</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-slate-200">HARFA: <span class="text-red-600">295 (69.7%)</span></span>
+            <span class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-slate-200">YAKESMA: 61</span>
+            <span class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-slate-200">IZI: 39</span>
+            <span class="px-2 py-1 bg-white rounded-lg text-xs font-bold border border-slate-200">RZ: 16</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ===== SLIDE 5: AUDIT VALIDASI KEBOCORAN ===== -->
+      <div x-show="slide===5" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-slate-800 mb-1">AUDIT VALIDASI KEBOCORAN</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-4">"Mengapa 409 Donatur Benar-Benar Hilang?"</p>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl items-center">
+          <div class="md:w-1/2" style="height:250px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-2">Pecahan Faktor Penyebab (Muzakki Churn)</h4>
+            <canvas id="auditChart"></canvas>
+          </div>
+          <div class="md:w-1/2 space-y-3">
+            <div class="p-4 bg-red-50 border border-red-200 rounded-xl">
+              <p class="text-xs font-black text-red-800 mb-1">🔴 FAKTOR A: RELAWAN MUTASI (80.4%)</p>
+              <p class="text-sm font-bold text-slate-600">329 Donatur terbengkalai karena relawan pembimbingnya di 2025 tidak lagi aktif di 2026.</p>
+              <div class="progress-bar mt-2"><div class="progress-fill bg-red-500" style="width:80.4%"></div></div>
+            </div>
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <p class="text-xs font-black text-amber-800 mb-1">🟡 FAKTOR B: TIDAK DI-MAINTAIN (19.6%)</p>
+              <p class="text-sm font-bold text-slate-600">80 Donatur hilang meskipun relawannya masih aktif — perlu sistem pengingat otomatis.</p>
+              <div class="progress-bar mt-2"><div class="progress-fill bg-amber-500" style="width:19.6%"></div></div>
+            </div>
+            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3">
+              <i class="fa-solid fa-circle-check text-emerald-600 text-xl"></i>
+              <div>
+                <p class="text-xs font-black text-emerald-700">Audit Data Valid 100%</p>
+                <p class="text-xs text-slate-500">Mencocokkan KODE relawan (B0K...) dari Excel riil. Terkunci secara matematis.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-red-600 mt-4 italic font-semibold">"Penyelamatan Aset: Otomatisasi menjamin database donatur tidak ikut pudar saat tim relawan berpindah posisi."</p>
+      </div>
+
+      <!-- ===== SLIDE 6: AUDIT SUMBER DONATUR BARU ===== -->
+      <div x-show="slide===6" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-teal-800 mb-1">AUDIT SUMBER DONATUR BARU</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-4">"Siapa di Balik +255 Akuisisi Donatur Baru 2026?"</p>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl items-center">
+          <div class="md:w-1/2" style="height:250px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-2">Kontribusi Pemetaan Relawan (%)</h4>
+            <canvas id="srcChart"></canvas>
+          </div>
+          <div class="md:w-1/2 space-y-3">
+            <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-xl flex justify-between items-center">
+              <div>
+                <p class="text-xs font-black text-emerald-800">🥇 MESIN DIESEL: RELAWAN LAMA</p>
+                <p class="text-xs text-slate-500 mt-0.5">Ekspansi lingkaran sosial (Expand List)</p>
+                <p class="text-sm font-bold text-slate-600 mt-1">+248 Donatur Baru dari Relawan Veteran</p>
+              </div>
+              <span class="text-2xl font-black text-emerald-600 ml-2">97.3%</span>
+            </div>
+            <div class="p-4 bg-red-50 border border-red-100 rounded-xl flex justify-between items-center">
+              <div>
+                <p class="text-xs font-black text-red-800">⚠️ EVALUASI: RELAWAN BARU</p>
+                <p class="text-xs text-slate-500 mt-0.5">Hanya 4 orang. Butuh training & inkubasi.</p>
+              </div>
+              <span class="text-xl font-black text-red-600 ml-2">1.8%</span>
+            </div>
+            <div class="p-4 bg-teal-600 rounded-xl text-white shadow-lg">
+              <p class="text-xs font-black mb-1">💡 SARAN EVALUASI DIREKSI:</p>
+              <p class="text-xs text-teal-50">Berdayakan relawan lama dengan bonus & CRM, serta dampingi relawan baru (Direct Coaching) agar cepat produktif!</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-teal-800 mt-4 italic font-semibold">"Kesimpulan Audit: Kekuatan 97% pertumbuhan ada pada relawan lama yang lapar ekspansi network."</p>
+      </div>
+
+      <!-- ===== SLIDE 7: SAMUDERA BIRU / TIER DONASI ===== -->
+      <div x-show="slide===7" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-blue-900 mb-1">STRATEGI SAMUDERA BIRU</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-4">"Menangkap Pasar Gen-Z & Micro-Donors Melalui Digitalisasi"</p>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl items-center">
+          <div class="md:w-1/2" style="height:250px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-2">Perbandingan Tiket Donasi (2025 vs 2026)</h4>
+            <canvas id="tierChart"></canvas>
+          </div>
+          <div class="md:w-1/2 space-y-3">
+            <div class="p-4 bg-white border border-slate-200 rounded-2xl shadow-lg">
+              <p class="text-xs font-black text-slate-700 mb-3 tracking-widest uppercase">👑 TOP 3 DONATUR TERBESAR</p>
+              <ul class="space-y-3">
+                <li class="flex justify-between items-center p-3 bg-blue-50 rounded-xl border border-blue-100">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-black">1</span>
+                    <span class="font-black text-slate-700">BPKP</span>
+                  </div>
+                  <span class="text-xl font-black text-blue-700">Rp 65.000.000</span>
+                </li>
+                <li class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-200">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-slate-400 text-white flex items-center justify-center font-black">2</span>
+                    <span class="font-bold text-slate-700 uppercase">Ratna Aditya</span>
+                  </div>
+                  <span class="text-lg font-black text-slate-600">Rp 28.000.000</span>
+                </li>
+                <li class="flex justify-between items-center p-3 bg-amber-50 rounded-xl border border-amber-100">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-amber-600 text-white flex items-center justify-center font-black">3</span>
+                    <span class="font-bold text-slate-700 uppercase">DKM Al Muhajirin PCL</span>
+                  </div>
+                  <span class="text-lg font-black text-amber-700">Rp 24.992.102</span>
+                </li>
+              </ul>
+            </div>
+            <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl flex justify-between items-center">
+              <div><p class="text-xs font-black text-blue-800">📊 KAPASITAS TALENT</p><p class="text-[10px] text-slate-400">Rata-rata donatur per relawan</p></div>
+              <span class="text-xl font-black text-blue-700">3.5 <span class="text-xs font-medium">org/talent</span></span>
+            </div>
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+              <p class="text-xs font-black text-slate-700 mb-1">💡 PELUANG MIKRO (Gen-Z QRIS):</p>
+              <p class="text-xs text-slate-500">Micro-donors stagnan di 70 transaksi. Potensi besar dari Gen-Z via QRIS/E-Wallet belum digarap optimal.</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-blue-800 mt-4 italic font-semibold">"Kesimpulan: Instrumen digital belum terfasilitasi penuh — ini ceruk emas yang belum disentuh."</p>
+      </div>
+
+      <!-- ===== SLIDE 8: EVALUASI KEBIJAKAN ALUR ===== -->
+      <div x-show="slide===8" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-slate-800 mb-1">EVALUASI KEBIJAKAN ALUR</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-4">"Apakah Hadiah Alokasi Penyaluran Memacu Produktivitas?"</p>
+        <div class="flex flex-col md:flex-row gap-6 w-full max-w-4xl items-center">
+          <div class="md:w-1/2" style="height:260px">
+            <h4 class="text-xs font-black text-slate-400 text-center mb-2">Rata-rata Setoran Per-Talent (2025 vs 2026)</h4>
+            <canvas id="alurChart"></canvas>
+          </div>
+          <div class="md:w-1/2 space-y-3">
+            <div class="p-4 bg-emerald-50 border border-emerald-100 rounded-xl flex justify-between items-center shadow-sm">
+              <div>
+                <p class="text-xs font-black text-emerald-800">✅ GRUP A: PENGEJAR ALUR (≥ 10 JT)</p>
+                <p class="text-xs text-slate-500">26 Top Talent melonjak rata-rata</p>
+              </div>
+              <span class="text-2xl font-black text-emerald-600">+36.9%</span>
+            </div>
+            <div class="p-4 bg-red-50 border border-red-100 rounded-xl flex justify-between items-center shadow-sm">
+              <div>
+                <p class="text-xs font-black text-red-800">❌ GRUP B: NON-ALUR (< 10 JT)</p>
+                <p class="text-xs text-slate-500">106 Talent menengah ke bawah lesu</p>
+              </div>
+              <span class="text-2xl font-black text-red-600">-17.0%</span>
+            </div>
+            <div class="p-4 bg-amber-500 rounded-xl text-white shadow-lg">
+              <p class="text-xs font-black mb-1">💡 REKOMENDASI STRATEGIS:</p>
+              <p class="text-xs text-amber-50">Terapkan <strong>ALUR Berjenjang (Tiered ALUR)</strong> dengan target mini (3jt–5jt) agar 106 relawan bawah turut berlari!</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 mt-4 italic font-semibold">"Kebijakan Insentif ALUR sukses menyelamatkan omset global dengan mengerek akselerasi top talent."</p>
+      </div>
+
+      <!-- ===== SLIDE 9: TOP 5 SANG JUARA ===== -->
+      <div x-show="slide===9" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-slate-800 mb-1">🏆 TOP 5 SANG JUARA</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-8">Pencapaian Penghimpunan ZISWAF Tertinggi 1447H</p>
+        
+        <!-- Podium Sang Juara -->
+        <div class="flex gap-6 justify-center items-end w-full max-w-4xl mb-12">
+          <!-- Juara 2 -->
+          <div class="flex-1 text-center">
+            <div class="mx-auto mb-4 w-24 h-24 rank-2 rounded-full flex items-center justify-center text-white border-4 border-white shadow-xl relative">
+              <span class="absolute -top-2 -right-2 bg-slate-400 w-10 h-10 rounded-full border-2 border-white flex items-center justify-center font-black text-sm">2</span>
+              <div class="px-2 text-[11px] font-black uppercase leading-tight">Bu Istin</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <p class="text-2xl font-black text-slate-700">Rp 63,2 Jt</p>
+              <div class="text-[10px] font-black text-slate-400 mt-1 uppercase tracking-widest">RUNNER UP</div>
+            </div>
+          </div>
+
+          <!-- Juara 1 (Pak Sartono) -->
+          <div class="flex-1 text-center scale-110">
+            <div class="mx-auto mb-5 w-32 h-32 rank-1 rounded-full flex items-center justify-center text-white border-4 border-amber-400 shadow-2xl relative">
+              <span class="absolute -top-4 -right-4 bg-amber-400 w-12 h-12 rounded-full border-2 border-white flex items-center justify-center font-black text-xl">🥇</span>
+              <div class="px-2 text-xs font-black uppercase leading-tight">Pak Sartono</div>
+            </div>
+            <div class="bg-gradient-to-b from-purple-50 to-white rounded-2xl p-6 border-2 border-purple-200 shadow-lg ring-8 ring-purple-100/50">
+              <p class="text-3xl font-black text-purple-700 leading-none">Rp 66,3 Jt</p>
+              <div class="text-[10px] font-black text-purple-500 mt-2 uppercase tracking-[0.2em]">SANG JUARA</div>
+            </div>
+          </div>
+
+          <!-- Juara 3 -->
+          <div class="flex-1 text-center">
+            <div class="mx-auto mb-4 w-24 h-24 rank-3 rounded-full flex items-center justify-center text-white border-4 border-white shadow-xl relative">
+              <span class="absolute -top-2 -right-2 bg-amber-600 w-10 h-10 rounded-full border-2 border-white flex items-center justify-center font-black text-sm">3</span>
+              <div class="px-2 text-[11px] font-black uppercase leading-tight">Bu Endang</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <p class="text-2xl font-black text-amber-700">Rp 53,0 Jt</p>
+              <div class="text-[10px] font-black text-amber-500 mt-1 uppercase tracking-widest">PODIUM 3</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Juara 4 & 5 (Row bawah) -->
+        <div class="flex gap-4 w-full max-w-2xl justify-center">
+          <div class="flex-1 flex items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl shadow-sm">
+            <div class="w-10 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center font-black text-lg shadow-inner">4</div>
+            <div>
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider">BU KHUSNUL</p>
+              <p class="text-xl font-black text-slate-700">Rp 32,0 Jt</p>
+            </div>
+          </div>
+          <div class="flex-1 flex items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl shadow-sm">
+            <div class="w-10 h-10 rounded-lg bg-slate-700 text-white flex items-center justify-center font-black text-lg shadow-inner">5</div>
+            <div>
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider">PAK DANANG</p>
+              <p class="text-xl font-black text-slate-700">Rp 27,9 Jt</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SLIDE 10: JUARA GROUP ===== -->
+      <div x-show="slide===10" x-transition.opacity.duration.400ms class="w-full flex flex-col items-center">
+        <h2 class="text-3xl font-black text-slate-800 mb-1">🏅 PERINGKAT GROUP TERBAIK</h2>
+        <p class="text-slate-500 font-semibold text-sm mb-10">Pencapaian Persentase Target Tertinggi (Total 1447H)</p>
+
+        <div class="w-full max-w-4xl space-y-6">
+          <!-- JUARA I -->
+          <div class="relative group">
+            <div class="absolute -inset-1 bg-gradient-to-r from-amber-400 to-yellow-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+            <div class="relative bg-white border-2 border-amber-200 rounded-3xl p-6 flex flex-col md:flex-row items-center gap-6 shadow-xl">
+              <div class="w-20 h-20 bg-gradient-to-br from-amber-400 to-yellow-600 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0">
+                <div class="text-center"><p class="text-[10px] font-black leading-none">JUARA</p><p class="text-3xl font-black">I</p></div>
+              </div>
+              <div class="flex-1 text-center md:text-left">
+                <h3 class="text-2xl font-black text-slate-800 tracking-tight">B0K12509</h3>
+                <p class="text-xs font-bold text-slate-400 uppercase mt-1">6 Anggota · Target Rp 45.000.000</p>
+              </div>
+              <div class="text-center md:text-right">
+                <p class="text-xs font-black text-amber-600 uppercase mb-1">REALISASI</p>
+                <p class="text-2xl font-black text-slate-800">Rp 200.035.609</p>
+              </div>
+              <div class="bg-amber-100 px-6 py-4 rounded-2xl border border-amber-200 min-w-[140px] text-center">
+                <p class="text-3xl font-black text-amber-700">444.52%</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- JUARA II & III -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- II -->
+            <div class="bg-white border-2 border-slate-200 rounded-3xl p-5 flex items-center gap-4 shadow-md">
+              <div class="w-14 h-14 bg-slate-200 rounded-xl flex items-center justify-center text-slate-600 font-black shrink-0">II</div>
+              <div class="flex-1">
+                <h4 class="font-black text-slate-800 text-lg">B0A11504</h4>
+                <p class="text-[10px] font-bold text-slate-400">5 Org · Rp 124,8 Jt</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xl font-black text-slate-600">333.01%</p>
+              </div>
+            </div>
+            <!-- III -->
+            <div class="bg-white border-2 border-amber-100 rounded-3xl p-5 flex items-center gap-4 shadow-md">
+              <div class="w-14 h-14 bg-amber-100 rounded-xl flex items-center justify-center text-amber-700 font-black shrink-0">III</div>
+              <div class="flex-1">
+                <h4 class="font-black text-slate-800 text-lg">B0K12513</h4>
+                <p class="text-[10px] font-bold text-slate-400">3 Org · Rp 45,4 Jt</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xl font-black text-amber-700">201.90%</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 p-4 bg-slate-900 rounded-2xl text-white text-center max-w-3xl w-full flex items-center justify-between gap-4 px-8">
+           <p class="text-xs font-black text-amber-400 uppercase tracking-widest">🏆 Team Performance Global</p>
+           <p class="text-sm font-bold text-slate-300 italic">"Sinergi Group B0K12509 melampaui target hingga 4x lipat!"</p>
+        </div>
+      </div>
+
+      <!-- FOOTER NAV -->
+      <div class="absolute bottom-4 left-0 w-full px-8 flex justify-between items-center z-10">
+        <button @click="prev()" class="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-600 font-bold text-sm transition">
+          <i class="fa-solid fa-chevron-left"></i> Prev
+        </button>
+        <div class="text-xs text-slate-400 font-semibold">
+          Slide <span x-text="slide"></span> / <span x-text="total"></span>
+        </div>
+        <button @click="next()" class="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-white font-bold text-sm transition">
+          Next <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+    </div><!-- end slide-wrap -->
+  </div>
+</main>
+
+<script>
+const charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function renderCharts(slide) {
+  setTimeout(() => {
+
+    // SLIDE 2: Stats Chart
+    if (slide === 2) {
+      const el = document.getElementById('statsChart');
+      if (!el) return;
+      destroyChart('stats');
+      charts['stats'] = new Chart(el, {
+        data: {
+          labels: ['2024', '2025', '2026 (Live 1447H)'],
+          datasets: [
+            {
+              type: 'bar', label: 'Partisipasi Relawan (%)',
+              data: [78, 90, 91],
+              backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 10, yAxisID: 'y'
+            },
+            {
+              type: 'line', label: 'Penghimpunan (Juta Rp)',
+              data: [540, 1011, 1082],
+              borderColor: 'rgba(245,158,11,1)', backgroundColor: 'rgba(245,158,11,0.1)',
+              borderWidth: 4, tension: 0.3, pointRadius: 7, pointBackgroundColor: '#fff',
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Outfit', size: 11 } } } },
+          scales: {
+            y: { type: 'linear', position: 'left', title: { display: true, text: 'Partisipasi (%)', font: { family: 'Outfit', weight: 'bold' } } },
+            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Penghimpunan (Rp Juta)', font: { family: 'Outfit', weight: 'bold' } } },
+            x: { grid: { display: false }, ticks: { font: { family: 'Outfit', weight: 'bold' } } }
+          }
+        }
+      });
+    }
+
+    // SLIDE 3: LAZ Pie
+    if (slide === 3) {
+      const el = document.getElementById('lazPieChart');
+      if (!el) return;
+      destroyChart('laz');
+      charts['laz'] = new Chart(el, {
+        type: 'doughnut',
+        data: {
+          labels: ['HARFA (52.2%)', 'INDIVIDU (35.1%)', 'YAKESMA (4.9%)', 'IZI (4.6%)', 'RZ (3.2%)'],
+          datasets: [{ data: [565181990, 379289014, 52691094, 49848103, 34830000], backgroundColor: ['#3b82f6','#94a3b8','#10b981','#f59e0b','#8b5cf6'], hoverOffset: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Outfit', size: 9 }, boxWidth: 12 } } } }
+      });
+    }
+
+    // SLIDE 4: Retention & Type
+    if (slide === 4) {
+      ['retChart','typeChart'].forEach(id => destroyChart(id));
+      const rc = document.getElementById('retChart');
+      if (rc) {
+        charts['retChart'] = new Chart(rc, {
+          type: 'pie',
+          data: { labels: ['Donatur Baru (75.7%)', 'Donatur Loyal (24.3%)'], datasets: [{ data: [255, 82], backgroundColor: ['#10b981','#8b5cf6'] }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 9 } } } } }
+        });
+      }
+      const tc = document.getElementById('typeChart');
+      if (tc) {
+        charts['typeChart'] = new Chart(tc, {
+          type: 'doughnut',
+          data: { labels: ['Donatur Murni (80.5%)', 'Relawan juga Donatur (19.5%)'], datasets: [{ data: [766938810, 185147873], backgroundColor: ['#3b82f6','#f59e0b'] }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 9 } } } } }
+        });
+      }
+    }
+
+    // SLIDE 5: Audit
+    if (slide === 5) {
+      destroyChart('audit');
+      const el = document.getElementById('auditChart');
+      if (!el) return;
+      charts['audit'] = new Chart(el, {
+        type: 'pie',
+        data: { labels: ['Faktor A: Relawan Mutasi (81.7%)', 'Faktor B: Kurang Maintain (18.3%)'], datasets: [{ data: [357, 80], backgroundColor: ['#ef4444','#f59e0b'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+      });
+    }
+
+    // SLIDE 6: Source
+    if (slide === 6) {
+      destroyChart('src');
+      const el = document.getElementById('srcChart');
+      if (!el) return;
+      charts['src'] = new Chart(el, {
+        type: 'pie',
+        data: { labels: ['Relawan Lama (97.3%)', 'Relawan Baru (1.8%)', 'Lainnya (0.9%)'], datasets: [{ data: [248, 4, 3], backgroundColor: ['#10b981','#ef4444','#94a3b8'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+      });
+    }
+
+    // SLIDE 7: Tier
+    if (slide === 7) {
+      destroyChart('tier');
+      const el = document.getElementById('tierChart');
+      if (!el) return;
+      charts['tier'] = new Chart(el, {
+        type: 'bar',
+        data: {
+          labels: ['Micro (<50k)', 'Medium (50k-200k)', 'High (>200k)'],
+          datasets: [
+            { label: '2025', data: [48, 210, 479], backgroundColor: '#94a3b8', borderRadius: 8 },
+            { label: '2026', data: [70, 145, 322], backgroundColor: '#3b82f6', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+          scales: { y: { beginAtZero: true, ticks: { font: { size: 9 } } }, x: { ticks: { font: { size: 9 } } } }
+        }
+      });
+    }
+
+    // SLIDE 8: ALUR
+    if (slide === 8) {
+      destroyChart('alur');
+      const el = document.getElementById('alurChart');
+      if (!el) return;
+      charts['alur'] = new Chart(el, {
+        type: 'bar',
+        data: {
+          labels: ['Grup A (≥ 10 Jt)', 'Grup B (< 10 Jt)'],
+          datasets: [
+            { label: '2025 (IDR)', data: [17012526, 3996831], backgroundColor: '#94a3b8', borderRadius: 8 },
+            { label: '2026 (IDR)', data: [23298043, 3316062], backgroundColor: '#10b981', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+          scales: {
+            y: { beginAtZero: true, ticks: { font: { size: 9 }, callback: v => 'Rp '+(v/1e6).toFixed(1)+' M' } },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+  }, 60);
+}
+
+function speakSlide4() {
+  if (!('speechSynthesis' in window)) return alert("Browser tidak mendukung Web Speech API.");
+  window.speechSynthesis.cancel();
+  const text = "Bapak, Ibu, dan jajaran Pimpinan yang kami hormati. Di kuartal ini, relawan kita berhasil merekrut 255 donatur baru. Tetapi, di saat yang sama, kita mengalami kebocoran masif — kehilangan 423 donatur lama. Korelasi mutlak membuktikan, donatur lama hilang karena 357 relawan pembimbingnya sudah tidak aktif. Solusinya jelas: pasang sistem CRM otomatis, selamatkan 131 donatur loyal, setara tambahan 13,1 juta rupiah per bulan secara autopilot. Relawan manual sangat hebat mencari, namun otomatisasi mutlak diperlukan untuk merawat.";
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'id-ID'; u.rate = 0.92; u.pitch = 1.0;
+  window.speechSynthesis.speak(u);
+}
+</script>
+</body>
+</html>
