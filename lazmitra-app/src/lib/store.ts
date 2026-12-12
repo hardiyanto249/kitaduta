@@ -11,6 +11,7 @@ import {
 } from "./defaults";
 import { DEFAULT_DOMAIN, getDisplayInitials, getDisplayLabel } from "./format";
 import { getPgPool, isPostgresConfigured } from "./pg";
+import { getKitadutaPool, loadKitadutaPrograms } from "./kitaduta-pg";
 import {
   ClickLog,
   DatabaseState,
@@ -486,8 +487,17 @@ function mapRelawanRow(row: Record<string, unknown>): Relawan {
 
 export async function getDb(): Promise<DatabaseState> {
   const pool = getPgPool();
+  const kdPool = getKitadutaPool();
   if (!pool) {
-    return readLocalJsonDb();
+    const localDb = readLocalJsonDb();
+    if (kdPool) {
+      try {
+        localDb.program = await loadKitadutaPrograms(kdPool, localDb.active_periode_id);
+      } catch {
+        // keep local json fallback
+      }
+    }
+    return localDb;
   }
 
   await ensurePgReady(pool);
@@ -596,6 +606,18 @@ export async function getDb(): Promise<DatabaseState> {
     created_at: toIsoTimestamp(r.created_at),
   }));
 
+  let finalProgram = program;
+  if (kdPool) {
+    try {
+      finalProgram = await loadKitadutaPrograms(
+        kdPool,
+        cfgMap.get("active_periode_id") || "RAMADHAN_1448H"
+      );
+    } catch {
+      // keep pg program fallback
+    }
+  }
+
   return {
     active_periode_id: cfgMap.get("active_periode_id") || "RAMADHAN_1448H",
     site_domain: cfgMap.get("site_domain") || DEFAULT_DOMAIN,
@@ -604,7 +626,7 @@ export async function getDb(): Promise<DatabaseState> {
     periode,
     kelas,
     relawan: relawanRes.rows.map(mapRelawanRow),
-    program,
+    program: finalProgram,
     links,
     transaksi,
     clicks,
