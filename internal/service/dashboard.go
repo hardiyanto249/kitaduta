@@ -19,11 +19,15 @@ func (s *Service) GetAdminDashboardData(ctx context.Context, sessionToken string
 }
 
 func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDashboardData, error) {
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	visibleJenisList := VisibleJenisNames(jenisConfigs)
+	visibleSet := VisibleJenisSet(jenisConfigs)
+
 	rekapMap := make(map[string]int64)
 	rekapMemberJenisMap := make(map[string]map[string]int64)
 	rekapLembagaMap := make(map[string]int64)
 	batchGroupMap := make(map[string]*model.ImportBatchItem)
-	globalPerJenis := NewZeroPerJenis()
+	globalPerJenis := NewZeroPerJenisFromList(visibleJenisList)
 	var totalGlobal int64
 
 	// 1. Active Rekap_Penghimpunan
@@ -50,19 +54,10 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 		if jenis == "" {
 			jenis = "Infak Sedekah"
 		}
-		batchId = strings.TrimSpace(batchId)
-
-		totalGlobal += nom
-		globalPerJenis[jenis] += nom
-
-		key := lbg + "|" + idDuta
-		rekapMap[key] += nom
-
-		if _, ok := rekapMemberJenisMap[key]; !ok {
-			rekapMemberJenisMap[key] = NewZeroPerJenis()
+		if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis); ok {
+			jenis = canon
 		}
-		rekapMemberJenisMap[key][jenis] += nom
-		rekapLembagaMap[lbg] += nom
+		batchId = strings.TrimSpace(batchId)
 
 		if batchId != "" {
 			bg, ok := batchGroupMap[batchId]
@@ -78,6 +73,23 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 			bg.JumlahBaris++
 			bg.TotalNominal += nom
 		}
+
+		// Hanya jenis dengan visible = true yang dimasukkan dalam perhitungan target, reward, split & tampilan
+		if !visibleSet[strings.ToLower(jenis)] {
+			continue
+		}
+
+		totalGlobal += nom
+		globalPerJenis[jenis] += nom
+
+		key := lbg + "|" + idDuta
+		rekapMap[key] += nom
+
+		if _, ok := rekapMemberJenisMap[key]; !ok {
+			rekapMemberJenisMap[key] = NewZeroPerJenisFromList(visibleJenisList)
+		}
+		rekapMemberJenisMap[key][jenis] += nom
+		rekapLembagaMap[lbg] += nom
 	}
 	rRows.Close()
 
@@ -126,7 +138,7 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 	})
 
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
-	pembagianHasil := CalculatePembagianPerJenis(globalPerJenis, rewardSplitCfg.PembagianAkad)
+	pembagianHasil := CalculatePembagianPerJenisList(visibleJenisList, globalPerJenis, rewardSplitCfg.PembagianAkad)
 
 	// 3. Members
 	members := make([]model.AdminMemberItem, 0)
@@ -154,7 +166,7 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 
 		perJenis := rekapMemberJenisMap[key]
 		if perJenis == nil {
-			perJenis = NewZeroPerJenis()
+			perJenis = NewZeroPerJenisFromList(visibleJenisList)
 		}
 
 		rewardInfo := CalculateRewardDuta(terkumpul, rewardSplitCfg.RewardMinNominal, rewardSplitCfg.RewardPersen)
@@ -273,7 +285,8 @@ func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDash
 		PendingApplicants:   pendingApplicants,
 		Admins:              admins,
 		ImportBatches:       importBatches,
-		JenisList:           DaftarJenisPenghimpunan,
+		JenisList:           visibleJenisList,
+		JenisConfigs:        jenisConfigs,
 		Settings: model.ClientSettings{
 			Provider:          baseSettings.Provider,
 			ApiKey:            "", // K-03: never send API key to client
@@ -370,8 +383,12 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 	}
 	tRows.Close()
 
-	kategoriPribadi := NewZeroPerJenis()
-	kategoriGlobal := NewZeroPerJenis()
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	visibleJenisList := VisibleJenisNames(jenisConfigs)
+	visibleSet := VisibleJenisSet(jenisConfigs)
+
+	kategoriPribadi := NewZeroPerJenisFromList(visibleJenisList)
+	kategoriGlobal := NewZeroPerJenisFromList(visibleJenisList)
 	var totalTerkumpulPribadi, totalTerkumpulGlobal int64
 	rincianAktif := make([]model.MemberRiwayatItem, 0)
 	capaiMap := make(map[string]int64)
@@ -400,6 +417,12 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		jenis = strings.TrimSpace(jenis)
 		if jenis == "" {
 			jenis = "Infak Sedekah"
+		}
+		if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis); ok {
+			jenis = canon
+		}
+		if !visibleSet[strings.ToLower(jenis)] {
+			continue
 		}
 		donatur = strings.TrimSpace(donatur)
 		if donatur == "" {
@@ -455,16 +478,26 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 	// Weekly trend snapshots from riwayat_arsip
 	snapshotMap := make(map[string]*model.MemberWeeklyItem)
 	aRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_laporan, nominal_akumulasi, batch_id
+		SELECT tanggal_laporan, jenis_penghimpunan, nominal_akumulasi, batch_id
 		FROM riwayat_arsip
 		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2) AND nominal_akumulasi > 0
 		ORDER BY id ASC
 	`, current.lembaga, current.idDuta)
 	if err == nil {
 		for aRows.Next() {
-			var tglLap, bId string
+			var tglLap, jenisArsip, bId string
 			var nom int64
-			if err := aRows.Scan(&tglLap, &nom, &bId); err != nil {
+			if err := aRows.Scan(&tglLap, &jenisArsip, &nom, &bId); err != nil {
+				continue
+			}
+			jenisArsip = strings.TrimSpace(jenisArsip)
+			if jenisArsip == "" {
+				jenisArsip = "Infak Sedekah"
+			}
+			if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenisArsip); ok {
+				jenisArsip = canon
+			}
+			if !visibleSet[strings.ToLower(jenisArsip)] {
 				continue
 			}
 			tglDisp := FormatDateDisplay(tglLap)
@@ -597,6 +630,7 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 			TanggalTerbit:  FormatTanggalID(now),
 			Tahun:          now.Year(),
 		},
+		JenisList: visibleJenisList,
 		Pribadi: &model.MemberPribadi{
 			IdOrg:            current.idOrg,
 			Nama:             current.nama,

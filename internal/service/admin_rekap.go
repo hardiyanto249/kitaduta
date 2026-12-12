@@ -58,6 +58,7 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	}
 
 	// 3. Insert new rows
+	jenisConfigs := s.ReadJenisConfigs(ctx)
 	affectedIds := make(map[string]bool)
 	for _, r := range rows {
 		cleanId := security.SanitizeText(r.IdDuta, 40)
@@ -70,6 +71,8 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		jenis := security.SanitizeText(r.Jenis, 60)
 		if jenis == "" {
 			jenis = "Infak Sedekah"
+		} else if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis); ok {
+			jenis = canon
 		}
 		donatur := security.SanitizeText(r.Donatur, 100)
 		if donatur == "" {

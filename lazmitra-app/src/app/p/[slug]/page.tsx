@@ -51,7 +51,7 @@ export default async function BioLinkPage({
     <BioLinkClient
       relawan={sanitizeRelawanForClient(relawan)}
       laz={laz}
-      programs={db.program}
+      programs={db.program.filter((p) => p.aktif)}
       activePeriodeNama={activePeriode?.nama || "Ramadhan 1448 H"}
     />
   );

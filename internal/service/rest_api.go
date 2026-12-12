@@ -165,12 +165,13 @@ func (s *Service) APIAddPenghimpunan(ctx context.Context, req APIAddPenghimpunan
 		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0."}, nil
 	}
 
-	jenisCanonical, ok := CanonicalJenis(jenis)
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	_, jenisCanonical, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis)
 	if !ok {
 		return map[string]any{
 			"success":     false,
 			"error":       "Jenis penghimpunan tidak valid.",
-			"valid_jenis": DaftarJenisPenghimpunan,
+			"valid_jenis": AllJenisNames(jenisConfigs),
 		}, nil
 	}
 
@@ -281,6 +282,7 @@ func (s *Service) APIAddPenghimpunanBatch(ctx context.Context, req APIAddPenghim
 	validRows := make([]validRow, 0, len(req.Records))
 	affectedIds := make(map[string]bool)
 
+	jenisConfigs := s.ReadJenisConfigs(ctx)
 	for idx, r := range req.Records {
 		idDuta := security.SanitizeText(r.IdDuta, 40)
 		jenis := security.SanitizeText(r.Jenis, 60)
@@ -307,7 +309,7 @@ func (s *Service) APIAddPenghimpunanBatch(ctx context.Context, req APIAddPenghim
 			errs = append(errs, map[string]any{"index": idx, "error": "nominal harus > 0"})
 			continue
 		}
-		jenisCanonical, ok := CanonicalJenis(jenis)
+		_, jenisCanonical, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis)
 		if !ok {
 			errs = append(errs, map[string]any{"index": idx, "error": "jenis tidak valid: " + jenis})
 			continue
@@ -576,12 +578,13 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0."}, nil
 	}
 
-	programID, jenisKanonik, ok := NormalizeJenisFromProgram(rawJenis)
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	programID, jenisKanonik, _, ok := ResolveJenisFromConfigs(jenisConfigs, rawJenis)
 	if !ok {
 		return map[string]any{
 			"success":     false,
 			"error":       "Jenis/program penghimpunan tidak valid: " + rawJenis,
-			"valid_jenis": DaftarJenisPenghimpunan,
+			"valid_jenis": AllJenisNames(jenisConfigs),
 		}, nil
 	}
 

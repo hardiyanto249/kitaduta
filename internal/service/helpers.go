@@ -224,10 +224,14 @@ func CalculateRewardDuta(terkumpul int64, minSyarat int64, persen float64) model
 }
 
 func CalculatePembagianPerJenis(globalPerJenis map[string]int64, pembagianAkad map[string]model.SplitAkad) model.PembagianHasil {
-	perJenis := make(map[string]model.PembagianJenisItem, len(DaftarJenisPenghimpunan))
+	return CalculatePembagianPerJenisList(DaftarJenisPenghimpunan, globalPerJenis, pembagianAkad)
+}
+
+func CalculatePembagianPerJenisList(jenisList []string, globalPerJenis map[string]int64, pembagianAkad map[string]model.SplitAkad) model.PembagianHasil {
+	perJenis := make(map[string]model.PembagianJenisItem, len(jenisList))
 	var totalDana, totalLaz, totalDaerah, totalWilayah int64
 
-	for _, jenis := range DaftarJenisPenghimpunan {
+	for _, jenis := range jenisList {
 		nom := globalPerJenis[jenis]
 		porsi := pembagianAkad[jenis]
 		nomLaz := int64(math.Round((float64(nom) * float64(porsi.Laz)) / 100.0))
@@ -291,13 +295,16 @@ func FormatDateDisplay(raw string) string {
 }
 
 func BuildRincianAkadText(pj map[string]int64) string {
-	return fmt.Sprintf(
-		"• Zakat Fitrah: %s\n• Zakat Maal/Profesi: %s\n• Fidyah: %s\n• Infak Sedekah: %s\n• Infak Terikat Daerah: %s\n• Infak Palestina: %s",
-		FormatRupiah(pj["Zakat Fitrah"]),
-		FormatRupiah(pj["Zakat Maal/Zakat Profesi"]),
-		FormatRupiah(pj["Fidyah"]),
-		FormatRupiah(pj["Infak Sedekah"]),
-		FormatRupiah(pj["Infak Terikat Daerah"]),
-		FormatRupiah(pj["Infak Palestina"]),
-	)
+	return BuildRincianAkadTextForList(DaftarJenisPenghimpunan, pj)
+}
+
+func BuildRincianAkadTextForList(jenisList []string, pj map[string]int64) string {
+	if len(jenisList) == 0 {
+		return "• (Belum ada jenis aktif)"
+	}
+	lines := make([]string, 0, len(jenisList))
+	for _, j := range jenisList {
+		lines = append(lines, fmt.Sprintf("• %s: %s", j, FormatRupiah(pj[j])))
+	}
+	return strings.Join(lines, "\n")
 }

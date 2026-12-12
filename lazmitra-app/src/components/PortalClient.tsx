@@ -133,9 +133,19 @@ export function PortalClient({
     setTimeout(() => setToast(null), 2600);
   };
 
+  const progMap = useMemo(
+    () => new Map(programs.map((p) => [p.program_id, p])),
+    [programs]
+  );
+
   const verifiedTrx = useMemo(
-    () => transaksi.filter((t) => t.status === "VERIFIED"),
-    [transaksi]
+    () =>
+      transaksi.filter((t) => {
+        if (t.status !== "VERIFIED") return false;
+        const p = progMap.get(t.program_id);
+        return p ? p.aktif !== false : true;
+      }),
+    [transaksi, progMap]
   );
   const totalNominal = useMemo(
     () => verifiedTrx.reduce((sum, t) => sum + t.nominal, 0),
@@ -144,11 +154,6 @@ export function PortalClient({
   const pctTarget = Math.min(
     100,
     Math.round((totalNominal / Math.max(targetIndividu, 1)) * 100)
-  );
-
-  const progMap = useMemo(
-    () => new Map(programs.map((p) => [p.program_id, p])),
-    [programs]
   );
 
   const handleCopy = async (text: string, label: string) => {

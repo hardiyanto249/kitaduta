@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"strconv"
 	"strings"
 
@@ -78,13 +77,24 @@ func (s *Service) ReadWaConfig(ctx context.Context) model.WaConfig {
 }
 
 func (s *Service) ReadRewardAndSplitConfig(ctx context.Context) model.RewardSplitConfig {
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	pembagian := make(map[string]model.SplitAkad, len(jenisConfigs))
+	for _, j := range jenisConfigs {
+		pembagian[j.Nama] = model.SplitAkad{
+			Laz:     j.PersenLaz,
+			Daerah:  j.PersenDaerah,
+			Wilayah: j.PersenWilayah,
+		}
+	}
+
 	cfg := model.RewardSplitConfig{
 		RewardMinNominal: 5000000,
 		RewardPersen:     5,
-		PembagianAkad:    DefaultPembagianAkad(),
+		PembagianAkad:    pembagian,
+		VisibleJenis:     VisibleJenisNames(jenisConfigs),
 	}
 
-	rows, err := s.Pool.Query(ctx, `SELECT parameter, nilai FROM pengaturan_sistem WHERE parameter IN ('REWARD_MIN_NOMINAL', 'REWARD_PERSEN', 'PEMBAGIAN_AKAD_JSON')`)
+	rows, err := s.Pool.Query(ctx, `SELECT parameter, nilai FROM pengaturan_sistem WHERE parameter IN ('REWARD_MIN_NOMINAL', 'REWARD_PERSEN')`)
 	if err != nil {
 		return cfg
 	}
@@ -106,19 +116,6 @@ func (s *Service) ReadRewardAndSplitConfig(ctx context.Context) model.RewardSpli
 			if f, err := strconv.ParseFloat(val, 64); err == nil && f >= 0 {
 				cfg.RewardPersen = f
 			}
-		case "PEMBAGIAN_AKAD_JSON":
-			if val != "" {
-				var parsed map[string]model.SplitAkad
-				if err := json.Unmarshal([]byte(val), &parsed); err == nil {
-					for _, jenis := range DaftarJenisPenghimpunan {
-						if p, ok := parsed[jenis]; ok {
-							cfg.PembagianAkad[jenis] = p
-						}
-					}
-				} else {
-					log.Printf("[Settings] Gagal parse PEMBAGIAN_AKAD_JSON: %v", err)
-				}
-			}
 		}
 	}
 	return cfg
@@ -136,6 +133,7 @@ type SaveSettingsForm struct {
 	RewardMinNominal  model.FlexFloat            `json:"rewardMinNominal"`
 	RewardPersen      model.FlexFloat            `json:"rewardPersen"`
 	PembagianAkad     map[string]model.SplitAkad `json:"pembagianAkad"`
+	JenisVisibility   map[string]bool            `json:"jenisVisibility"`
 	TplCapaian        string                     `json:"tplCapaian"`
 	TplAktivasi       string                     `json:"tplAktivasi"`
 	TplAkun           string                     `json:"tplAkun"`
@@ -233,6 +231,30 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		`, k, v)
 		if err != nil {
 			return nil, err
+		}
+	}
+
+	// Sync split percentages & visibility into jenis_penghimpunan master table
+	for nama, sp := range pembagianMap {
+		if vis, hasVis := form.JenisVisibility[nama]; hasVis {
+			_, _ = tx.Exec(ctx, `
+				UPDATE jenis_penghimpunan
+				SET persen_laz = $1, persen_daerah = $2, persen_wilayah = $3, visible = $4, updated_at = NOW()
+				WHERE LOWER(nama) = LOWER($5)
+			`, clampPct(float64(sp.Laz)), clampPct(float64(sp.Daerah)), clampPct(float64(sp.Wilayah)), vis, nama)
+		} else {
+			_, _ = tx.Exec(ctx, `
+				UPDATE jenis_penghimpunan
+				SET persen_laz = $1, persen_daerah = $2, persen_wilayah = $3, updated_at = NOW()
+				WHERE LOWER(nama) = LOWER($4)
+			`, clampPct(float64(sp.Laz)), clampPct(float64(sp.Daerah)), clampPct(float64(sp.Wilayah)), nama)
+		}
+	}
+	for nama, vis := range form.JenisVisibility {
+		if _, ok := pembagianMap[nama]; !ok {
+			_, _ = tx.Exec(ctx, `
+				UPDATE jenis_penghimpunan SET visible = $1, updated_at = NOW() WHERE LOWER(nama) = LOWER($2)
+			`, vis, nama)
 		}
 	}
 
