@@ -11,7 +11,7 @@ import {
 } from "./defaults";
 import { DEFAULT_DOMAIN, getDisplayInitials, getDisplayLabel } from "./format";
 import { getPgPool, isPostgresConfigured } from "./pg";
-import { getKitadutaPool, loadKitadutaPrograms } from "./kitaduta-pg";
+import { getKitadutaPool, loadKitadutaPrograms, loadKitadutaTargetKhusus } from "./kitaduta-pg";
 import {
   ClickLog,
   DatabaseState,
@@ -496,6 +496,14 @@ export async function getDb(): Promise<DatabaseState> {
       } catch {
         // keep local json fallback
       }
+      try {
+        const kdTarget = await loadKitadutaTargetKhusus(kdPool);
+        if (kdTarget !== null) {
+          localDb.target_user_nominal = kdTarget;
+        }
+      } catch {
+        // keep local json fallback
+      }
     }
     return localDb;
   }
@@ -607,6 +615,7 @@ export async function getDb(): Promise<DatabaseState> {
   }));
 
   let finalProgram = program;
+  let finalTargetUserNominal = Number(cfgMap.get("target_user_nominal") || 10000000);
   if (kdPool) {
     try {
       finalProgram = await loadKitadutaPrograms(
@@ -616,12 +625,20 @@ export async function getDb(): Promise<DatabaseState> {
     } catch {
       // keep pg program fallback
     }
+    try {
+      const kdTarget = await loadKitadutaTargetKhusus(kdPool);
+      if (kdTarget !== null) {
+        finalTargetUserNominal = kdTarget;
+      }
+    } catch {
+      // keep pg config fallback
+    }
   }
 
   return {
     active_periode_id: cfgMap.get("active_periode_id") || "RAMADHAN_1448H",
     site_domain: cfgMap.get("site_domain") || DEFAULT_DOMAIN,
-    target_user_nominal: Number(cfgMap.get("target_user_nominal") || 10000000),
+    target_user_nominal: finalTargetUserNominal,
     laz: lazRes.rows.map(mapLazRow),
     periode,
     kelas,

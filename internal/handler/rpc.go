@@ -222,6 +222,13 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		id := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteJenisPenghimpunan(ctx, token, id)
 
+	case "saveTargetDaerahConfig":
+		token, _ := decodeArg[string](args, 0)
+		var items []service.TargetDaerahFormItem
+		if items, err = decodeArg[[]service.TargetDaerahFormItem](args, 1); err == nil {
+			res, err = h.Svc.SaveTargetDaerahConfig(ctx, token, items)
+		}
+
 	case "testSendWa":
 		token, _ := decodeArg[string](args, 0)
 		targetPhone, _ := decodeArg[string](args, 1)

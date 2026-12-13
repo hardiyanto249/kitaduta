@@ -151,6 +151,17 @@ type DaerahWaConfig struct {
 	Aktif          bool   `json:"aktif"`
 }
 
+type TargetDaerahItem struct {
+	Daerah         string `json:"daerah"`
+	Kategori       string `json:"kategori"` // "khusus" | "non_khusus"
+	TargetPerDuta  int64  `json:"targetPerDuta"`
+	JumlahDuta     int    `json:"jumlahDuta"`
+	TargetKolektif int64  `json:"targetKolektif"`
+	Terkumpul      int64  `json:"terkumpul"`
+	Persentase     any    `json:"persentase"`
+	Urutan         int    `json:"urutan"`
+}
+
 type AdminMemberItem struct {
 	RowIndex       int64            `json:"rowIndex"`
 	IdOrg          string           `json:"idOrg"`
@@ -209,8 +220,9 @@ type AdminDashboardData struct {
 	CurrentAdminDaerah  string                  `json:"currentAdminDaerah"`
 	LembagaList         []string                `json:"lembagaList"`
 	LembagaDetails      []LembagaDetail         `json:"lembagaDetails"`
-	DaerahList          []string           `json:"daerahList"`
-	WaGatewayDaerah     []DaerahWaConfig   `json:"waGatewayDaerah"`
+	DaerahList          []string                `json:"daerahList"`
+	TargetDaerahList    []TargetDaerahItem      `json:"targetDaerahList"`
+	WaGatewayDaerah     []DaerahWaConfig        `json:"waGatewayDaerah"`
 	Members             []AdminMemberItem  `json:"members"`
 	TotalGlobal         int64              `json:"totalGlobal"`
 	TotalEstimasiReward int64              `json:"totalEstimasiReward"`

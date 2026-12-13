@@ -365,3 +365,24 @@ INSERT INTO jenis_penghimpunan (program_id, nama, aliases, visible, is_default, 
     ('infak_terikat_daerah', 'Infak Terikat Daerah', 'infak_terikat,infak_terikat_daerah,infak terikat', TRUE, TRUE, 10, 70, 20, 5),
     ('infak_palestina', 'Infak Palestina', 'infak_palestina,palestina,dunia_islam,bantuan dunia islam', TRUE, TRUE, 15, 35, 50, 6)
 ON CONFLICT (program_id) DO NOTHING;
+
+-- Master Pengaturan Target Per Daerah & Wilayah (Duta Khusus vs Non-Khusus)
+CREATE TABLE IF NOT EXISTS target_daerah (
+    daerah VARCHAR(60) PRIMARY KEY,
+    kategori VARCHAR(20) NOT NULL DEFAULT 'non_khusus',
+    target_per_duta BIGINT NOT NULL DEFAULT 7000000,
+    urutan INT NOT NULL DEFAULT 10,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO target_daerah (daerah, kategori, target_per_duta, urutan) VALUES
+    ('Wilayah Banten', 'khusus', 8000000, 0),
+    ('Kota Tangerang', 'non_khusus', 7000000, 1),
+    ('Tangerang Selatan', 'non_khusus', 7000000, 2),
+    ('Kab. Tangerang', 'non_khusus', 7000000, 3),
+    ('Cilegon', 'non_khusus', 7000000, 4),
+    ('Kota Serang', 'non_khusus', 7000000, 5),
+    ('Kab. Serang', 'non_khusus', 7000000, 6),
+    ('Pandeglang', 'non_khusus', 7000000, 7),
+    ('Lebak', 'non_khusus', 7000000, 8)
+ON CONFLICT (daerah) DO NOTHING;

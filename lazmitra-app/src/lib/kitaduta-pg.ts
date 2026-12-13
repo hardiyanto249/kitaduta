@@ -159,8 +159,29 @@ export async function ensureKitadutaSpecialTables(pool: Pool): Promise<void> {
       ('infak_terikat_daerah', 'Infak Terikat Daerah', 'infak_terikat,infak_terikat_daerah,infak terikat', TRUE, TRUE, 10, 70, 20, 5),
       ('infak_palestina', 'Infak Palestina', 'infak_palestina,palestina,dunia_islam,bantuan dunia islam', TRUE, TRUE, 15, 35, 50, 6)
     ON CONFLICT (program_id) DO NOTHING;
+
+    CREATE TABLE IF NOT EXISTS target_daerah (
+      daerah VARCHAR(60) PRIMARY KEY,
+      kategori VARCHAR(20) NOT NULL DEFAULT 'non_khusus',
+      target_per_duta BIGINT NOT NULL DEFAULT 7000000,
+      urutan INT NOT NULL DEFAULT 10,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    INSERT INTO target_daerah (daerah, kategori, target_per_duta, urutan) VALUES
+      ('Wilayah Banten', 'khusus', 8000000, 0)
+    ON CONFLICT (daerah) DO NOTHING;
   `);
   globalThis.__kitadutaSchemaReady = true;
+}
+
+export async function loadKitadutaTargetKhusus(pool: Pool): Promise<number | null> {
+  await ensureKitadutaSpecialTables(pool);
+  const res = await pool.query(
+    `SELECT target_per_duta FROM target_daerah WHERE LOWER(daerah) = LOWER('Wilayah Banten') LIMIT 1`
+  );
+  if (res.rows.length === 0) return null;
+  const val = Number(res.rows[0].target_per_duta);
+  return Number.isFinite(val) && val > 0 ? val : null;
 }
 
 export interface JenisConfigRow {
