@@ -97,7 +97,15 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 
 	case "getAdminDashboardData":
 		token, _ := decodeArg[string](args, 0)
-		res, err = h.Svc.GetAdminDashboardData(ctx, token)
+		reqScope, _ := decodeArg[string](args, 1)
+		res, err = h.Svc.GetAdminDashboardData(ctx, token, reqScope)
+
+	case "addSinglePenghimpunan":
+		token, _ := decodeArg[string](args, 0)
+		var form service.SinglePenghimpunanForm
+		if form, err = decodeArg[service.SinglePenghimpunanForm](args, 1); err == nil {
+			res, err = h.Svc.AddSinglePenghimpunan(ctx, token, form)
+		}
 
 	case "importRekapBatch":
 		token, _ := decodeArg[string](args, 0)
@@ -196,6 +204,23 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		if form, err = decodeArg[service.SaveSettingsForm](args, 1); err == nil {
 			res, err = h.Svc.SaveSystemSettings(ctx, token, form)
 		}
+
+	case "saveDaerahSettings":
+		token, _ := decodeArg[string](args, 0)
+		var form service.SaveDaerahSettingsForm
+		if form, err = decodeArg[service.SaveDaerahSettingsForm](args, 1); err == nil {
+			res, err = h.Svc.SaveDaerahSettings(ctx, token, form)
+		}
+
+	case "testOutboundApi":
+		token, _ := decodeArg[string](args, 0)
+		daerah, _ := decodeArg[string](args, 1)
+		res, err = h.Svc.TestOutboundApi(ctx, token, daerah)
+
+	case "syncHakDaerahNow":
+		token, _ := decodeArg[string](args, 0)
+		daerah, _ := decodeArg[string](args, 1)
+		res, err = h.Svc.SyncHakDaerahNow(ctx, token, daerah)
 
 	case "addJenisPenghimpunan":
 		token, _ := decodeArg[string](args, 0)

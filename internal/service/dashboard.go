@@ -11,38 +11,81 @@ import (
 	"kitadutazakat/internal/security"
 )
 
-func (s *Service) GetAdminDashboardData(ctx context.Context, sessionToken string) (*model.AdminDashboardData, error) {
+func (s *Service) ResolveEffectiveAdminScope(sess *security.SessionPayload, requestedScope string) string {
+	if sess != nil {
+		if locked := sess.ScopedDaerah(); locked != "" {
+			return locked
+		}
+	}
+	req := strings.TrimSpace(requestedScope)
+	if req == "" || strings.EqualFold(req, "ALL") {
+		return ""
+	}
+	return CanonicalDaerahOrWilayah(req)
+}
+
+func (s *Service) GetAdminDashboardData(ctx context.Context, sessionToken string, requestedScope ...string) (*model.AdminDashboardData, error) {
 	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
-	return s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
+	reqScope := ""
+	if len(requestedScope) > 0 {
+		reqScope = requestedScope[0]
+	}
+	return s.BuildAdminDashboardDataForScope(ctx, sess, s.ResolveEffectiveAdminScope(sess, reqScope))
 }
 
 func (s *Service) BuildAdminDashboardData(ctx context.Context) (*model.AdminDashboardData, error) {
-	return s.BuildAdminDashboardDataForDaerah(ctx, "")
+	return s.buildAdminDashboardInternal(ctx, true, "", "")
 }
 
 func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDaerah string) (*model.AdminDashboardData, error) {
-	scopeDaerah = CanonicalDaerah(scopeDaerah)
-	isScoped := scopeDaerah != ""
+	canon := CanonicalDaerah(scopeDaerah)
+	if canon == "" {
+		return s.buildAdminDashboardInternal(ctx, true, "", "")
+	}
+	return s.buildAdminDashboardInternal(ctx, false, canon, canon)
+}
+
+func (s *Service) BuildAdminDashboardDataForScope(ctx context.Context, sess *security.SessionPayload, filterDaerah string) (*model.AdminDashboardData, error) {
+	locked := ""
+	isSuper := true
+	if sess != nil && sess.ScopedDaerah() != "" {
+		locked = sess.ScopedDaerah()
+		isSuper = false
+		filterDaerah = locked
+	}
+	return s.buildAdminDashboardInternal(ctx, isSuper, locked, filterDaerah)
+}
+
+func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin bool, lockedDaerah string, filterDaerah string) (*model.AdminDashboardData, error) {
+	scopeDaerah := CanonicalDaerahOrWilayah(filterDaerah)
+	isFiltered := scopeDaerah != ""
+	isScoped := !isSuperAdmin && lockedDaerah != ""
 
 	jenisConfigs := s.ReadJenisConfigs(ctx)
 	visibleJenisList := VisibleJenisNames(jenisConfigs)
 	visibleSet := VisibleJenisSet(jenisConfigs)
 	targetDaerahItems, targetDaerahMap := s.ReadTargetDaerahConfigs(ctx)
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
 
 	rekapMap := make(map[string]int64)
 	rekapMemberJenisMap := make(map[string]map[string]int64)
+	rekapMemberLKMap := make(map[string]map[string]int64)
+	rekapCrossLKByIdDuta := make(map[string]int64)
+	rekapCrossLKJenisByIdDuta := make(map[string]map[string]int64)
+	rekapCrossLKLkByIdDuta := make(map[string]map[string]int64)
 	rekapLembagaMap := make(map[string]int64)
 	rekapDaerahMap := make(map[string]int64)
 	batchGroupMap := make(map[string]*model.ImportBatchItem)
 	globalPerJenis := NewZeroPerJenisFromList(visibleJenisList)
+	globalPerLK := NewZeroPerLK()
 	var totalGlobal int64
 
 	// 1. Active Rekap_Penghimpunan
 	rRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nominal_terkumpul, batch_id, COALESCE(daerah, '')
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nominal_terkumpul, batch_id, COALESCE(daerah, ''), COALESCE(lk, '')
 		FROM rekap_penghimpunan
 		ORDER BY id ASC
 	`)
@@ -50,19 +93,23 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 		return nil, err
 	}
 	for rRows.Next() {
-		var tglRaw, lbgRaw, idDutaRaw, jenisRaw, batchId, rowDaerah string
+		var tglRaw, lbgRaw, idDutaRaw, jenisRaw, batchId, rowDaerah, rowLK string
 		var nom int64
-		if err := rRows.Scan(&tglRaw, &lbgRaw, &idDutaRaw, &jenisRaw, &nom, &batchId, &rowDaerah); err != nil {
+		if err := rRows.Scan(&tglRaw, &lbgRaw, &idDutaRaw, &jenisRaw, &nom, &batchId, &rowDaerah, &rowLK); err != nil {
 			continue
 		}
 		if nom <= 0 {
 			continue
 		}
-		if isScoped && !strings.EqualFold(CanonicalDaerah(rowDaerah), scopeDaerah) {
+		if isFiltered && !strings.EqualFold(CanonicalDaerahOrWilayah(rowDaerah), scopeDaerah) {
 			continue
 		}
 		lbg := strings.ToLower(strings.TrimSpace(lbgRaw))
 		idDuta := strings.ToLower(strings.TrimSpace(idDutaRaw))
+		lkCanon := CanonicalLK(rowLK)
+		if lkCanon == "" && IsLKName(lbgRaw) {
+			lkCanon = CanonicalLK(lbgRaw)
+		}
 		jenis := strings.TrimSpace(jenisRaw)
 		if jenis == "" {
 			jenis = "Infak Sedekah"
@@ -94,14 +141,38 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 
 		totalGlobal += nom
 		globalPerJenis[jenis] += nom
-
-		key := lbg + "|" + idDuta
-		rekapMap[key] += nom
-
-		if _, ok := rekapMemberJenisMap[key]; !ok {
-			rekapMemberJenisMap[key] = NewZeroPerJenisFromList(visibleJenisList)
+		if lkCanon != "" {
+			globalPerLK[lkCanon] += nom
 		}
-		rekapMemberJenisMap[key][jenis] += nom
+
+		if IsLKName(lbgRaw) {
+			// Transaksi LK lintas-lembaga (SPM / ADARA / MDR): diatribusikan ke Duta lewat id_duta_lembaga
+			rekapCrossLKByIdDuta[idDuta] += nom
+			if _, ok := rekapCrossLKJenisByIdDuta[idDuta]; !ok {
+				rekapCrossLKJenisByIdDuta[idDuta] = NewZeroPerJenisFromList(visibleJenisList)
+			}
+			rekapCrossLKJenisByIdDuta[idDuta][jenis] += nom
+			if lkCanon != "" {
+				if _, ok := rekapCrossLKLkByIdDuta[idDuta]; !ok {
+					rekapCrossLKLkByIdDuta[idDuta] = NewZeroPerLK()
+				}
+				rekapCrossLKLkByIdDuta[idDuta][lkCanon] += nom
+			}
+		} else {
+			key := lbg + "|" + idDuta
+			rekapMap[key] += nom
+			if _, ok := rekapMemberJenisMap[key]; !ok {
+				rekapMemberJenisMap[key] = NewZeroPerJenisFromList(visibleJenisList)
+			}
+			rekapMemberJenisMap[key][jenis] += nom
+			if lkCanon != "" {
+				if _, ok := rekapMemberLKMap[key]; !ok {
+					rekapMemberLKMap[key] = NewZeroPerLK()
+				}
+				rekapMemberLKMap[key][lkCanon] += nom
+			}
+		}
+
 		rekapLembagaMap[lbg] += nom
 		if canonRowD := CanonicalDaerah(rowDaerah); canonRowD != "" {
 			rekapDaerahMap[strings.ToLower(canonRowD)] += nom
@@ -128,7 +199,7 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 		if batchId == "" || nom <= 0 {
 			continue
 		}
-		if isScoped && !strings.EqualFold(CanonicalDaerah(rowDaerah), scopeDaerah) {
+		if isFiltered && !strings.EqualFold(CanonicalDaerahOrWilayah(rowDaerah), scopeDaerah) {
 			continue
 		}
 		bg, ok := batchGroupMap[batchId]
@@ -179,21 +250,41 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 		if err := mRows.Scan(&id, &idOrg, &nama, &noWa, &lbg, &idDuta, &daerah, &target); err != nil {
 			continue
 		}
-		if isScoped && !strings.EqualFold(CanonicalDaerah(daerah), scopeDaerah) {
+		if isFiltered && !strings.EqualFold(CanonicalDaerahOrWilayah(daerah), scopeDaerah) {
 			continue
 		}
 		lbgTrim := strings.TrimSpace(lbg)
 		idDutaTrim := strings.TrimSpace(idDuta)
-		key := strings.ToLower(lbgTrim) + "|" + strings.ToLower(idDutaTrim)
-		terkumpul := rekapMap[key]
+		idDutaLower := strings.ToLower(idDutaTrim)
+		key := strings.ToLower(lbgTrim) + "|" + idDutaLower
+		terkumpul := rekapMap[key] + rekapCrossLKByIdDuta[idDutaLower]
 
-		perJenis := rekapMemberJenisMap[key]
-		if perJenis == nil {
-			perJenis = NewZeroPerJenisFromList(visibleJenisList)
+		perJenis := NewZeroPerJenisFromList(visibleJenisList)
+		if baseJenis := rekapMemberJenisMap[key]; baseJenis != nil {
+			for k, v := range baseJenis {
+				perJenis[k] += v
+			}
+		}
+		if crossJenis := rekapCrossLKJenisByIdDuta[idDutaLower]; crossJenis != nil {
+			for k, v := range crossJenis {
+				perJenis[k] += v
+			}
+		}
+
+		perLK := NewZeroPerLK()
+		if baseLK := rekapMemberLKMap[key]; baseLK != nil {
+			for k, v := range baseLK {
+				perLK[k] += v
+			}
+		}
+		if crossLK := rekapCrossLKLkByIdDuta[idDutaLower]; crossLK != nil {
+			for k, v := range crossLK {
+				perLK[k] += v
+			}
 		}
 
 		effectiveTarget := ResolveMemberTarget(targetDaerahMap, daerah, target)
-		rewardInfo := CalculateRewardDuta(terkumpul, rewardSplitCfg.RewardMinNominal, rewardSplitCfg.RewardPersen)
+		rewardInfo := CalculateRewardForDaerah(perJenis, visibleJenisList, daerahSettingsMap, daerah, rewardSplitCfg)
 		totalEstimasiReward += rewardInfo.EstimasiReward
 		memberCountByLembaga[strings.ToLower(lbgTrim)]++
 		if canonD := CanonicalDaerah(daerah); canonD != "" {
@@ -214,6 +305,7 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 			EstimasiReward: rewardInfo.EstimasiReward,
 			RewardEligible: rewardInfo.Eligible,
 			PerJenis:       perJenis,
+			PerLK:          perLK,
 		})
 	}
 	mRows.Close()
@@ -352,8 +444,8 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 
 	targetDaerahList := make([]model.TargetDaerahItem, 0, len(targetDaerahItems))
 	for _, td := range targetDaerahItems {
-		if isScoped {
-			if td.Kategori == "khusus" || !strings.EqualFold(td.Daerah, scopeDaerah) {
+		if isFiltered {
+			if !strings.EqualFold(td.Daerah, scopeDaerah) {
 				continue
 			}
 		}
@@ -375,30 +467,41 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 	outDaerahList := DaftarDaerah
 	outWaDaerah := s.ReadWaGatewayDaerahClient(ctx)
 	currentAdminRole := "super_admin"
+	currentAdminDaerah := ""
+	activeScope := "ALL"
+	if isFiltered {
+		activeScope = scopeDaerah
+	}
 	if isScoped {
 		currentAdminRole = "admin_daerah"
-		outDaerahList = []string{scopeDaerah}
+		currentAdminDaerah = lockedDaerah
+		activeScope = lockedDaerah
+		outDaerahList = []string{lockedDaerah}
 		filteredWa := make([]model.DaerahWaConfig, 0, 1)
 		for _, dg := range outWaDaerah {
-			if strings.EqualFold(dg.Daerah, scopeDaerah) {
+			if strings.EqualFold(dg.Daerah, lockedDaerah) {
 				filteredWa = append(filteredWa, dg)
 			}
 		}
 		outWaDaerah = filteredWa
 	}
+	daerahConfigsClient := s.ReadDaerahConfigsClient(ctx, lockedDaerah)
 
 	return &model.AdminDashboardData{
 		CurrentAdminRole:    currentAdminRole,
-		CurrentAdminDaerah:  scopeDaerah,
+		CurrentAdminDaerah:  currentAdminDaerah,
+		ActiveScope:         activeScope,
 		LembagaList:         lembagaList,
 		LembagaDetails:      lembagaDetails,
 		DaerahList:          outDaerahList,
+		DaerahConfigs:       daerahConfigsClient,
 		TargetDaerahList:    targetDaerahList,
 		WaGatewayDaerah:     outWaDaerah,
 		Members:             members,
 		TotalGlobal:         totalGlobal,
 		TotalEstimasiReward: totalEstimasiReward,
 		GlobalPerJenis:      globalPerJenis,
+		GlobalPerLK:         globalPerLK,
 		PembagianHasil:      pembagianHasil,
 		PendingApplicants:   pendingApplicants,
 		Admins:              admins,
@@ -411,6 +514,8 @@ func (s *Service) BuildAdminDashboardDataForDaerah(ctx context.Context, scopeDae
 			HasApiKey:         strings.TrimSpace(baseSettings.ApiKey) != "",
 			RestApiKey:        "", // Separate key, never send to client
 			HasRestApiKey:     strings.TrimSpace(baseSettings.RestApiKey) != "",
+			OutboundApiUrl:    baseSettings.OutboundApiUrl,
+			HasOutboundApiKey: strings.TrimSpace(baseSettings.OutboundApiKey) != "",
 			CustomEndpoint:    baseSettings.CustomEndpoint,
 			UrlPortal:         baseSettings.UrlPortal,
 			NamaOrganisasi:    baseSettings.NamaOrganisasi,
@@ -509,13 +614,18 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 
 	kategoriPribadi := NewZeroPerJenisFromList(visibleJenisList)
 	kategoriGlobal := NewZeroPerJenisFromList(visibleJenisList)
+	perLKPribadi := NewZeroPerLK()
 	var totalTerkumpulPribadi, totalTerkumpulGlobal int64
 	rincianAktif := make([]model.MemberRiwayatItem, 0)
 	capaiMap := make(map[string]int64)
+	memberKeyByIdDuta := make(map[string]string, len(allMembers))
+	for _, m := range allMembers {
+		memberKeyByIdDuta[strings.ToLower(m.idDuta)] = strings.ToLower(m.lembaga) + "|" + strings.ToLower(m.idDuta)
+	}
 	var activeBatchId, activeTanggal string
 
 	rRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, COALESCE(lk, '')
 		FROM rekap_penghimpunan
 		ORDER BY id ASC
 	`)
@@ -523,9 +633,9 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		return nil, err
 	}
 	for rRows.Next() {
-		var tglRaw, lbg, idDuta, jenis, donatur, batchId string
+		var tglRaw, lbg, idDuta, jenis, donatur, batchId, rowLK string
 		var nom int64
-		if err := rRows.Scan(&tglRaw, &lbg, &idDuta, &jenis, &donatur, &nom, &batchId); err != nil {
+		if err := rRows.Scan(&tglRaw, &lbg, &idDuta, &jenis, &donatur, &nom, &batchId, &rowLK); err != nil {
 			continue
 		}
 		if nom <= 0 {
@@ -534,6 +644,10 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		tgl := FormatDateDisplay(tglRaw)
 		lbg = strings.TrimSpace(lbg)
 		idDuta = strings.TrimSpace(idDuta)
+		lkCanon := CanonicalLK(rowLK)
+		if lkCanon == "" && IsLKName(lbg) {
+			lkCanon = CanonicalLK(lbg)
+		}
 		jenis = strings.TrimSpace(jenis)
 		if jenis == "" {
 			jenis = "Infak Sedekah"
@@ -563,11 +677,20 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		rekapPerLembaga[lbg].Terkumpul += nom
 
 		mapKey := strings.ToLower(lbg) + "|" + strings.ToLower(idDuta)
+		if IsLKName(lbg) {
+			if ownerKey, ok := memberKeyByIdDuta[strings.ToLower(idDuta)]; ok {
+				mapKey = ownerKey
+			}
+		}
 		capaiMap[mapKey] += nom
 
-		if strings.EqualFold(lbg, current.lembaga) && strings.EqualFold(idDuta, current.idDuta) {
+		isCurrentOwner := (strings.EqualFold(lbg, current.lembaga) || IsLKName(lbg)) && strings.EqualFold(idDuta, current.idDuta)
+		if isCurrentOwner {
 			totalTerkumpulPribadi += nom
 			kategoriPribadi[jenis] += nom
+			if lkCanon != "" {
+				perLKPribadi[lkCanon] += nom
+			}
 			activeBatchId = batchId
 			activeTanggal = tgl
 			rincianAktif = append(rincianAktif, model.MemberRiwayatItem{
@@ -575,6 +698,8 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 				Jenis:   jenis,
 				Donatur: donatur,
 				Nominal: nom,
+				Lk:      lkCanon,
+				Lembaga: lbg,
 			})
 		}
 	}
@@ -733,7 +858,8 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 
 	sysCfg := s.ReadWaConfig(ctx)
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
-	rewardInfo := CalculateRewardDuta(totalTerkumpulPribadi, rewardSplitCfg.RewardMinNominal, rewardSplitCfg.RewardPersen)
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
+	rewardInfo := CalculateRewardForDaerah(kategoriPribadi, visibleJenisList, daerahSettingsMap, current.daerah, rewardSplitCfg)
 	now := time.Now().In(s.Timezone)
 
 	sisaTarget := current.targetPribadi - totalTerkumpulPribadi
@@ -770,6 +896,7 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 			PeringkatLembaga: myLembagaRank,
 			TotalDutaLembaga: len(rankedLembaga),
 			PerJenis:         kategoriPribadi,
+			PerLK:            perLKPribadi,
 			Riwayat:          rincianAktif,
 			RiwayatMingguan:  kronologis,
 		},

@@ -62,6 +62,34 @@ func CanonicalDaerah(input string) string {
 	}
 }
 
+var DaftarLK = []string{"SPM", "ADARA", "MDR"}
+
+func CanonicalLK(input string) string {
+	s := strings.ToUpper(strings.TrimSpace(input))
+	switch s {
+	case "SPM", "LK-02", "LK02":
+		return "SPM"
+	case "ADARA", "ADARA RELIEF", "ADARA RELIEF INTERNATIONAL", "LK-01", "LK01":
+		return "ADARA"
+	case "MDR", "MANDIRI", "MANDIRI (LK)", "LM-01", "LM01":
+		return "MDR"
+	default:
+		return ""
+	}
+}
+
+func IsLKName(input string) bool {
+	return CanonicalLK(input) != ""
+}
+
+func NewZeroPerLK() map[string]int64 {
+	m := make(map[string]int64, len(DaftarLK))
+	for _, lk := range DaftarLK {
+		m[lk] = 0
+	}
+	return m
+}
+
 var DaftarJenisPenghimpunan = []string{
 	"Zakat Fitrah",
 	"Zakat Maal/Zakat Profesi",

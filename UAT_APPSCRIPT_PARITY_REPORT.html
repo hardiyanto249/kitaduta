@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan UAT Lokal — Paritas Fitur Apps Script &amp; Regresi Sistem (GoLang + PostgreSQL)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 55%, #059669 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 30px 34px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      margin-bottom: 22px;
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 25px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #e2e8f0; font-size: 14px; max-width: 900px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .meta-item {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+    .meta-item span { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .meta-item strong { color: #f8fafc; font-weight: 700; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    }
+    .kpi-card .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--subtle); font-weight: 700; }
+    .kpi-card .value { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .kpi-card .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .text-emerald { color: var(--emerald); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+
+    .summary-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--emerald);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+    }
+    .summary-box h3 { margin: 0 0 8px; font-size: 15px; }
+    .summary-box ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+    .summary-box li { margin-bottom: 4px; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 { margin: 0; font-size: 15px; color: var(--text); }
+    .sec-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #a7f3d0;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--subtle);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .small { font-size: 11.8px; color: #334155; word-break: break-word; }
+    .bold { font-weight: 700; }
+    .center { text-align: center; }
+    .evidence {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--subtle);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.pass { background: var(--emerald-soft); color: var(--emerald); border: 1px solid #a7f3d0; }
+    .badge.fail { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+    .badge.cat-ok { background: var(--blue-soft); color: var(--blue); border: 1px solid #bfdbfe; }
+    .badge.cat-neg { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <span class="pill">User Acceptance Testing (UAT) • Lokal End-to-End</span>
+      <h1>Laporan UAT — Paritas Fitur Apps Script &amp; Regresi Sistem</h1>
+      <p>Pengujian langsung (live end-to-end) terhadap server GoLang lokal (<code>kitadutazakat</code>), PostgreSQL lokal, dan Mock Outbound REST API Receiver untuk memverifikasi seluruh fitur baru hasil porting dari Google Apps Script serta memastikan fitur eksisting tetap berjalan normal.</p>
+      <div class="meta-grid">
+        <div class="meta-item"><span>Waktu Eksekusi</span><strong>2026-12-14 10:35:20 WIB</strong></div>
+        <div class="meta-item"><span>Lingkungan Uji</span><strong>GoLang Local (:18090) + PostgreSQL 15</strong></div>
+        <div class="meta-item"><span>Status Akhir</span><strong>SELURUH SKENARIO LULUS (100% PASS)</strong></div>
+        <div class="meta-item"><span>Cleanup Data UAT</span><strong>Otomatis (Database Tetap Bersih)</strong></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Total Skenario UAT</div>
+        <div class="value text-blue">22</div>
+        <div class="sub">7 Domain (Fitur Baru + Regresi)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Lulus (PASS)</div>
+        <div class="value text-emerald">22 (100.0%)</div>
+        <div class="sub">Gagal: 0 skenario</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Skenario Positif (BENAR)</div>
+        <div class="value text-emerald">17/17</div>
+        <div class="sub">Alur bisnis &amp; integrasi end-to-end</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Skenario Negatif / Security</div>
+        <div class="value text-emerald">5/5</div>
+        <div class="sub">Validasi, RBAC lintas daerah, API Key</div>
+      </div>
+    </div>
+
+    <div class="summary-box">
+      <h3>Ringkasan Cakupan Pengujian</h3>
+      <ul>
+        <li><strong>Fitur Baru (Paritas Apps Script):</strong> Pengaturan granular per daerah (<code>daerah_settings</code>), perhitungan reward berbasis checklist akad per daerah (dashboard Admin &amp; Member), Input Penghimpunan Langsung (<code>addSinglePenghimpunan</code>), Outbound REST API Hak Daerah (<code>testOutboundApi</code>, auto-push <code>receiveHakDaerah</code> saat input manual &amp; impor batch, <code>syncHakDaerahNow</code>), Admin Scope Switcher, serta Inbound REST API <code>getHakDaerah</code> &amp; filter <code>kab_kota</code> pada <code>getStats</code>.</li>
+        <li><strong>Keamanan &amp; RBAC:</strong> Masking token Outbound &amp; WA Key (K-03), isolasi ketat Admin Daerah (diblokir HTTP 401 saat mencoba akses wilayah lain), validasi input nominal/checklist, dan proteksi API Key (HTTP 403).</li>
+        <li><strong>Regresi Fitur Eksisting:</strong> Login/anti-enumerasi, Impor Rekap Batch + Rollback Transaksional, Master Jenis Penghimpunan dinamis + Visible Toggle, Target Daerah, Pengaturan Global + Fallback Outbound Provinsi, dan <code>getPublicInitData</code>.</li>
+      </ul>
+    </div>
+
+    
+      <section>
+        <div class="sec-head">
+          <h2>1. Health, SPA &amp; Auth (Regresi)</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-01</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Health check &amp; SPA web/index.html memuat seluruh elemen fitur Apps Script</strong><div class="evidence">HTML size: 289121 bytes</div></td>
+            <td>HTTP 200 pada /health &amp; /, seluruh 6 elemen UI baru ditemukan di DOM</td>
+            <td class="mono small">/health=200, /=200, missing=[]</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-02</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Login Super Admin berhasil dan mengembalikan daerahConfigs &amp; activeScope=ALL</strong><div class="evidence">Keys daerahConfigs: Cilegon, Kab. Serang, Kab. Tangerang, Kota Serang, Kota Tangerang, Lebak, Pandeglang, Tangerang Selatan, Wilayah Banten</div></td>
+            <td>success=true, sessionToken valid, daerahConfigs &gt;= 8 wilayah, activeScope=&#x27;ALL&#x27;</td>
+            <td class="mono small">success=True, role=admin, daerahConfigs=9, activeScope=ALL</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-03</td>
+            <td><span class="badge cat-neg">Negatif / Security (SALAH)</span></td>
+            <td><strong>Login dengan PIN salah ditolak dengan pesan generik anti-enumerasi</strong></td>
+            <td>success=false tanpa sessionToken</td>
+            <td class="mono small">success=False, message=Nomor WhatsApp atau PIN tidak terdaftar.</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>2. Pengaturan Per Daerah &amp; Checklist Reward (Baru)</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-04</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Simpan pengaturan granular Kota Tangerang (Reward, Checklist 2 Akad, Outbound API, WA Daerah)</strong></td>
+            <td>success=true, min=6000000, persen=10, rewardJenisList=[Zakat Fitrah, Zakat Maal/Zakat Profesi], outboundApiUrl tersimpan</td>
+            <td class="mono small">success=True, min=6000000, persen=10, jenis=[&#x27;Zakat Fitrah&#x27;, &#x27;Zakat Maal/Zakat Profesi&#x27;]</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-05</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Keamanan K-03: Token Outbound &amp; API Key WA Daerah tidak bocor ke response client</strong></td>
+            <td>hasOutboundApiKey=true, hasWaApiKey=true, tidak ada string secret di payload client</td>
+            <td class="mono small">hasOutboundApiKey=True, hasWaApiKey=True, noLeak=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-06</td>
+            <td><span class="badge cat-neg">Negatif / Security (SALAH)</span></td>
+            <td><strong>Simpan pengaturan daerah dengan checklist akad reward kosong ditolak</strong></td>
+            <td>success=false dengan pesan validasi minimal 1 jenis</td>
+            <td class="mono small">success=False, message=Pilih minimal 1 jenis penghimpunan untuk syarat reward.</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>3. Perhitungan Reward Per Daerah (Baru)</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-07</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Pembuatan akun Duta UAT &amp; Admin Daerah Kota Tangerang berhasil</strong></td>
+            <td>Member &amp; Admin Daerah UAT tersimpan dengan rowIndex valid</td>
+            <td class="mono small">memberRow=223, adminRow=11, lembaga=BAZNAS</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-08</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Akad di luar checklist reward tidak dihitung ke syarat minimum (Total 7jt, Terhitung 4jt &lt; 6jt)</strong><div class="evidence">jenisIncluded=[&#x27;Zakat Fitrah&#x27;, &#x27;Zakat Maal/Zakat Profesi&#x27;]</div></td>
+            <td>terkumpul=7000000, nominalDasarReward=4000000, eligible=false, kurangMinimum=2000000</td>
+            <td class="mono small">terkumpul=7000000, dasar=4000000, eligible=False, kurang=2000000</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-09</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Penambahan akad Zakat Maal (2.5jt) memenuhi syarat reward 10% (Dasar 6.5jt -&gt; Reward Rp 650.000)</strong><div class="evidence">jenisIncluded=[&#x27;Zakat Fitrah&#x27;, &#x27;Zakat Maal/Zakat Profesi&#x27;]</div></td>
+            <td>terkumpul=9500000, dasar=6500000, eligible=true, estimasiReward=650000</td>
+            <td class="mono small">terkumpul=9500000, dasar=6500000, eligible=True, estimasi=650000</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>4. Input Manual &amp; Outbound REST API Hak Daerah (Baru)</h2>
+          <span class="sec-pill">4/4 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-10</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Tombol Tes Koneksi API Tujuan (testOutboundApi) mengirim payload testConnection</strong></td>
+            <td>success=true, mock endpoint menerima action=&#x27;testConnection&#x27;</td>
+            <td class="mono small">success=True, msg=Koneksi ke API tujuan Kota Tangerang berhasil! (HTTP 200)</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-11</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Auto-push Outbound REST API (receiveHakDaerah) terkirim otomatis saat Input Manual</strong><div class="evidence">outboundSync UI msg: Berhasil terkirim ke API tujuan (HTTP 200) • Hak Daerah: Rp 1.250.000 (1 transaksi).</div></td>
+            <td>HTTP POST receiveHakDaerah dengan Bearer &amp; X-API-Key, total_hak_daerah=1250000 (50% dari 2.5jt)</td>
+            <td class="mono small">action=receiveHakDaerah, kab_kota=Kota Tangerang, total_hak_daerah=1250000, auth_ok=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-12</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Sinkronisasi Manual (syncHakDaerahNow) mendorong seluruh akumulasi Hak Daerah aktif</strong><div class="evidence">msg=Berhasil terkirim ke API tujuan (HTTP 200) • Hak Daerah: Rp 4.750.000 (3 transaksi).</div></td>
+            <td>success=true, total_hak_daerah &gt;= 4.750.000 (50% dari 9.5jt)</td>
+            <td class="mono small">success=True, total_hak_daerah=4750000, tx_count=3</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-13</td>
+            <td><span class="badge cat-neg">Negatif / Security (SALAH)</span></td>
+            <td><strong>Input penghimpunan manual dengan nominal &lt;= 0 ditolak</strong></td>
+            <td>success=false dengan pesan validasi</td>
+            <td class="mono small">success=False, msg=Lembaga, ID Duta, dan Nominal (&gt; 0) wajib diisi.</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>5. Scope Switcher &amp; RBAC Admin Daerah (Baru + Regresi)</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-14</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Super Admin Scope Switcher memfilter dashboard ke Kota Tangerang &amp; kembali ke ALL tanpa kehilangan role</strong></td>
+            <td>activeScope=&#x27;Kota Tangerang&#x27; (role tetap super_admin, member terfilter), lalu kembali ke &#x27;ALL&#x27;</td>
+            <td class="mono small">scopedMembers=1 (allTng=True), role=super_admin, allMembers=1</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-15</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Admin Daerah terkunci pada wilayahnya &amp; dapat menguji Outbound API wilayahnya sendiri</strong></td>
+            <td>currentAdminRole=&#x27;admin_daerah&#x27;, activeScope=&#x27;Kota Tangerang&#x27;, testOutboundApi sukses</td>
+            <td class="mono small">role=admin_daerah, scope=Kota Tangerang, testApi=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-16</td>
+            <td><span class="badge cat-neg">Negatif / Security (SALAH)</span></td>
+            <td><strong>Admin Daerah Kota Tangerang diblokir mengakses/mengubah fitur baru untuk wilayah Cilegon</strong></td>
+            <td>Seluruh 4 RPC lintas wilayah ditolak dengan HTTP 401 Unauthorized</td>
+            <td class="mono small">saveDaerah=401, testOutbound=401, syncNow=401, addSingle=401</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>6. Inbound REST API Baru &amp; Keamanan API</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-17</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>GET /api?action=getHakDaerah&amp;kab_kota=Kota Tangerang mengembalikan rincian Hak Daerah akurat</strong></td>
+            <td>HTTP 200, success=true, total_hak_daerah &gt;= 4.750.000</td>
+            <td class="mono small">HTTP=200, total_dana=9500000, total_hak_daerah=4750000, tx=3</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-18</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>GET /api?action=getStats mendukung filter kab_kota dan tetap bekerja secara global</strong></td>
+            <td>HTTP 200 untuk getStats terfilter Kota Tangerang &amp; global ALL</td>
+            <td class="mono small">tngTotal=9500000, allTotal=9500000</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-19</td>
+            <td><span class="badge cat-neg">Negatif / Security (SALAH)</span></td>
+            <td><strong>GET /api?action=getHakDaerah dengan API Key tidak valid ditolak HTTP 403</strong></td>
+            <td>HTTP 403 Forbidden</td>
+            <td class="mono small">HTTP=403</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+      <section>
+        <div class="sec-head">
+          <h2>7. Regresi Fitur Existing (Batch, Jenis, Target, Public)</h2>
+          <span class="sec-pill">3/3 PASS</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:76px;">Kode</th>
+                <th style="width:155px;">Skenario</th>
+                <th>Deskripsi Pengujian &amp; Bukti</th>
+                <th style="width:24%;">Ekspektasi</th>
+                <th style="width:24%;">Hasil Aktual</th>
+                <th style="width:82px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              
+          <tr>
+            <td class="mono bold">TC-20</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Impor Rekap Batch (+ auto-push Outbound API) &amp; Rollback Transaksional berjalan normal</strong></td>
+            <td>importRekapBatch sukses + memicu Outbound API, lalu rollbackImportBatch sukses memulihkan arsip</td>
+            <td class="mono small">batchId=BATCH-20261214-103520-202, outboundFired=True, rollbackSuccess=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-21</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Regresi Master Jenis Penghimpunan (Tambah, Toggle Visible, Hapus) tetap bekerja normal</strong></td>
+            <td>Tambah, Toggle Visible=false, dan Hapus jenis custom sukses</td>
+            <td class="mono small">add=True, toggle=True, delete=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+          <tr>
+            <td class="mono bold">TC-22</td>
+            <td><span class="badge cat-ok">Positif (BENAR)</span></td>
+            <td><strong>Regresi getPublicInitData &amp; saveSystemSettings (dengan Fallback Outbound Global) sukses</strong></td>
+            <td>getPublicInitData mengembalikan lembagaList &amp; saveSystemSettings menyimpan fallback outbound global</td>
+            <td class="mono small">lembagaCount=1, outboundUrlSaved=True, hasOutKey=True</td>
+            <td class="center"><span class="badge pass">PASS</span></td>
+          </tr>
+        
+            </tbody>
+          </table>
+        </div>
+      </section>
+    
+
+    <footer>
+      Dihasilkan otomatis dari eksekusi UAT End-to-End Lokal • Portal Duta Zakat (GoLang + PostgreSQL) • 2026-12-14 10:35:20 WIB
+    </footer>
+  </div>
+</body>
+</html>

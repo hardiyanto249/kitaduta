@@ -72,11 +72,13 @@ type JenisPenghimpunanItem struct {
 }
 
 type RewardInfo struct {
-	Eligible       bool    `json:"eligible"`
-	MinSyarat      int64   `json:"minSyarat"`
-	Persen         float64 `json:"persen"`
-	EstimasiReward int64   `json:"estimasiReward"`
-	KurangMinimum  int64   `json:"kurangMinimum"`
+	Eligible           bool     `json:"eligible"`
+	MinSyarat          int64    `json:"minSyarat"`
+	Persen             float64  `json:"persen"`
+	EstimasiReward     int64    `json:"estimasiReward"`
+	KurangMinimum      int64    `json:"kurangMinimum"`
+	NominalDasarReward int64    `json:"nominalDasarReward"`
+	JenisIncluded      []string `json:"jenisIncluded"`
 }
 
 type PembagianJenisItem struct {
@@ -106,6 +108,8 @@ type WaConfig struct {
 	Provider          string `json:"provider"`
 	ApiKey            string `json:"apiKey"`
 	RestApiKey        string `json:"restApiKey"`
+	OutboundApiUrl    string `json:"outboundApiUrl"`
+	OutboundApiKey    string `json:"outboundApiKey"`
 	CustomEndpoint    string `json:"customEndpoint"`
 	UrlPortal         string `json:"urlPortal"`
 	NamaOrganisasi    string `json:"namaOrganisasi"`
@@ -129,6 +133,8 @@ type ClientSettings struct {
 	HasApiKey         bool                 `json:"hasApiKey"`
 	RestApiKey        string               `json:"restApiKey"`
 	HasRestApiKey     bool                 `json:"hasRestApiKey"`
+	OutboundApiUrl    string               `json:"outboundApiUrl"`
+	HasOutboundApiKey bool                 `json:"hasOutboundApiKey"`
 	CustomEndpoint    string               `json:"customEndpoint"`
 	UrlPortal         string               `json:"urlPortal"`
 	NamaOrganisasi    string               `json:"namaOrganisasi"`
@@ -140,6 +146,48 @@ type ClientSettings struct {
 	RewardMinNominal  int64                `json:"rewardMinNominal"`
 	RewardPersen      float64              `json:"rewardPersen"`
 	PembagianAkad     map[string]SplitAkad `json:"pembagianAkad"`
+}
+
+type DaerahSettingInternal struct {
+	Daerah           string   `json:"daerah"`
+	RewardMinNominal int64    `json:"rewardMinNominal"`
+	RewardPersen     float64  `json:"rewardPersen"`
+	RewardJenisList  []string `json:"rewardJenisList"`
+	OutboundApiUrl   string   `json:"outboundApiUrl"`
+	OutboundApiKey   string   `json:"outboundApiKey"`
+	OutboundAutoPush bool     `json:"outboundAutoPush"`
+	WaProvider       string   `json:"waProvider"`
+	WaApiKey         string   `json:"waApiKey"`
+	WaCustomEndpoint string   `json:"waCustomEndpoint"`
+	WaAktif          bool     `json:"waAktif"`
+	WaTplCapaian     string   `json:"waTplCapaian"`
+	WaTplAkun        string   `json:"waTplAkun"`
+}
+
+type DaerahConfigClient struct {
+	Daerah            string   `json:"daerah"`
+	KabKota           string   `json:"kabKota"`
+	RewardMinNominal  int64    `json:"rewardMinNominal"`
+	RewardPersen      float64  `json:"rewardPersen"`
+	RewardJenisList   []string `json:"rewardJenisList"`
+	OutboundApiUrl    string   `json:"outboundApiUrl"`
+	HasOutboundApiKey bool     `json:"hasOutboundApiKey"`
+	OutboundAutoPush  bool     `json:"outboundAutoPush"`
+	WaProvider        string   `json:"waProvider"`
+	HasWaApiKey       bool     `json:"hasWaApiKey"`
+	WaCustomEndpoint  string   `json:"waCustomEndpoint"`
+	WaAktif           bool     `json:"waAktif"`
+	WaTplCapaian      string   `json:"waTplCapaian"`
+	WaTplAkun         string   `json:"waTplAkun"`
+}
+
+type OutboundSyncResult struct {
+	Attempted       bool   `json:"attempted"`
+	Success         bool   `json:"success"`
+	StatusCode      int    `json:"statusCode,omitempty"`
+	Message         string `json:"message"`
+	TotalHakDaerah  int64  `json:"totalHakDaerah,omitempty"`
+	JumlahTransaksi int    `json:"jumlahTransaksi,omitempty"`
 }
 
 type DaerahWaConfig struct {
@@ -176,6 +224,7 @@ type AdminMemberItem struct {
 	EstimasiReward int64            `json:"estimasiReward"`
 	RewardEligible bool             `json:"rewardEligible"`
 	PerJenis       map[string]int64 `json:"perJenis"`
+	PerLK          map[string]int64 `json:"perLK,omitempty"`
 }
 
 type LembagaDetail struct {
@@ -216,24 +265,27 @@ type ImportBatchItem struct {
 }
 
 type AdminDashboardData struct {
-	CurrentAdminRole    string                  `json:"currentAdminRole"`
-	CurrentAdminDaerah  string                  `json:"currentAdminDaerah"`
-	LembagaList         []string                `json:"lembagaList"`
-	LembagaDetails      []LembagaDetail         `json:"lembagaDetails"`
-	DaerahList          []string                `json:"daerahList"`
-	TargetDaerahList    []TargetDaerahItem      `json:"targetDaerahList"`
-	WaGatewayDaerah     []DaerahWaConfig        `json:"waGatewayDaerah"`
-	Members             []AdminMemberItem  `json:"members"`
-	TotalGlobal         int64              `json:"totalGlobal"`
-	TotalEstimasiReward int64              `json:"totalEstimasiReward"`
-	GlobalPerJenis      map[string]int64   `json:"globalPerJenis"`
-	PembagianHasil      PembagianHasil     `json:"pembagianHasil"`
-	PendingApplicants   []PendingApplicant `json:"pendingApplicants"`
-	Admins              []AdminAccount     `json:"admins"`
-	ImportBatches       []ImportBatchItem       `json:"importBatches"`
-	JenisList           []string                `json:"jenisList"`
-	JenisConfigs        []JenisPenghimpunanItem `json:"jenisConfigs"`
-	Settings            ClientSettings          `json:"settings"`
+	CurrentAdminRole    string                        `json:"currentAdminRole"`
+	CurrentAdminDaerah  string                        `json:"currentAdminDaerah"`
+	ActiveScope         string                        `json:"activeScope"`
+	LembagaList         []string                      `json:"lembagaList"`
+	LembagaDetails      []LembagaDetail               `json:"lembagaDetails"`
+	DaerahList          []string                      `json:"daerahList"`
+	DaerahConfigs       map[string]DaerahConfigClient `json:"daerahConfigs"`
+	TargetDaerahList    []TargetDaerahItem            `json:"targetDaerahList"`
+	WaGatewayDaerah     []DaerahWaConfig              `json:"waGatewayDaerah"`
+	Members             []AdminMemberItem             `json:"members"`
+	TotalGlobal         int64                         `json:"totalGlobal"`
+	TotalEstimasiReward int64                         `json:"totalEstimasiReward"`
+	GlobalPerJenis      map[string]int64              `json:"globalPerJenis"`
+	GlobalPerLK         map[string]int64              `json:"globalPerLK"`
+	PembagianHasil      PembagianHasil                `json:"pembagianHasil"`
+	PendingApplicants   []PendingApplicant            `json:"pendingApplicants"`
+	Admins              []AdminAccount                `json:"admins"`
+	ImportBatches       []ImportBatchItem             `json:"importBatches"`
+	JenisList           []string                      `json:"jenisList"`
+	JenisConfigs        []JenisPenghimpunanItem       `json:"jenisConfigs"`
+	Settings            ClientSettings                `json:"settings"`
 }
 
 type OrgInfo struct {
@@ -248,6 +300,8 @@ type MemberRiwayatItem struct {
 	Jenis   string `json:"jenis"`
 	Donatur string `json:"donatur"`
 	Nominal int64  `json:"nominal"`
+	Lk      string `json:"lk,omitempty"`
+	Lembaga string `json:"lembaga,omitempty"`
 }
 
 type MemberWeeklyItem struct {
@@ -277,6 +331,7 @@ type MemberPribadi struct {
 	PeringkatLembaga any                 `json:"peringkatLembaga"`
 	TotalDutaLembaga int                 `json:"totalDutaLembaga"`
 	PerJenis         map[string]int64    `json:"perJenis"`
+	PerLK            map[string]int64    `json:"perLK,omitempty"`
 	Riwayat          []MemberRiwayatItem `json:"riwayat"`
 	RiwayatMingguan  []MemberWeeklyItem  `json:"riwayatMingguan"`
 }

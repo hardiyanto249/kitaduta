@@ -235,17 +235,23 @@
           </div>
 
           <!-- KARTU ESTIMASI REWARD DUTA ZAKAT -->
-          <div id="member-reward-card" class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">🎁 Reward Duta Zakat (<span id="reward-persen-label">0%</span>)</span>
-                <span id="reward-status-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gray-200 text-gray-700">Memeriksa Syarat</span>
+          <div id="member-reward-card" class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">🎁 Reward Duta Zakat (<span id="reward-persen-label">0%</span>)</span>
+                  <span id="reward-status-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gray-200 text-gray-700">Memeriksa Syarat</span>
+                </div>
+                <p class="text-xs text-gray-600 mt-1" id="reward-syarat-desc">Syarat minimum penghimpunan: Rp 0</p>
               </div>
-              <p class="text-xs text-gray-600 mt-1" id="reward-syarat-desc">Syarat minimum penghimpunan: Rp 0</p>
+              <div class="sm:text-right">
+                <p class="text-[11px] font-semibold text-gray-500 uppercase">Estimasi Reward</p>
+                <p class="text-xl font-bold text-indigo-700" id="reward-nominal-val">Rp 0</p>
+              </div>
             </div>
-            <div class="sm:text-right">
-              <p class="text-[11px] font-semibold text-gray-500 uppercase">Estimasi Reward</p>
-              <p class="text-xl font-bold text-indigo-700" id="reward-nominal-val">Rp 0</p>
+            <div class="pt-2 border-t border-indigo-200/60 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="font-semibold text-gray-600">Akad dihitung reward:</span>
+              <div id="reward-jenis-badges" class="flex flex-wrap gap-1"></div>
             </div>
           </div>
 
@@ -262,6 +268,7 @@
           <div class="pt-4 border-t border-gray-100">
             <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Rincian Capaian Per Jenis Penghimpunan</h3>
             <div id="pribadi-jenis-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+            <div id="member-lk-summary-bar" class="hidden mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2 text-xs"></div>
           </div>
         </div>
       </section>
@@ -483,7 +490,15 @@
             <span id="admin-scope-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Panel Kendali Penghimpunan, Mitra & Distribusi</span>
           </div>
         </div>
-        <div class="flex items-center space-x-3 sm:space-x-4">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div id="admin-scope-wrapper" class="flex items-center">
+            <select id="admin-scope-selector" onchange="changeAdminScope(this.value)"
+              class="hidden text-xs font-semibold bg-slate-800 border border-emerald-500/50 text-emerald-300 px-3 py-1.5 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">
+            </select>
+            <span id="admin-scope-locked" class="hidden text-xs font-semibold bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-xl">
+              📍 <span id="admin-scope-locked-text">-</span>
+            </span>
+          </div>
           <div class="hidden sm:flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span class="text-xs text-slate-300">Halo, <strong id="admin-name-display" class="text-white">Admin</strong></span>
@@ -581,6 +596,7 @@
           </div>
           <div id="admin-global-jenis-grid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
         </div>
+        <div id="admin-lk-summary-bar" class="hidden px-6 py-3 bg-slate-50 border-t border-gray-200 flex flex-wrap items-center gap-2 text-xs"></div>
       </div>
 
       <!-- PANEL PEMBAGIAN HASIL PER 6 JENIS PENGHIMPUNAN (LAZ MITRA • DAERAH • WILAYAH) -->
@@ -657,7 +673,7 @@
           <nav class="p-2.5 flex flex-row lg:flex-col gap-1.5 overflow-x-auto">
             <button type="button" onclick="switchAdminTab('import')" id="tab-btn-import"
               class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 text-white shadow-sm transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>📥</span><span>1. Impor Rekap</span></span>
+              <span class="flex items-center gap-2.5"><span>📥</span><span>1. Impor &amp; Input Rekap</span></span>
             </button>
             <button type="button" onclick="switchAdminTab('members')" id="tab-btn-members"
               class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition whitespace-nowrap">
@@ -681,8 +697,69 @@
 
         <!-- Kontainer Konten Tab di Sebelah Kanan -->
         <div class="flex-1 w-full min-w-0">
-          <!-- TAB 1: IMPOR REKAP EXCEL / CSV + RIWAYAT BATCH ROLLBACK -->
+          <!-- TAB 1: INPUT LANGSUNG + IMPOR REKAP EXCEL / CSV + RIWAYAT BATCH ROLLBACK -->
           <div id="admin-tab-import" class="space-y-6">
+            <!-- FORM INPUT PENGHIMPUNAN LANGSUNG -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+              <div class="px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-700 text-white">
+                <h3 class="text-base sm:text-lg font-bold">✍️ Input Penghimpunan Langsung</h3>
+                <p class="text-xs text-sky-100 mt-0.5">Tambahkan catatan penghimpunan baru secara langsung. Dana <strong>Hak Daerah</strong> otomatis diteruskan ke aplikasi tujuan via Outbound REST API jika aktif.</p>
+              </div>
+              <form id="manual-penghimpunan-form" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Kabupaten/Kota / Daerah</label>
+                  <select id="man-kabKota" required class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-sky-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Mitra Lembaga</label>
+                  <select id="man-lembaga" required class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-sky-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">ID Duta Lembaga</label>
+                  <input type="text" id="man-idDuta" required maxlength="40" placeholder="Contoh: DZ-001"
+                    class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-sky-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Penghimpunan</label>
+                  <select id="man-jenis" required class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-sky-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Nominal (Rp)</label>
+                  <input type="number" id="man-nominal" required min="1" step="1000" placeholder="500000"
+                    class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-sky-500 font-semibold">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal</label>
+                  <input type="date" id="man-tanggal"
+                    class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-sky-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Lembaga Kemanusiaan / LK <span class="font-normal text-gray-400">(Opsional)</span></label>
+                  <select id="man-lk" class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-sky-500">
+                    <option value="">-- LAZ Utama (Non-LK) --</option>
+                    <option value="SPM">LK-02: SPM</option>
+                    <option value="ADARA">LK-01: ADARA (Adara Relief)</option>
+                    <option value="MDR">LM-01: MDR (Mandiri LK)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Donatur / Keterangan</label>
+                  <input type="text" id="man-donatur" maxlength="100" placeholder="Contoh: Hamba Allah / Bantuan Palestina"
+                    class="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-sky-500">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100">
+                  <label class="inline-flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" id="man-send-wa" class="w-4 h-4 text-sky-600 rounded border-gray-300">
+                    <span class="text-xs font-semibold text-gray-700">Kirim notifikasi update capaian via WhatsApp ke Duta terkait</span>
+                  </label>
+                  <button type="submit" id="btn-manual-penghimpunan"
+                    class="bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold py-2.5 px-5 rounded-xl shadow-sm transition whitespace-nowrap">
+                    + Simpan &amp; Kirim Hak Daerah
+                  </button>
+                </div>
+              </form>
+            </div>
+
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
               <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -1008,6 +1085,165 @@
 
           <!-- TAB 5: PENGATURAN SISTEM, REWARD, PEMBAGIAN AKAD, WHATSAPP & MULTI-ADMIN -->
           <div id="admin-tab-settings" class="hidden space-y-6">
+            <!-- PENGATURAN GRANULAR PER DAERAH: REWARD, CEKLIS AKAD, OUTBOUND API HAK DAERAH, WA GATEWAY & TEMPLATE -->
+            <form id="daerah-settings-form" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+              <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold">🏛️ Pengaturan Daerah: Reward, Outbound API &amp; WhatsApp Gateway</h3>
+                  <p class="text-xs text-indigo-100 mt-0.5">Masing-masing Kabupaten/Kota mengatur syarat &amp; ceklis akad reward, Outbound REST API Hak Daerah, serta WA Gateway &amp; Template pesan sendiri.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select id="daerah-cfg-selector" onchange="loadDaerahConfigIntoForm(this.value)"
+                    class="text-xs font-semibold bg-white text-indigo-950 px-3 py-2 rounded-xl outline-none shadow-xs">
+                  </select>
+                </div>
+              </div>
+
+              <div class="p-6 space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <!-- 1. Syarat & Checklist Reward Duta -->
+                  <div class="space-y-4 bg-indigo-50/40 p-5 rounded-xl border border-indigo-100">
+                    <h4 class="text-sm font-bold text-indigo-950">1. Syarat &amp; Ketentuan Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Minimum Penghimpunan (Rp)</label>
+                        <input type="number" id="daerah-rewardMin" min="0" step="100000" required
+                          class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold">
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Persentase Reward (%)</label>
+                        <input type="number" id="daerah-rewardPersen" min="0" max="100" step="0.5" required
+                          class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold text-indigo-700">
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-gray-700">Cakupan Jenis Penghimpunan yang Dihitung Reward:</label>
+                        <button type="button" onclick="toggleAllRewardJenis(true)" class="text-[11px] font-semibold text-indigo-600 hover:underline">Pilih Semua</button>
+                      </div>
+                      <div id="daerah-reward-jenis-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                      <p class="text-[11px] text-gray-500 mt-2">
+                        Reward diberikan hanya jika total akumulasi dari <strong>jenis yang dicentang</strong> mencapai nominal minimum di atas.
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- 2. REST API Outbound — Kirim Dana Hak Daerah -->
+                  <div class="space-y-4 bg-sky-50/50 p-5 rounded-xl border border-sky-200/80">
+                    <h4 class="text-sm font-bold text-sky-950">2. REST API Outbound — Kirim Dana Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">URL Endpoint Aplikasi Tujuan (HTTP POST JSON)</label>
+                      <input type="url" id="daerah-outboundUrl" placeholder="https://aplikasi-lain.example.com/api/hak-daerah"
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-sky-500 font-mono">
+                      <p class="text-[11px] text-gray-500 mt-1">Setiap ada input/impor penghimpunan di wilayah ini, nominal <strong>Hak Daerah</strong> akan otomatis dikirim ke URL ini.</p>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">API Key / Bearer Token Aplikasi Tujuan <span class="font-normal text-gray-400">(Opsional)</span></label>
+                      <input type="password" id="daerah-outboundKey" autocomplete="new-password"
+                        placeholder="Kosongkan jika tidak ingin mengubah token..."
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-sky-500 font-mono">
+                      <p id="daerah-outbound-key-status" class="text-[11px] text-gray-500 mt-1"></p>
+                    </div>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer">
+                      <input type="checkbox" id="daerah-outboundAuto" checked class="w-4 h-4 text-sky-600 rounded border-gray-300">
+                      <span class="text-xs font-semibold text-sky-900">Otomatis kirim data Hak Daerah saat ada penghimpunan baru</span>
+                    </label>
+                    <div class="pt-2 flex flex-wrap gap-2">
+                      <button type="button" onclick="handleTestOutboundApi()" id="btn-test-outbound"
+                        class="px-3.5 py-2 text-xs font-semibold bg-white hover:bg-gray-50 text-sky-800 border border-sky-300 rounded-xl transition">
+                        🔌 Tes Koneksi API Tujuan
+                      </button>
+                      <button type="button" onclick="handleSyncHakDaerahNow()" id="btn-sync-outbound"
+                        class="px-3.5 py-2 text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white rounded-xl transition">
+                        🚀 Sinkronkan Hak Daerah Sekarang
+                      </button>
+                    </div>
+                    <div id="outbound-sync-feedback" class="hidden text-xs p-2.5 rounded-lg border"></div>
+                  </div>
+                </div>
+
+                <!-- 3 & 4. WA Gateway & Template Pesan WA Per Daerah -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-gray-200">
+                  <div class="lg:col-span-5 space-y-4 bg-emerald-50/40 p-5 rounded-xl border border-emerald-200/80">
+                    <div>
+                      <h4 class="text-sm font-bold text-emerald-950">3. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
+                      <p class="text-[11px] text-emerald-800 mt-0.5">Konfigurasi WA Gateway khusus wilayah ini (tersinkron dengan panel WA Gateway 8 Daerah).</p>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Provider WhatsApp Gateway</label>
+                      <select id="daerah-waProvider" onchange="updateDaerahWaEndpointPlaceholder()"
+                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-emerald-500">
+                        <option value="starsender">StarSender (api.starsender.online)</option>
+                        <option value="fonnte">Fonnte (api.fonnte.com)</option>
+                        <option value="onesender">OneSender (sender.api-wa.my.id)</option>
+                        <option value="wablas">Wablas / Wablast (wablas.com)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">API Key / Device Token WA Daerah</label>
+                      <input type="password" id="daerah-waApiKey" autocomplete="new-password"
+                        placeholder="Masukkan API Key WA khusus wilayah ini..."
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                      <p id="daerah-wa-key-status" class="text-[11px] mt-1 rounded-lg px-2.5 py-1.5 border"></p>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Custom Endpoint URL WA <span class="font-normal text-gray-400">(Opsional)</span></label>
+                      <input type="url" id="daerah-waCustomEndpoint" placeholder="Kosongkan untuk memakai URL default provider"
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-gray-500 mt-1" id="daerah-wa-endpoint-hint"></p>
+                    </div>
+                    <div class="pt-2 border-t border-emerald-200/70">
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Uji Coba Kirim WA Gateway Wilayah Ini</label>
+                      <div class="flex gap-2">
+                        <input type="text" id="daerah-test-wa-number" placeholder="081234567890"
+                          class="flex-1 px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                        <button type="button" onclick="handleTestDaerahWaFromForm()" id="btn-test-daerah-wa-form"
+                          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition whitespace-nowrap">
+                          Kirim Tes WA
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="lg:col-span-7 space-y-4 bg-teal-50/40 p-5 rounded-xl border border-teal-200/80">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h4 class="text-sm font-bold text-teal-950">4. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
+                        <p class="text-[11px] text-teal-800">Sesuaikan redaksi pesan WhatsApp khusus untuk wilayah ini.</p>
+                      </div>
+                      <button type="button" onclick="resetDaerahWaTemplatesToDefault()"
+                        class="text-xs font-semibold text-teal-900 bg-white hover:bg-teal-50 border border-teal-300 px-3 py-1.5 rounded-xl transition self-start sm:self-center">
+                        ↺ Kembalikan Redaksi Bawaan
+                      </button>
+                    </div>
+                    <div class="bg-white border border-teal-200 rounded-xl p-2.5 text-[11px] text-teal-900 leading-relaxed">
+                      <strong>Variabel:</strong>
+                      <code>{nama}</code>, <code>{tanggal}</code>, <code>{kab_kota}</code>, <code>{daerah}</code>, <code>{lembaga}</code>, <code>{id_duta}</code>, <code>{id_org}</code>, <code>{no_wa}</code>, <code>{terkumpul}</code>, <code>{target}</code>, <code>{persen}</code>, <code>{sisa}</code>, <code>{info_reward}</code>, <code>{rincian_akad}</code>, <code>{total_global}</code>, <code>{url_portal}</code>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">1. Pesan Update Capaian Penghimpunan</label>
+                        <textarea id="daerah-tplCapaian" rows="8"
+                          class="w-full p-3 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500 font-mono leading-relaxed"></textarea>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">2. Pesan Info Akun Login Member</label>
+                        <textarea id="daerah-tplAkun" rows="8"
+                          class="w-full p-3 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500 font-mono leading-relaxed"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex justify-end pt-2 border-t border-gray-100">
+                  <button type="submit" id="btn-save-daerah-settings"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2.5 px-6 rounded-xl shadow-sm transition">
+                    Simpan Seluruh Pengaturan Daerah
+                  </button>
+                </div>
+              </div>
+            </form>
+
             <form id="settings-form" class="space-y-6">
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Kartu Integrasi WhatsApp Gateway -->
@@ -1062,6 +1298,27 @@
                       <input type="url" id="set-customEndpoint" placeholder="Kosongkan untuk memakai URL default provider"
                         class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
                       <p class="text-[11px] text-gray-400 mt-1" id="endpoint-hint">Wajib diisi jika menggunakan domain server Wablas/OneSender khusus.</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100 space-y-3">
+                      <p class="text-xs font-bold text-slate-800">🔌 Fallback Outbound REST API Global (Provinsi)</p>
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">URL Outbound Default Provinsi <span class="font-normal text-gray-400">(Jika URL Daerah kosong)</span></label>
+                        <input type="url" id="set-outboundApiUrl" placeholder="https://aplikasi-pusat.example.com/api/hak-daerah"
+                          class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Token Outbound Default Provinsi <span class="font-normal text-gray-400">(Opsional)</span></label>
+                        <input type="password" id="set-outboundApiKey" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah..."
+                          class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                      </div>
+                      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-1">
+                        <p class="font-bold text-slate-900">Ringkasan Endpoint REST API:</p>
+                        <p>• <strong>GET</strong> <code>/api?action=getHakDaerah&amp;api_key=...&amp;kab_kota=...</code></p>
+                        <p>• <strong>GET</strong> <code>/api?action=getStats&amp;api_key=...</code> &amp; <code>getMember</code></p>
+                        <p>• <strong>POST</strong> <code>/api</code> (<code>addPenghimpunan</code>, <code>addPenghimpunanBatch</code>, <code>inputTransaksi</code>)</p>
+                        <p>• <strong>Outbound POST</strong>: <code>action: "receiveHakDaerah"</code> ke URL aplikasi tujuan.</p>
+                      </div>
                     </div>
 
                     <div class="pt-2 border-t border-gray-100">
@@ -1570,6 +1827,7 @@
     let currentMemberSession = null;
     let currentSessionToken = '';
     let currentAdminPhone = '';
+    let activeAdminScope = 'ALL';
     let activeLeaderboardScope = 'global';
 
     // Perbaikan F-03: Helper escaping HTML untuk mencegah Stored XSS di seluruh tabel dinamis
@@ -1995,23 +2253,33 @@
       document.getElementById('pribadi-persen').textContent = p.persentase + '%';
       document.getElementById('pribadi-bar').style.width = p.persentase + '%';
 
-      const rw = p.reward || { eligible: false, minSyarat: 0, persen: 0, estimasiReward: 0, kurangMinimum: 0 };
+      const rw = p.reward || { eligible: false, minSyarat: 0, persen: 0, estimasiReward: 0, kurangMinimum: 0, nominalDasarReward: 0, jenisIncluded: [] };
       document.getElementById('reward-persen-label').textContent = rw.persen + '%';
       document.getElementById('reward-nominal-val').textContent = formatRupiah(rw.estimasiReward);
       const rwBadge = document.getElementById('reward-status-badge');
       const rwDesc = document.getElementById('reward-syarat-desc');
       const rwCard = document.getElementById('member-reward-card');
+      const rwJenisBadges = document.getElementById('reward-jenis-badges');
+      const daerahLbl = p.daerah ? `Ketentuan ${p.daerah}: ` : '';
+      const dasarNom = rw.nominalDasarReward !== undefined ? rw.nominalDasarReward : p.terkumpul;
+
+      if (rwJenisBadges) {
+        const jList = Array.isArray(rw.jenisIncluded) ? rw.jenisIncluded : [];
+        rwJenisBadges.innerHTML = jList.length > 0
+          ? jList.map(j => `<span class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-700 font-semibold">${escapeHtml(j)}</span>`).join('')
+          : '<span class="text-red-600 font-semibold">Belum ada jenis penghimpunan dipilih oleh admin daerah</span>';
+      }
 
       if (rw.eligible) {
-        rwCard.className = 'p-4 rounded-xl border border-indigo-200 bg-indigo-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        rwCard.className = 'p-4 rounded-xl border border-indigo-200 bg-indigo-50/70 space-y-2.5';
         rwBadge.textContent = 'Memenuhi Syarat';
         rwBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-600 text-white';
-        rwDesc.textContent = `Syarat minimum ${formatRupiah(rw.minSyarat)} terpenuhi • Reward ${rw.persen}% dari total capaian`;
+        rwDesc.textContent = `${daerahLbl}Minimum ${formatRupiah(rw.minSyarat)} terpenuhi (Terhitung: ${formatRupiah(dasarNom)}) • Reward ${rw.persen}%`;
       } else {
-        rwCard.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        rwCard.className = 'p-4 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2.5';
         rwBadge.textContent = 'Belum Memenuhi Syarat';
         rwBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-200 text-amber-900';
-        rwDesc.textContent = `Minimum penghimpunan ${formatRupiah(rw.minSyarat)} • Kurang ${formatRupiah(rw.kurangMinimum)} lagi untuk mendapatkan reward ${rw.persen}%`;
+        rwDesc.textContent = `${daerahLbl}Minimum ${formatRupiah(rw.minSyarat)} • Terhitung: ${formatRupiah(dasarNom)} • Kurang ${formatRupiah(rw.kurangMinimum)} lagi`;
       }
 
       if (Array.isArray(data.jenisList)) {
@@ -2034,6 +2302,18 @@
       if (filterJenisSel) {
         filterJenisSel.innerHTML = `<option value="ALL">Semua Jenis (${JENIS_PENGHIMPUNAN_LIST.length} Akad)</option>` +
           JENIS_PENGHIMPUNAN_LIST.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+      }
+      const memberLkBar = document.getElementById('member-lk-summary-bar');
+      if (memberLkBar) {
+        const pLK = p.perLK || {};
+        const lkKeys = ['SPM', 'ADARA', 'MDR'].filter(k => (Number(pLK[k]) || 0) > 0);
+        if (lkKeys.length > 0) {
+          memberLkBar.innerHTML = '<span class="font-bold text-gray-500 uppercase text-[11px]">🌍 Penyaluran LK:</span>' +
+            lkKeys.map(k => `<span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 font-semibold">${k}: ${formatRupiah(pLK[k])}</span>`).join('');
+          memberLkBar.classList.remove('hidden');
+        } else {
+          memberLkBar.classList.add('hidden');
+        }
       }
 
       const g = data.global;
@@ -2103,10 +2383,13 @@
       filtered.forEach(item => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-gray-50 transition';
+        const lkBadge = item.lk
+          ? ` <span class="ml-1 px-2 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-200 rounded-md">LK: ${escapeHtml(item.lk)}</span>`
+          : '';
         tr.innerHTML = `
           <td class="py-3.5 px-4 text-gray-600 whitespace-nowrap">${escapeHtml(item.tanggal)}</td>
           <td class="py-3.5 px-4 whitespace-nowrap">
-            <span class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-md">${escapeHtml(item.jenis)}</span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-md">${escapeHtml(item.jenis)}</span>${lkBadge}
           </td>
           <td class="py-3.5 px-4 font-medium text-gray-900">${escapeHtml(item.donatur)}</td>
           <td class="py-3.5 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
@@ -2602,8 +2885,13 @@
       document.getElementById('admin-section').classList.remove('hidden');
 
       const isAdminDaerah = adminData.currentAdminRole === 'admin_daerah' && Boolean(adminData.currentAdminDaerah);
+      activeAdminScope = adminData.activeScope || (isAdminDaerah ? adminData.currentAdminDaerah : 'ALL');
       const roleBadgeEl = document.getElementById('admin-role-badge');
       const scopeSubEl = document.getElementById('admin-scope-subtitle');
+      const scopeSel = document.getElementById('admin-scope-selector');
+      const scopeLocked = document.getElementById('admin-scope-locked');
+      const scopeLockedText = document.getElementById('admin-scope-locked-text');
+
       if (roleBadgeEl) {
         roleBadgeEl.textContent = isAdminDaerah ? `Admin • ${adminData.currentAdminDaerah}` : 'Super Admin';
         roleBadgeEl.className = isAdminDaerah
@@ -2613,7 +2901,26 @@
       if (scopeSubEl) {
         scopeSubEl.textContent = isAdminDaerah
           ? `Cakupan Duta Daerah: ${adminData.currentAdminDaerah}`
-          : 'Panel Kendali Penghimpunan, Mitra & Distribusi (Semua Daerah)';
+          : (activeAdminScope !== 'ALL'
+            ? `Filter Wilayah Aktif: ${activeAdminScope}`
+            : 'Panel Kendali Penghimpunan, Mitra & Distribusi (Semua Daerah)');
+      }
+      if (scopeSel && scopeLocked) {
+        if (isAdminDaerah) {
+          scopeSel.classList.add('hidden');
+          scopeLocked.classList.remove('hidden');
+          if (scopeLockedText) scopeLockedText.textContent = adminData.currentAdminDaerah;
+        } else {
+          scopeLocked.classList.add('hidden');
+          scopeSel.classList.remove('hidden');
+          const allDaerahScope = adminData.daerahList || [
+            'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
+            'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
+          ];
+          scopeSel.innerHTML = '<option value="ALL">🌐 Semua Wilayah (8 Kab/Kota)</option>' +
+            allDaerahScope.map(d => `<option value="${escapeHtml(d)}">📍 ${escapeHtml(d)}</option>`).join('');
+          scopeSel.value = activeAdminScope || 'ALL';
+        }
       }
 
       const tabLembagaBtn = document.getElementById('tab-btn-lembaga');
@@ -2631,11 +2938,26 @@
       document.getElementById('admin-stat-reward').textContent = formatRupiah(adminData.totalEstimasiReward || 0);
 
       renderAdminGlobalJenisSection(adminData.globalPerJenis || {}, adminData.totalGlobal || 0);
+      const adminLkBar = document.getElementById('admin-lk-summary-bar');
+      if (adminLkBar) {
+        const gLK = adminData.globalPerLK || {};
+        const totalLK = (Number(gLK.SPM) || 0) + (Number(gLK.ADARA) || 0) + (Number(gLK.MDR) || 0);
+        if (totalLK > 0) {
+          adminLkBar.innerHTML = `<span class="font-bold text-slate-600 uppercase text-[11px]">🌍 Rekap Lembaga Kemanusiaan (LK):</span>
+            <span class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 font-semibold">SPM: ${formatRupiah(gLK.SPM || 0)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-pink-50 text-pink-800 border border-pink-200 font-semibold">ADARA: ${formatRupiah(gLK.ADARA || 0)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">MDR: ${formatRupiah(gLK.MDR || 0)}</span>`;
+          adminLkBar.classList.remove('hidden');
+        } else {
+          adminLkBar.classList.add('hidden');
+        }
+      }
       renderAdminSplitTable(adminData.pembagianHasil || { perJenis: {}, ringkasan: {} });
       renderAdminTargetDaerahSection(adminData.targetDaerahList || []);
       renderSettingsTargetDaerahTable(adminData.targetDaerahList || []);
 
       const selectImport = document.getElementById('import-lembaga');
+      const selectManLembaga = document.getElementById('man-lembaga');
       const selectImportMember = document.getElementById('import-member-lembaga');
       const selectMember = document.getElementById('m-lembaga');
       const selectEditMember = document.getElementById('edit-lembaga');
@@ -2643,6 +2965,7 @@
       const prevFilterVal = selectFilterLembaga.value || 'ALL';
 
       selectImport.innerHTML = '';
+      if (selectManLembaga) selectManLembaga.innerHTML = '';
       if (selectImportMember) selectImportMember.innerHTML = '';
       selectMember.innerHTML = '';
       selectEditMember.innerHTML = '';
@@ -2651,6 +2974,7 @@
       adminData.lembagaList.forEach(lbg => {
         const safeLbg = escapeHtml(lbg);
         selectImport.innerHTML += `<option value="${safeLbg}">${safeLbg}</option>`;
+        if (selectManLembaga) selectManLembaga.innerHTML += `<option value="${safeLbg}">${safeLbg}</option>`;
         if (selectImportMember) selectImportMember.innerHTML += `<option value="${safeLbg}">${safeLbg}</option>`;
         selectMember.innerHTML += `<option value="${safeLbg}">${safeLbg}</option>`;
         selectEditMember.innerHTML += `<option value="${safeLbg}">${safeLbg}</option>`;
@@ -2658,29 +2982,63 @@
       });
       selectFilterLembaga.value = prevFilterVal;
 
+      const selectManJenis = document.getElementById('man-jenis');
+      if (selectManJenis) {
+        selectManJenis.innerHTML = JENIS_PENGHIMPUNAN_LIST.map(j => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join('');
+      }
+      const manTglEl = document.getElementById('man-tanggal');
+      if (manTglEl && !manTglEl.value) {
+        manTglEl.value = new Date().toISOString().slice(0, 10);
+      }
+
       const daerahList = adminData.daerahList || [
         'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
         'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
       ];
+      const selectManDaerah = document.getElementById('man-kabKota');
       const selectAddDaerah = document.getElementById('m-daerah');
       const selectEditDaerah = document.getElementById('edit-daerah');
       const selectFilterDaerah = document.getElementById('filter-member-daerah');
       const prevDaerahFilter = selectFilterDaerah ? (selectFilterDaerah.value || 'ALL') : 'ALL';
+      if (selectManDaerah) selectManDaerah.innerHTML = '';
       if (selectAddDaerah) selectAddDaerah.innerHTML = isAdminDaerah ? '' : '<option value="">-- Pilih Daerah --</option>';
       if (selectEditDaerah) selectEditDaerah.innerHTML = isAdminDaerah ? '' : '<option value="">-- Pilih Daerah --</option>';
       if (selectFilterDaerah) selectFilterDaerah.innerHTML = isAdminDaerah ? '' : '<option value="ALL">Semua Daerah</option>';
       daerahList.forEach(d => {
         const safeD = escapeHtml(d);
+        if (selectManDaerah) selectManDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
         if (selectAddDaerah) selectAddDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
         if (selectEditDaerah) selectEditDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
         if (selectFilterDaerah) selectFilterDaerah.innerHTML += `<option value="${safeD}">${safeD}</option>`;
       });
       if (isAdminDaerah && adminData.currentAdminDaerah) {
+        if (selectManDaerah) selectManDaerah.value = adminData.currentAdminDaerah;
         if (selectAddDaerah) selectAddDaerah.value = adminData.currentAdminDaerah;
         if (selectEditDaerah) selectEditDaerah.value = adminData.currentAdminDaerah;
         if (selectFilterDaerah) selectFilterDaerah.value = adminData.currentAdminDaerah;
-      } else if (selectFilterDaerah) {
-        selectFilterDaerah.value = prevDaerahFilter;
+      } else {
+        if (selectManDaerah && activeAdminScope && activeAdminScope !== 'ALL') {
+          selectManDaerah.value = activeAdminScope;
+        }
+        if (selectFilterDaerah) selectFilterDaerah.value = prevDaerahFilter;
+      }
+
+      // Populate selector Pengaturan Per Daerah (Reward, Outbound API, WA Gateway, Template WA)
+      const daerahCfgSel = document.getElementById('daerah-cfg-selector');
+      if (daerahCfgSel && adminData.daerahConfigs) {
+        const prevCfg = daerahCfgSel.value;
+        const cfgKeys = Object.keys(adminData.daerahConfigs);
+        daerahCfgSel.innerHTML = cfgKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+        if (isAdminDaerah && adminData.currentAdminDaerah) {
+          daerahCfgSel.value = adminData.currentAdminDaerah;
+        } else if (prevCfg && adminData.daerahConfigs[prevCfg]) {
+          daerahCfgSel.value = prevCfg;
+        } else if (activeAdminScope !== 'ALL' && adminData.daerahConfigs[activeAdminScope]) {
+          daerahCfgSel.value = activeAdminScope;
+        } else if (cfgKeys.length > 0) {
+          daerahCfgSel.value = cfgKeys[0];
+        }
+        loadDaerahConfigIntoForm(daerahCfgSel.value);
       }
 
       renderImportBatchesTable(adminData.importBatches || []);
@@ -2717,6 +3075,15 @@
           restHint.innerHTML = '⚠️ REST API Key belum diisi. Tanpa key ini, endpoint REST API tidak bisa diakses sistem mitra.';
         }
         document.getElementById('set-customEndpoint').value = s.customEndpoint || '';
+        const setOutUrl = document.getElementById('set-outboundApiUrl');
+        const setOutKey = document.getElementById('set-outboundApiKey');
+        if (setOutUrl) setOutUrl.value = s.outboundApiUrl || '';
+        if (setOutKey) {
+          setOutKey.value = '';
+          setOutKey.placeholder = s.hasOutboundApiKey
+            ? '✅ Token Outbound Provinsi tersimpan. Isi hanya jika ingin mengganti.'
+            : 'Kosongkan jika tidak ingin mengubah...';
+        }
         document.getElementById('set-urlPortal').value = s.urlPortal || '';
         document.getElementById('set-namaOrganisasi').value = s.namaOrganisasi || '';
         document.getElementById('set-namaKetua').value = s.namaKetua || '';
@@ -2738,6 +3105,322 @@
       document.getElementById('set-tplAktivasi').value = DEFAULT_WA_TEMPLATES_UI.aktivasi;
       document.getElementById('set-tplAkun').value = DEFAULT_WA_TEMPLATES_UI.akun;
       alert('Redaksi template pesan dikembalikan ke bawaan. Klik "Simpan Seluruh Pengaturan" untuk menerapkan.');
+    }
+
+    // ==========================================
+    // SCOPE SWITCHER, PENGATURAN DAERAH, OUTBOUND API & INPUT MANUAL
+    // ==========================================
+    function changeAdminScope(newScope) {
+      activeAdminScope = newScope || 'ALL';
+      const scopeSel = document.getElementById('admin-scope-selector');
+      if (scopeSel) scopeSel.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(adminData) {
+          if (scopeSel) scopeSel.disabled = false;
+          if (adminData) renderAdminPortal(adminData);
+        })
+        .withFailureHandler(function(err) {
+          if (scopeSel) scopeSel.disabled = false;
+          alert((err && err.message) ? err.message : 'Gagal memuat data untuk wilayah terpilih.');
+        })
+        .getAdminDashboardData(currentSessionToken, activeAdminScope);
+    }
+
+    function loadDaerahConfigIntoForm(daerah) {
+      if (!currentAdminData || !currentAdminData.daerahConfigs || !daerah) return;
+      const cfg = currentAdminData.daerahConfigs[daerah] || {
+        daerah: daerah,
+        rewardMinNominal: 5000000,
+        rewardPersen: 5,
+        rewardJenisList: [...JENIS_PENGHIMPUNAN_LIST],
+        outboundApiUrl: '',
+        hasOutboundApiKey: false,
+        outboundAutoPush: true,
+        waProvider: 'starsender',
+        hasWaApiKey: false,
+        waCustomEndpoint: '',
+        waTplCapaian: DEFAULT_WA_TEMPLATES_UI.capaian,
+        waTplAkun: DEFAULT_WA_TEMPLATES_UI.akun
+      };
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('daerah-cfg-label', daerah);
+      setTxt('daerah-outbound-label', daerah);
+      setTxt('daerah-wa-label', daerah);
+      setTxt('daerah-tpl-label', daerah);
+
+      document.getElementById('daerah-rewardMin').value = cfg.rewardMinNominal !== undefined ? cfg.rewardMinNominal : 5000000;
+      document.getElementById('daerah-rewardPersen').value = cfg.rewardPersen !== undefined ? cfg.rewardPersen : 5;
+
+      const wrapChecklist = document.getElementById('daerah-reward-jenis-checklist');
+      if (wrapChecklist) {
+        wrapChecklist.innerHTML = '';
+        const activeSet = new Set((cfg.rewardJenisList || JENIS_PENGHIMPUNAN_LIST).map(x => String(x).toLowerCase()));
+        JENIS_PENGHIMPUNAN_LIST.forEach((jenis, idx) => {
+          const checked = activeSet.has(jenis.toLowerCase()) ? 'checked' : '';
+          const lbl = document.createElement('label');
+          lbl.className = 'flex items-center space-x-2 bg-white px-3 py-2 rounded-lg border border-indigo-200/80 cursor-pointer hover:bg-indigo-50/40 transition';
+          lbl.innerHTML = `
+            <input type="checkbox" id="daerah-reward-jenis-${idx}" value="${escapeHtml(jenis)}" ${checked}
+              class="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500">
+            <span class="text-xs font-medium text-gray-800">${escapeHtml(jenis)}</span>
+          `;
+          wrapChecklist.appendChild(lbl);
+        });
+      }
+
+      document.getElementById('daerah-outboundUrl').value = cfg.outboundApiUrl || '';
+      const outKeyEl = document.getElementById('daerah-outboundKey');
+      outKeyEl.value = '';
+      outKeyEl.placeholder = cfg.hasOutboundApiKey
+        ? '✅ Token aplikasi tujuan tersimpan. Isi hanya jika ingin mengganti.'
+        : 'Opsional: Bearer token / API Key aplikasi tujuan';
+      document.getElementById('daerah-outbound-key-status').textContent = cfg.hasOutboundApiKey
+        ? '🔒 Token aplikasi tujuan sudah tersimpan aman di server.'
+        : 'Jika aplikasi tujuan butuh autentikasi, masukkan API Key / Bearer Token di sini.';
+      document.getElementById('daerah-outboundAuto').checked = cfg.outboundAutoPush !== false;
+      const fb = document.getElementById('outbound-sync-feedback');
+      if (fb) fb.classList.add('hidden');
+
+      document.getElementById('daerah-waProvider').value = cfg.waProvider || 'starsender';
+      const waKeyEl = document.getElementById('daerah-waApiKey');
+      waKeyEl.value = '';
+      const waKeyStatus = document.getElementById('daerah-wa-key-status');
+      if (cfg.hasWaApiKey) {
+        waKeyEl.placeholder = `✅ API Key WA ${daerah} sudah tersimpan. Isi hanya jika ingin mengganti.`;
+        waKeyStatus.className = 'text-[11px] mt-1 rounded-lg px-2.5 py-1.5 border bg-green-50 border-green-200 text-green-700';
+        waKeyStatus.textContent = `🔒 API Key WA Gateway khusus ${daerah} aktif.`;
+      } else {
+        waKeyEl.placeholder = `⚠️ Masukkan API Key WA khusus ${daerah}...`;
+        waKeyStatus.className = 'text-[11px] mt-1 rounded-lg px-2.5 py-1.5 border bg-amber-50 border-amber-200 text-amber-800';
+        waKeyStatus.textContent = `⚠️ API Key WA untuk ${daerah} belum diisi (fallback ke gateway global jika ada).`;
+      }
+      document.getElementById('daerah-waCustomEndpoint').value = cfg.waCustomEndpoint || '';
+      document.getElementById('daerah-tplCapaian').value = cfg.waTplCapaian || DEFAULT_WA_TEMPLATES_UI.capaian;
+      document.getElementById('daerah-tplAkun').value = cfg.waTplAkun || DEFAULT_WA_TEMPLATES_UI.akun;
+      updateDaerahWaEndpointPlaceholder();
+    }
+
+    function updateDaerahWaEndpointPlaceholder() {
+      const prov = document.getElementById('daerah-waProvider').value;
+      const input = document.getElementById('daerah-waCustomEndpoint');
+      const hint = document.getElementById('daerah-wa-endpoint-hint');
+      if (!input || !hint) return;
+      if (prov === 'onesender') {
+        input.placeholder = 'Default: https://sender.api-wa.my.id/api/v1/messages';
+        hint.textContent = 'Isi jika menggunakan domain/server OneSender pribadi.';
+      } else if (prov === 'wablas') {
+        input.placeholder = 'Default: https://pati.wablas.com/api/send-message';
+        hint.textContent = 'Sesuaikan subdomain server Wablas akun daerah Anda.';
+      } else if (prov === 'fonnte') {
+        input.placeholder = 'Default: https://api.fonnte.com/send';
+        hint.textContent = 'Biarkan kosong untuk server standar Fonnte.';
+      } else {
+        input.placeholder = 'Default: https://api.starsender.online/api/send';
+        hint.textContent = 'Biarkan kosong untuk server standar StarSender.';
+      }
+    }
+
+    function resetDaerahWaTemplatesToDefault() {
+      const daerah = document.getElementById('daerah-cfg-selector').value;
+      document.getElementById('daerah-tplCapaian').value = DEFAULT_WA_TEMPLATES_UI.capaian;
+      document.getElementById('daerah-tplAkun').value = DEFAULT_WA_TEMPLATES_UI.akun;
+      alert(`Redaksi template pesan WA untuk ${daerah} dikembalikan ke bawaan. Klik "Simpan Seluruh Pengaturan Daerah" untuk menerapkan.`);
+    }
+
+    function toggleAllRewardJenis(checkedState) {
+      JENIS_PENGHIMPUNAN_LIST.forEach((_, idx) => {
+        const el = document.getElementById(`daerah-reward-jenis-${idx}`);
+        if (el) el.checked = checkedState;
+      });
+    }
+
+    function showOutboundFeedback(ok, msg) {
+      const box = document.getElementById('outbound-sync-feedback');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = ok
+        ? 'text-xs p-2.5 rounded-lg border bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'text-xs p-2.5 rounded-lg border bg-red-50 text-red-700 border-red-200';
+      box.classList.remove('hidden');
+    }
+
+    function handleTestOutboundApi() {
+      const daerah = document.getElementById('daerah-cfg-selector').value;
+      const btn = document.getElementById('btn-test-outbound');
+      btn.disabled = true;
+      btn.textContent = 'Menguji...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '🔌 Tes Koneksi API Tujuan';
+          showOutboundFeedback(Boolean(res && res.success), (res && res.message) || 'Selesai.');
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '🔌 Tes Koneksi API Tujuan';
+          showOutboundFeedback(false, (err && err.message) ? err.message : 'Gagal menguji koneksi API tujuan.');
+        })
+        .testOutboundApi(currentSessionToken, daerah);
+    }
+
+    function handleSyncHakDaerahNow() {
+      const daerah = document.getElementById('daerah-cfg-selector').value;
+      if (!confirm(`Kirim seluruh akumulasi Dana Hak Daerah aktif untuk ${daerah} ke aplikasi tujuan sekarang?`)) return;
+
+      const btn = document.getElementById('btn-sync-outbound');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = '🚀 Sinkronkan Hak Daerah Sekarang';
+          showOutboundFeedback(Boolean(res && res.success), (res && res.message) || 'Selesai.');
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = '🚀 Sinkronkan Hak Daerah Sekarang';
+          showOutboundFeedback(false, (err && err.message) ? err.message : 'Gagal menyinkronkan data Hak Daerah.');
+        })
+        .syncHakDaerahNow(currentSessionToken, daerah);
+    }
+
+    function handleTestDaerahWaFromForm() {
+      const daerah = document.getElementById('daerah-cfg-selector').value;
+      const targetPhone = document.getElementById('daerah-test-wa-number').value.trim();
+      if (!targetPhone) {
+        alert('Masukkan nomor WhatsApp tujuan uji coba.');
+        return;
+      }
+      const btn = document.getElementById('btn-test-daerah-wa-form');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Tes WA';
+          alert((res && res.message) ? res.message : 'Selesai.');
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Tes WA';
+          alert((err && err.message) ? err.message : 'Gagal mengirim tes WA.');
+        })
+        .testSendWaDaerah(currentSessionToken, daerah, targetPhone);
+    }
+
+    const daerahSettingsFormEl = document.getElementById('daerah-settings-form');
+    if (daerahSettingsFormEl) {
+      daerahSettingsFormEl.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const daerah = document.getElementById('daerah-cfg-selector').value;
+        const checkedJenis = [];
+        JENIS_PENGHIMPUNAN_LIST.forEach((jenis, idx) => {
+          const el = document.getElementById(`daerah-reward-jenis-${idx}`);
+          if (el && el.checked) checkedJenis.push(jenis);
+        });
+        if (checkedJenis.length === 0) {
+          alert('Pilih minimal 1 jenis penghimpunan pada ceklis syarat reward.');
+          return;
+        }
+
+        const btn = document.getElementById('btn-save-daerah-settings');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const payload = {
+          daerah: daerah,
+          kabKota: daerah,
+          activeScope: activeAdminScope,
+          rewardMinNominal: document.getElementById('daerah-rewardMin').value,
+          rewardPersen: document.getElementById('daerah-rewardPersen').value,
+          rewardJenisList: checkedJenis,
+          outboundApiUrl: document.getElementById('daerah-outboundUrl').value,
+          outboundApiKey: document.getElementById('daerah-outboundKey').value,
+          outboundAutoPush: document.getElementById('daerah-outboundAuto').checked,
+          waProvider: document.getElementById('daerah-waProvider').value,
+          waApiKey: document.getElementById('daerah-waApiKey').value,
+          waCustomEndpoint: document.getElementById('daerah-waCustomEndpoint').value,
+          waTplCapaian: document.getElementById('daerah-tplCapaian').value,
+          waTplAkun: document.getElementById('daerah-tplAkun').value
+        };
+
+        google.script.run
+          .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Seluruh Pengaturan Daerah';
+            if (res && res.success) {
+              if (res.adminData) renderAdminPortal(res.adminData);
+              alert(res.message || 'Pengaturan daerah berhasil disimpan!');
+            } else {
+              alert((res && res.message) ? res.message : 'Gagal menyimpan pengaturan daerah.');
+            }
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Seluruh Pengaturan Daerah';
+            alert((err && err.message) ? err.message : 'Gagal menyimpan pengaturan daerah.');
+          })
+          .saveDaerahSettings(currentSessionToken, payload);
+      });
+    }
+
+    const manualPenghimpunanFormEl = document.getElementById('manual-penghimpunan-form');
+    if (manualPenghimpunanFormEl) {
+      manualPenghimpunanFormEl.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-manual-penghimpunan');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan & Mengirim API...';
+
+        const payload = {
+          kabKota: document.getElementById('man-kabKota').value,
+          daerah: document.getElementById('man-kabKota').value,
+          lembaga: document.getElementById('man-lembaga').value,
+          lk: (document.getElementById('man-lk') || {}).value || '',
+          idDuta: document.getElementById('man-idDuta').value,
+          jenis: document.getElementById('man-jenis').value,
+          nominal: document.getElementById('man-nominal').value,
+          tanggal: document.getElementById('man-tanggal').value,
+          donatur: document.getElementById('man-donatur').value,
+          sendWa: document.getElementById('man-send-wa').checked,
+          activeScope: activeAdminScope
+        };
+
+        google.script.run
+          .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.textContent = '+ Simpan & Kirim Hak Daerah';
+            if (res && res.success) {
+              let msg = `Data penghimpunan berhasil disimpan! (Kode: ${res.batchId})`;
+              if (res.outboundSync && res.outboundSync.attempted) {
+                msg += `\n• Outbound REST API Hak Daerah: ${res.outboundSync.message}`;
+              } else if (res.outboundSync && res.outboundSync.message) {
+                msg += `\n• Info Outbound API: ${res.outboundSync.message}`;
+              }
+              if (payload.sendWa && res.waReport) {
+                msg += `\n• Notifikasi WA: ${res.waReport.sent || 0} terkirim, ${res.waReport.failed || 0} gagal`;
+              }
+              alert(msg);
+              document.getElementById('man-idDuta').value = '';
+              document.getElementById('man-nominal').value = '';
+              document.getElementById('man-donatur').value = '';
+              if (res.adminData) renderAdminPortal(res.adminData);
+            } else {
+              alert((res && res.message) ? res.message : 'Gagal menyimpan penghimpunan.');
+            }
+          })
+          .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.textContent = '+ Simpan & Kirim Hak Daerah';
+            alert((err && err.message) ? err.message : 'Gagal menyimpan penghimpunan.');
+          })
+          .addSinglePenghimpunan(currentSessionToken, payload);
+      });
     }
 
     function renderAdminSplitTable(pembagianHasil) {
@@ -3139,6 +3822,8 @@
         provider: document.getElementById('set-provider').value,
         apiKey     : document.getElementById('set-apiKey').value,
         restApiKey : document.getElementById('set-restApiKey').value,  // [PISAH KEY]
+        outboundApiUrl: (document.getElementById('set-outboundApiUrl') || {}).value || '',
+        outboundApiKey: (document.getElementById('set-outboundApiKey') || {}).value || '',
         customEndpoint: document.getElementById('set-customEndpoint').value,
         urlPortal: document.getElementById('set-urlPortal').value,
         namaOrganisasi: document.getElementById('set-namaOrganisasi').value,

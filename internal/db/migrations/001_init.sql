@@ -53,6 +53,8 @@ CREATE INDEX IF NOT EXISTS idx_rekap_batch_id ON rekap_penghimpunan (batch_id);
 CREATE INDEX IF NOT EXISTS idx_rekap_lembaga_duta ON rekap_penghimpunan (LOWER(lembaga_zakat), LOWER(id_duta_lembaga));
 ALTER TABLE rekap_penghimpunan ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_rekap_daerah ON rekap_penghimpunan (daerah);
+ALTER TABLE rekap_penghimpunan ADD COLUMN IF NOT EXISTS lk VARCHAR(40) NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_rekap_lk ON rekap_penghimpunan (lk);
 
 CREATE TABLE IF NOT EXISTS riwayat_arsip (
     id BIGSERIAL PRIMARY KEY,
@@ -69,6 +71,7 @@ CREATE TABLE IF NOT EXISTS riwayat_arsip (
 CREATE INDEX IF NOT EXISTS idx_arsip_lembaga_batch ON riwayat_arsip (LOWER(lembaga_zakat), batch_id);
 CREATE INDEX IF NOT EXISTS idx_arsip_lembaga_duta ON riwayat_arsip (LOWER(lembaga_zakat), LOWER(id_duta_lembaga));
 ALTER TABLE riwayat_arsip ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
+ALTER TABLE riwayat_arsip ADD COLUMN IF NOT EXISTS lk VARCHAR(40) NOT NULL DEFAULT '';
 
 -- Backfill kolom daerah pada rekap_penghimpunan & riwayat_arsip dari data_member (hanya untuk baris lama yang masih kosong)
 UPDATE rekap_penghimpunan r
@@ -385,4 +388,30 @@ INSERT INTO target_daerah (daerah, kategori, target_per_duta, urutan) VALUES
     ('Kab. Serang', 'non_khusus', 7000000, 6),
     ('Pandeglang', 'non_khusus', 7000000, 7),
     ('Lebak', 'non_khusus', 7000000, 8)
+ON CONFLICT (daerah) DO NOTHING;
+
+-- Pengaturan Granular Per Daerah (Reward, Checklist Akad Reward, Outbound API Hak Daerah, Template WA Daerah)
+CREATE TABLE IF NOT EXISTS daerah_settings (
+    daerah VARCHAR(60) PRIMARY KEY,
+    reward_min_nominal BIGINT NOT NULL DEFAULT 5000000,
+    reward_persen DOUBLE PRECISION NOT NULL DEFAULT 5,
+    reward_jenis_json TEXT NOT NULL DEFAULT '[]',
+    outbound_api_url TEXT NOT NULL DEFAULT '',
+    outbound_api_key TEXT NOT NULL DEFAULT '',
+    outbound_auto_push BOOLEAN NOT NULL DEFAULT TRUE,
+    wa_tpl_capaian TEXT NOT NULL DEFAULT '',
+    wa_tpl_akun TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO daerah_settings (daerah) VALUES
+    ('Wilayah Banten'),
+    ('Kota Tangerang'),
+    ('Tangerang Selatan'),
+    ('Kab. Tangerang'),
+    ('Cilegon'),
+    ('Kota Serang'),
+    ('Kab. Serang'),
+    ('Pandeglang'),
+    ('Lebak')
 ON CONFLICT (daerah) DO NOTHING;

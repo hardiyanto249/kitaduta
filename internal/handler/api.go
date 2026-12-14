@@ -29,11 +29,21 @@ func (h *Handler) handleAPIGet(w http.ResponseWriter, r *http.Request) {
 
 	switch action {
 	case "getStats":
-		res, err = h.Svc.APIGetStats(r.Context())
+		daerah := r.URL.Query().Get("kab_kota")
+		if daerah == "" {
+			daerah = r.URL.Query().Get("daerah")
+		}
+		res, err = h.Svc.APIGetStats(r.Context(), daerah)
 	case "getMember":
 		idDuta := r.URL.Query().Get("id_duta")
 		lembaga := r.URL.Query().Get("lembaga")
 		res, err = h.Svc.APIGetMember(r.Context(), idDuta, lembaga)
+	case "getHakDaerah":
+		daerah := r.URL.Query().Get("kab_kota")
+		if daerah == "" {
+			daerah = r.URL.Query().Get("daerah")
+		}
+		res, err = h.Svc.APIGetHakDaerah(r.Context(), daerah)
 	default:
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Action tidak dikenal: " + action})
 		return

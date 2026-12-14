@@ -43,6 +43,10 @@ func (s *Service) ReadWaConfig(ctx context.Context) model.WaConfig {
 			cfg.ApiKey = val
 		case "REST_API_KEY":
 			cfg.RestApiKey = val
+		case "OUTBOUND_API_URL":
+			cfg.OutboundApiUrl = val
+		case "OUTBOUND_API_KEY":
+			cfg.OutboundApiKey = val
 		case "CUSTOM_ENDPOINT":
 			cfg.CustomEndpoint = val
 		case "URL_PORTAL":
@@ -125,6 +129,8 @@ type SaveSettingsForm struct {
 	Provider          string                     `json:"provider"`
 	ApiKey            string                     `json:"apiKey"`
 	RestApiKey        string                     `json:"restApiKey"`
+	OutboundApiUrl    string                     `json:"outboundApiUrl"`
+	OutboundApiKey    string                     `json:"outboundApiKey"`
 	CustomEndpoint    string                     `json:"customEndpoint"`
 	UrlPortal         string                     `json:"urlPortal"`
 	NamaOrganisasi    string                     `json:"namaOrganisasi"`
@@ -157,6 +163,12 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 	finalRestKey := rawRestKey
 	if rawRestKey == "" || strings.Contains(rawRestKey, "••••") {
 		finalRestKey = existing.RestApiKey
+	}
+
+	rawOutboundKey := strings.TrimSpace(form.OutboundApiKey)
+	finalOutboundKey := rawOutboundKey
+	if rawOutboundKey == "" || strings.Contains(rawOutboundKey, "••••") {
+		finalOutboundKey = existing.OutboundApiKey
 	}
 
 	pembagianMap := form.PembagianAkad
@@ -204,6 +216,8 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		"PROVIDER":            provider,
 		"API_KEY":             finalApiKey,
 		"REST_API_KEY":        finalRestKey,
+		"OUTBOUND_API_URL":    security.SanitizeText(form.OutboundApiUrl, 300),
+		"OUTBOUND_API_KEY":    finalOutboundKey,
 		"CUSTOM_ENDPOINT":     security.SanitizeText(form.CustomEndpoint, 250),
 		"URL_PORTAL":          security.SanitizeText(form.UrlPortal, 250),
 		"NAMA_ORGANISASI":     security.SanitizeText(form.NamaOrganisasi, 120),

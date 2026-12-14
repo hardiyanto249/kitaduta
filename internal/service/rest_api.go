@@ -35,17 +35,28 @@ func (s *Service) APIAuthCheck(ctx context.Context, inputKey string) error {
 	return nil
 }
 
-func (s *Service) APIGetStats(ctx context.Context) (map[string]any, error) {
-	data, err := s.BuildAdminDashboardData(ctx)
+func (s *Service) APIGetStats(ctx context.Context, daerah ...string) (map[string]any, error) {
+	scope := ""
+	if len(daerah) > 0 {
+		scope = CanonicalDaerahOrWilayah(daerah[0])
+	}
+	data, err := s.buildAdminDashboardInternal(ctx, true, "", scope)
 	if err != nil {
 		return nil, err
 	}
+	scopeLabel := scope
+	if scopeLabel == "" {
+		scopeLabel = "ALL"
+	}
 	return map[string]any{
-		"success": true,
+		"success":  true,
+		"kab_kota": scopeLabel,
+		"daerah":   scopeLabel,
 		"data": map[string]any{
 			"totalMember":    len(data.Members),
 			"totalGlobal":    data.TotalGlobal,
 			"globalPerJenis": data.GlobalPerJenis,
+			"pembagianHasil": data.PembagianHasil,
 			"totalLembaga":   len(data.LembagaList),
 		},
 	}, nil
@@ -679,6 +690,10 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 	}
 
 	// Non-special duta -> rekap_penghimpunan (kitaduta.lazmitra.my.id)
+	lkCanon := CanonicalLK(lk)
+	if lkCanon == "" && IsLKName(lembaga) {
+		lkCanon = CanonicalLK(lembaga)
+	}
 	daerahFinal, daerahWarn, daerahErr := s.resolveNonKhususDaerah(ctx, lembaga, idKode, rawDaerah)
 	if daerahErr != "" {
 		return map[string]any{
@@ -687,12 +702,20 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 			"valid_daerah": DaftarDaerah,
 		}, nil
 	}
+	if daerahFinal == DaerahBelumDipetakan && (lkCanon != "" || IsLKName(lembaga)) {
+		var memberDaerah string
+		_ = s.Pool.QueryRow(ctx, `SELECT daerah FROM data_member WHERE LOWER(id_duta_lembaga) = LOWER($1) LIMIT 1`, idKode).Scan(&memberDaerah)
+		if c := CanonicalDaerah(memberDaerah); c != "" {
+			daerahFinal = c
+			daerahWarn = ""
+		}
+	}
 
 	batchId := "API-" + now.Format("20060102-150405")
 	_, err = s.Pool.Exec(ctx, `
-		INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-	`, tanggal, lembaga, idKode, jenisKanonik, donatur, nominal, batchId, daerahFinal)
+		INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah, lk)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, tanggal, lembaga, idKode, jenisKanonik, donatur, nominal, batchId, daerahFinal, lkCanon)
 	if err != nil {
 		return nil, err
 	}
@@ -722,6 +745,7 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		"data": map[string]any{
 			"id_kode":      idKode,
 			"lembaga":      lembaga,
+			"lk":           lkCanon,
 			"daerah":       daerahFinal,
 			"program_id":   programID,
 			"jenis":        jenisKanonik,

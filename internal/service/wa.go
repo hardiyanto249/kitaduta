@@ -110,6 +110,10 @@ func SendSingleWa(cfg model.WaConfig, targetWa, message string) bool {
 }
 
 func BroadcastCapaianToMembers(cfg model.WaConfig, daerahGwMap map[string]model.DaerahWaConfig, rewardCfg model.RewardSplitConfig, tz *time.Location, members []model.AdminMemberItem, totalGlobal int64) model.WaReport {
+	return BroadcastCapaianToMembersWithDaerahTpl(cfg, daerahGwMap, nil, rewardCfg, tz, members, totalGlobal)
+}
+
+func BroadcastCapaianToMembersWithDaerahTpl(cfg model.WaConfig, daerahGwMap map[string]model.DaerahWaConfig, daerahSettings map[string]model.DaerahSettingInternal, rewardCfg model.RewardSplitConfig, tz *time.Location, members []model.AdminMemberItem, totalGlobal int64) model.WaReport {
 	hasAnyDaerahKey := false
 	for _, dg := range daerahGwMap {
 		if dg.Aktif && strings.TrimSpace(dg.ApiKey) != "" {
@@ -144,16 +148,32 @@ func BroadcastCapaianToMembers(cfg model.WaConfig, daerahGwMap map[string]model.
 		}
 		rincianAkad := BuildRincianAkadTextForList(jenisForWa, m.PerJenis)
 
-		var rewardLine string
-		if m.RewardEligible {
-			rewardLine = fmt.Sprintf("🎁 *Estimasi Reward Duta:* *%s* (%g%%)\n", FormatRupiah(m.EstimasiReward), rewardCfg.RewardPersen)
-		} else {
-			rewardLine = fmt.Sprintf("🎁 *Reward Duta:* Belum mencapai syarat minimum (%s)\n", FormatRupiah(rewardCfg.RewardMinNominal))
+		tplCapaian := cfg.TplCapaian
+		memberRewardMin := rewardCfg.RewardMinNominal
+		memberRewardPersen := rewardCfg.RewardPersen
+		if canonD := CanonicalDaerahOrWilayah(m.Daerah); canonD != "" && daerahSettings != nil {
+			if ds, ok := daerahSettings[canonD]; ok {
+				if strings.TrimSpace(ds.WaTplCapaian) != "" {
+					tplCapaian = ds.WaTplCapaian
+				}
+				memberRewardMin = ds.RewardMinNominal
+				memberRewardPersen = ds.RewardPersen
+			}
 		}
 
-		pesan := RenderWaTemplate(cfg.TplCapaian, map[string]string{
+		var rewardLine string
+		if m.RewardEligible {
+			rewardLine = fmt.Sprintf("🎁 *Estimasi Reward Duta:* *%s* (%g%%)\n", FormatRupiah(m.EstimasiReward), memberRewardPersen)
+		} else {
+			rewardLine = fmt.Sprintf("🎁 *Reward Duta:* Belum mencapai syarat minimum (%s)\n", FormatRupiah(memberRewardMin))
+		}
+
+		pesan := RenderWaTemplate(tplCapaian, map[string]string{
 			"nama":            m.Nama,
 			"tanggal":         tglUpdate,
+			"kab_kota":        m.Daerah,
+			"daerah":          m.Daerah,
+			"no_wa":           m.NoWa,
 			"lembaga":         m.Lembaga,
 			"id_duta":         m.IdDuta,
 			"id_org":          m.IdOrg,
