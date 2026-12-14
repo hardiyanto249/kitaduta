@@ -55,7 +55,11 @@ sudo systemctl enable --now kitadutazakat
 sudo systemctl restart kitadutazakat
 
 echo "==> [6/6] Mengonfigurasi Nginx reverse proxy untuk ${DOMAIN}..."
-sudo cp "${APP_DIR}/deploy/nginx-kitaduta.lazmitra.my.id.conf" "/etc/nginx/sites-available/${DOMAIN}"
+if [ ! -f "/etc/nginx/sites-available/${DOMAIN}" ]; then
+  sudo cp "${APP_DIR}/deploy/nginx-kitaduta.lazmitra.my.id.conf" "/etc/nginx/sites-available/${DOMAIN}"
+else
+  echo "    Konfigurasi Nginx /etc/nginx/sites-available/${DOMAIN} sudah ada, dipertahankan (menjaga blok SSL Certbot)."
+fi
 sudo ln -sf "/etc/nginx/sites-available/${DOMAIN}" "/etc/nginx/sites-enabled/${DOMAIN}"
 sudo nginx -t
 sudo systemctl reload nginx
