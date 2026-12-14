@@ -1036,7 +1036,22 @@
                 <h3 class="text-base sm:text-lg font-bold">🏛️ Tambah Mitra Lembaga Zakat Baru</h3>
                 <p class="text-xs text-teal-100 mt-0.5">Anda dapat mengunggah desain blangko E-Piagam khusus milik lembaga mitra (ukuran ideal 2000x1414 px, JPG/PNG) atau membiarkannya kosong untuk memakai desain standar.</p>
               </div>
-              <form id="add-lembaga-form" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+              <form id="add-lembaga-form" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah / Daerah</label>
+                  <select id="lbg-daerah"
+                    class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500">
+                    <option value="">🌐 Global (Semua Daerah)</option>
+                    <option value="Kota Tangerang">Kota Tangerang</option>
+                    <option value="Tangerang Selatan">Tangerang Selatan</option>
+                    <option value="Kab. Tangerang">Kab. Tangerang</option>
+                    <option value="Cilegon">Cilegon</option>
+                    <option value="Kota Serang">Kota Serang</option>
+                    <option value="Kab. Serang">Kab. Serang</option>
+                    <option value="Pandeglang">Pandeglang</option>
+                    <option value="Lebak">Lebak</option>
+                  </select>
+                </div>
                 <div>
                   <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lembaga Zakat</label>
                   <input type="text" id="lbg-nama" required maxlength="80" placeholder="Contoh: Dompet Dhuafa"
@@ -1765,6 +1780,20 @@
       </div>
       <form id="edit-lembaga-form" class="p-6 space-y-4">
         <input type="hidden" id="edit-lbg-rowIndex">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah / Daerah</label>
+          <select id="edit-lbg-daerah" class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+            <option value="">🌐 Global (Semua Daerah)</option>
+            <option value="Kota Tangerang">Kota Tangerang</option>
+            <option value="Tangerang Selatan">Tangerang Selatan</option>
+            <option value="Kab. Tangerang">Kab. Tangerang</option>
+            <option value="Cilegon">Cilegon</option>
+            <option value="Kota Serang">Kota Serang</option>
+            <option value="Kab. Serang">Kab. Serang</option>
+            <option value="Pandeglang">Pandeglang</option>
+            <option value="Lebak">Lebak</option>
+          </select>
+        </div>
         <div>
           <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lembaga Zakat</label>
           <input type="text" id="edit-lbg-nama" required maxlength="80" class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
@@ -2927,10 +2956,54 @@
       const settingsFormEl = document.getElementById('settings-form');
       const targetDaerahCard = document.getElementById('target-daerah-config-card');
       const adminMgmtCard = document.getElementById('admin-management-card');
-      if (tabLembagaBtn) tabLembagaBtn.classList.toggle('hidden', isAdminDaerah);
+      if (tabLembagaBtn) tabLembagaBtn.classList.remove('hidden');
       if (settingsFormEl) settingsFormEl.classList.toggle('hidden', isAdminDaerah);
       if (targetDaerahCard) targetDaerahCard.classList.toggle('hidden', isAdminDaerah);
-      if (adminMgmtCard) adminMgmtCard.classList.toggle('hidden', isAdminDaerah);
+      if (adminMgmtCard) adminMgmtCard.classList.remove('hidden');
+
+      // Kunci form Tambah Lembaga & Tambah Admin untuk Admin Daerah
+      const lbgDaerahEl = document.getElementById('lbg-daerah');
+      if (lbgDaerahEl) {
+        if (isAdminDaerah && adminData.currentAdminDaerah) {
+          lbgDaerahEl.innerHTML = `<option value="${escapeHtml(adminData.currentAdminDaerah)}">📍 ${escapeHtml(adminData.currentAdminDaerah)}</option>`;
+          lbgDaerahEl.value = adminData.currentAdminDaerah;
+          lbgDaerahEl.disabled = true;
+        } else {
+          const allDaerahLbg = adminData.daerahList || [
+            'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
+            'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
+          ];
+          lbgDaerahEl.innerHTML = '<option value="">🌐 Global (Semua Daerah)</option>' +
+            allDaerahLbg.map(d => `<option value="${escapeHtml(d)}">📍 ${escapeHtml(d)}</option>`).join('');
+          lbgDaerahEl.disabled = false;
+        }
+      }
+      const admRoleEl = document.getElementById('adm-role');
+      const admDaerahEl = document.getElementById('adm-daerah');
+      const admDaerahWrap = document.getElementById('adm-daerah-wrap');
+      if (admRoleEl && admDaerahEl && admDaerahWrap) {
+        if (isAdminDaerah && adminData.currentAdminDaerah) {
+          admRoleEl.value = 'admin_daerah';
+          admRoleEl.disabled = true;
+          admDaerahWrap.classList.remove('hidden');
+          admDaerahEl.innerHTML = `<option value="${escapeHtml(adminData.currentAdminDaerah)}">${escapeHtml(adminData.currentAdminDaerah)}</option>`;
+          admDaerahEl.value = adminData.currentAdminDaerah;
+          admDaerahEl.required = true;
+          admDaerahEl.disabled = true;
+        } else {
+          admRoleEl.disabled = false;
+          const allDaerahAdm = adminData.daerahList || [
+            'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
+            'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
+          ];
+          const prevAdmD = admDaerahEl.value;
+          admDaerahEl.innerHTML = '<option value="">-- Pilih Daerah --</option>' +
+            allDaerahAdm.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+          admDaerahEl.disabled = false;
+          if (prevAdmD) admDaerahEl.value = prevAdmD;
+          toggleAdminDaerahInput('adm-role', 'adm-daerah-wrap', 'adm-daerah');
+        }
+      }
 
       document.getElementById('admin-stat-member').textContent = adminData.members.length + ' Member';
       document.getElementById('admin-stat-lembaga').textContent = adminData.lembagaList.length + ' Lembaga';
@@ -4389,9 +4462,22 @@
       document.getElementById('edit-adm-nama').value = adm.nama;
       document.getElementById('edit-adm-noWa').value = adm.noWa;
       document.getElementById('edit-adm-pin').value = '';
-      document.getElementById('edit-adm-role').value = adm.adminRole === 'admin_daerah' ? 'admin_daerah' : 'super_admin';
+      const isAdminDaerahSession = currentAdminData && currentAdminData.currentAdminRole === 'admin_daerah' && Boolean(currentAdminData.currentAdminDaerah);
+      const editRoleEl = document.getElementById('edit-adm-role');
+      const editDaerahEl = document.getElementById('edit-adm-daerah');
+      editRoleEl.value = adm.adminRole === 'admin_daerah' ? 'admin_daerah' : 'super_admin';
       toggleAdminDaerahInput('edit-adm-role', 'edit-adm-daerah-wrap', 'edit-adm-daerah');
-      document.getElementById('edit-adm-daerah').value = adm.daerah || '';
+      editDaerahEl.value = adm.daerah || '';
+      if (isAdminDaerahSession) {
+        editRoleEl.value = 'admin_daerah';
+        editRoleEl.disabled = true;
+        toggleAdminDaerahInput('edit-adm-role', 'edit-adm-daerah-wrap', 'edit-adm-daerah');
+        editDaerahEl.value = currentAdminData.currentAdminDaerah;
+        editDaerahEl.disabled = true;
+      } else {
+        editRoleEl.disabled = false;
+        editDaerahEl.disabled = false;
+      }
 
       document.getElementById('edit-admin-modal').classList.remove('hidden');
     }
@@ -4532,12 +4618,23 @@
         return;
       }
 
+      const isAdminDaerahSession = currentAdminData && currentAdminData.currentAdminRole === 'admin_daerah' && Boolean(currentAdminData.currentAdminDaerah);
+      const myDaerah = isAdminDaerahSession ? currentAdminData.currentAdminDaerah : '';
+
       list.forEach(item => {
         const persen = item.target > 0 ? Math.min(100, ((item.terkumpul / item.target) * 100)).toFixed(1) : 0;
+        const wilayahBadge = item.daerah
+          ? `<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200 rounded-full">📍 ${escapeHtml(item.daerah)}</span>`
+          : `<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">🌐 Global (Semua Daerah)</span>`;
+        const canModify = !isAdminDaerahSession || (item.daerah && item.daerah.toLowerCase() === myDaerah.toLowerCase());
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-gray-50';
         tr.innerHTML = `
-          <td class="py-3.5 px-6 font-bold text-gray-900">${escapeHtml(item.nama)}</td>
+          <td class="py-3.5 px-6">
+            <div class="font-bold text-gray-900">${escapeHtml(item.nama)}</div>
+            ${wilayahBadge}
+          </td>
           <td class="py-3.5 px-6 text-center">
             ${item.hasCustomCert
               ? '<span class="px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded-full">🎨 Blangko Kustom</span>'
@@ -4551,6 +4648,7 @@
             ${formatRupiah(item.terkumpul)} <span class="text-xs font-normal text-gray-400">(${persen}%)</span>
           </td>
           <td class="py-3.5 px-6 text-center whitespace-nowrap">
+            ${canModify ? `
             <div class="inline-flex items-center space-x-2">
               <button type="button" onclick="openEditLembagaModal(${item.rowIndex})"
                 class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-medium transition">
@@ -4560,7 +4658,7 @@
                 class="text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-2.5 py-1 rounded-lg font-medium transition">
                 Hapus
               </button>
-            </div>
+            </div>` : '<span class="text-xs text-gray-400 italic">Global (Super Admin)</span>'}
           </td>
         `;
         tbody.appendChild(tr);
@@ -4590,6 +4688,7 @@
 
       const payload = {
         nama: document.getElementById('lbg-nama').value,
+        daerah: document.getElementById('lbg-daerah') ? document.getElementById('lbg-daerah').value : '',
         target: document.getElementById('lbg-target').value,
         certImageData: certImageData,
         certFileName: certFileName
@@ -4623,6 +4722,12 @@
       document.getElementById('edit-lbg-rowIndex').value = item.rowIndex;
       document.getElementById('edit-lbg-nama').value = item.nama;
       document.getElementById('edit-lbg-target').value = item.target;
+      const editDaerahEl = document.getElementById('edit-lbg-daerah');
+      if (editDaerahEl) {
+        const isAdminDaerahSession = currentAdminData && currentAdminData.currentAdminRole === 'admin_daerah' && Boolean(currentAdminData.currentAdminDaerah);
+        editDaerahEl.value = item.daerah || '';
+        editDaerahEl.disabled = isAdminDaerahSession;
+      }
       document.getElementById('edit-lbg-cert-file').value = '';
       document.getElementById('edit-lbg-remove-cert').checked = false;
 
@@ -4669,6 +4774,7 @@
       const payload = {
         rowIndex: document.getElementById('edit-lbg-rowIndex').value,
         nama: document.getElementById('edit-lbg-nama').value,
+        daerah: document.getElementById('edit-lbg-daerah') ? (document.getElementById('edit-lbg-daerah').value || 'GLOBAL') : '',
         target: document.getElementById('edit-lbg-target').value,
         certImageData: certImageData,
         certFileName: certFileName,

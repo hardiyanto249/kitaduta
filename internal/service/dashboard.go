@@ -77,6 +77,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	rekapCrossLKJenisByIdDuta := make(map[string]map[string]int64)
 	rekapCrossLKLkByIdDuta := make(map[string]map[string]int64)
 	rekapLembagaMap := make(map[string]int64)
+	rekapLembagaDaerahMap := make(map[string]int64)
 	rekapDaerahMap := make(map[string]int64)
 	batchGroupMap := make(map[string]*model.ImportBatchItem)
 	globalPerJenis := NewZeroPerJenisFromList(visibleJenisList)
@@ -176,6 +177,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 		rekapLembagaMap[lbg] += nom
 		if canonRowD := CanonicalDaerah(rowDaerah); canonRowD != "" {
 			rekapDaerahMap[strings.ToLower(canonRowD)] += nom
+			rekapLembagaDaerahMap[lbg+"|"+strings.ToLower(canonRowD)] += nom
 		}
 	}
 	rRows.Close()
@@ -233,6 +235,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	// 3. Members
 	members := make([]model.AdminMemberItem, 0)
 	memberCountByLembaga := make(map[string]int)
+	memberCountByLembagaDaerah := make(map[string]int)
 	memberCountByDaerah := make(map[string]int)
 	var totalEstimasiReward int64
 
@@ -289,6 +292,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 		memberCountByLembaga[strings.ToLower(lbgTrim)]++
 		if canonD := CanonicalDaerah(daerah); canonD != "" {
 			memberCountByDaerah[strings.ToLower(canonD)]++
+			memberCountByLembagaDaerah[strings.ToLower(lbgTrim)+"|"+strings.ToLower(canonD)]++
 		}
 
 		members = append(members, model.AdminMemberItem{
@@ -310,12 +314,13 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	}
 	mRows.Close()
 
-	// 4. Lembaga
+	// 4. Lembaga (Global + Per-Daerah)
 	lembagaList := make([]string, 0)
+	lembagaListSeen := make(map[string]bool)
 	lembagaDetails := make([]model.LembagaDetail, 0)
 
 	tRows, err := s.Pool.Query(ctx, `
-		SELECT id, lembaga_zakat, target_kolektif, template_piagam_path
+		SELECT id, lembaga_zakat, COALESCE(daerah, ''), target_kolektif, template_piagam_path
 		FROM target_lembaga
 		ORDER BY id ASC
 	`)
@@ -324,25 +329,40 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	}
 	for tRows.Next() {
 		var id, target int64
-		var nama, tmplPath string
-		if err := tRows.Scan(&id, &nama, &target, &tmplPath); err != nil {
+		var nama, rowDaerah, tmplPath string
+		if err := tRows.Scan(&id, &nama, &rowDaerah, &target, &tmplPath); err != nil {
 			continue
 		}
 		nama = strings.TrimSpace(nama)
 		if nama == "" {
 			continue
 		}
+		rowDaerah = CanonicalDaerah(rowDaerah)
+		if isFiltered && rowDaerah != "" && !strings.EqualFold(rowDaerah, scopeDaerah) {
+			continue
+		}
 		tmplPath = strings.TrimSpace(tmplPath)
 		lower := strings.ToLower(nama)
 
-		lembagaList = append(lembagaList, nama)
+		if !lembagaListSeen[lower] {
+			lembagaListSeen[lower] = true
+			lembagaList = append(lembagaList, nama)
+		}
+		terkumpulLbg := rekapLembagaMap[lower]
+		memberCountLbg := memberCountByLembaga[lower]
+		if rowDaerah != "" {
+			dk := lower + "|" + strings.ToLower(rowDaerah)
+			terkumpulLbg = rekapLembagaDaerahMap[dk]
+			memberCountLbg = memberCountByLembagaDaerah[dk]
+		}
 		lembagaDetails = append(lembagaDetails, model.LembagaDetail{
 			RowIndex:      id,
 			Nama:          nama,
+			Daerah:        rowDaerah,
 			Target:        target,
 			HasCustomCert: tmplPath != "" && tmplPath != "-",
-			Terkumpul:     rekapLembagaMap[lower],
-			JumlahMember:  memberCountByLembaga[lower],
+			Terkumpul:     terkumpulLbg,
+			JumlahMember:  memberCountLbg,
 		})
 	}
 	tRows.Close()
@@ -376,38 +396,44 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	}
 	pRows.Close()
 
-	// 6. Admins (hanya Super Admin yang melihat daftar seluruh admin)
+	// 6. Admins (Super Admin melihat semua admin; Admin Daerah melihat admin daerah wilayahnya sendiri)
 	admins := make([]model.AdminAccount, 0)
+	var adRowsQuery string
+	var adRowsArgs []any
 	if !isScoped {
-		adRows, err := s.Pool.Query(ctx, `SELECT id, no_wa, nama_admin, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin ORDER BY id ASC`)
-		if err != nil {
-			return nil, err
-		}
-		for adRows.Next() {
-			var id int64
-			var noWa, nama, aRole, aDaerah string
-			if err := adRows.Scan(&id, &noWa, &nama, &aRole, &aDaerah); err == nil {
-				if strings.TrimSpace(nama) == "" {
-					nama = "Admin"
-				}
-				aRole = strings.ToLower(strings.TrimSpace(aRole))
-				aDaerah = CanonicalDaerah(aDaerah)
-				if aRole != "admin_daerah" || aDaerah == "" {
-					aRole = "super_admin"
-					aDaerah = ""
-				}
-				admins = append(admins, model.AdminAccount{
-					RowIndex:  id,
-					NoWa:      strings.TrimSpace(noWa),
-					Pin:       "••••••",
-					Nama:      strings.TrimSpace(nama),
-					AdminRole: aRole,
-					Daerah:    aDaerah,
-				})
-			}
-		}
-		adRows.Close()
+		adRowsQuery = `SELECT id, no_wa, nama_admin, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin ORDER BY id ASC`
+	} else {
+		adRowsQuery = `SELECT id, no_wa, nama_admin, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin WHERE LOWER(COALESCE(admin_role, '')) = 'admin_daerah' AND LOWER(COALESCE(daerah, '')) = LOWER($1) ORDER BY id ASC`
+		adRowsArgs = []any{lockedDaerah}
 	}
+	adRows, err := s.Pool.Query(ctx, adRowsQuery, adRowsArgs...)
+	if err != nil {
+		return nil, err
+	}
+	for adRows.Next() {
+		var id int64
+		var noWa, nama, aRole, aDaerah string
+		if err := adRows.Scan(&id, &noWa, &nama, &aRole, &aDaerah); err == nil {
+			if strings.TrimSpace(nama) == "" {
+				nama = "Admin"
+			}
+			aRole = strings.ToLower(strings.TrimSpace(aRole))
+			aDaerah = CanonicalDaerah(aDaerah)
+			if aRole != "admin_daerah" || aDaerah == "" {
+				aRole = "super_admin"
+				aDaerah = ""
+			}
+			admins = append(admins, model.AdminAccount{
+				RowIndex:  id,
+				NoWa:      strings.TrimSpace(noWa),
+				Pin:       "••••••",
+				Nama:      strings.TrimSpace(nama),
+				AdminRole: aRole,
+				Daerah:    aDaerah,
+			})
+		}
+	}
+	adRows.Close()
 
 	// 7. Target Kolektif & Capaian Per Daerah (+ Wilayah Banten Duta Khusus untuk Super Admin)
 	var khususDutaCount int
@@ -585,25 +611,35 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 	var totalTargetGlobal int64
 	var memberCertPath string
 
-	tRows, err := s.Pool.Query(ctx, `SELECT lembaga_zakat, target_kolektif, template_piagam_path FROM target_lembaga ORDER BY id ASC`)
+	tRows, err := s.Pool.Query(ctx, `SELECT lembaga_zakat, COALESCE(daerah, ''), target_kolektif, template_piagam_path FROM target_lembaga ORDER BY id ASC`)
 	if err != nil {
 		return nil, err
 	}
+	memberCertRegional := false
+	currentCanonDaerah := CanonicalDaerah(current.daerah)
 	for tRows.Next() {
-		var nama, tmplPath string
+		var nama, rowDaerah, tmplPath string
 		var target int64
-		if err := tRows.Scan(&nama, &target, &tmplPath); err != nil {
+		if err := tRows.Scan(&nama, &rowDaerah, &target, &tmplPath); err != nil {
 			continue
 		}
 		nama = strings.TrimSpace(nama)
 		if nama == "" {
 			continue
 		}
-		rekapPerLembaga[nama] = &model.LembagaProgress{Lembaga: nama, Target: target, Terkumpul: 0}
-		lembagaOrder = append(lembagaOrder, nama)
-		totalTargetGlobal += target
+		rowDaerah = CanonicalDaerah(rowDaerah)
+		if _, exists := rekapPerLembaga[nama]; !exists {
+			rekapPerLembaga[nama] = &model.LembagaProgress{Lembaga: nama, Target: target, Terkumpul: 0}
+			lembagaOrder = append(lembagaOrder, nama)
+			totalTargetGlobal += target
+		}
 		if strings.EqualFold(nama, current.lembaga) && strings.TrimSpace(tmplPath) != "" && strings.TrimSpace(tmplPath) != "-" {
-			memberCertPath = strings.TrimSpace(tmplPath)
+			if rowDaerah != "" && currentCanonDaerah != "" && strings.EqualFold(rowDaerah, currentCanonDaerah) {
+				memberCertPath = strings.TrimSpace(tmplPath)
+				memberCertRegional = true
+			} else if rowDaerah == "" && !memberCertRegional && memberCertPath == "" {
+				memberCertPath = strings.TrimSpace(tmplPath)
+			}
 		}
 	}
 	tRows.Close()

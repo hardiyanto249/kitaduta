@@ -230,6 +230,7 @@ type AdminMemberItem struct {
 type LembagaDetail struct {
 	RowIndex      int64  `json:"rowIndex"`
 	Nama          string `json:"nama"`
+	Daerah        string `json:"daerah"`
 	Target        int64  `json:"target"`
 	HasCustomCert bool   `json:"hasCustomCert"`
 	Terkumpul     int64  `json:"terkumpul"`

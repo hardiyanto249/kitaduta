@@ -21,10 +21,16 @@ func (s *Service) GetPublicInitData(ctx context.Context) (map[string]any, error)
 	defer rows.Close()
 
 	list := make([]string, 0)
+	seen := make(map[string]bool)
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err == nil && strings.TrimSpace(name) != "" {
-			list = append(list, strings.TrimSpace(name))
+			clean := strings.TrimSpace(name)
+			key := strings.ToLower(clean)
+			if !seen[key] {
+				seen[key] = true
+				list = append(list, clean)
+			}
 		}
 	}
 	return map[string]any{"lembagaList": list}, nil

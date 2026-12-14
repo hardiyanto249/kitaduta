@@ -169,6 +169,7 @@ func (s *Service) RejectApplicant(ctx context.Context, sessionToken string, rowI
 type LembagaForm struct {
 	RowIndex         model.FlexInt   `json:"rowIndex"`
 	Nama             string          `json:"nama"`
+	Daerah           string          `json:"daerah"`
 	Target           model.FlexFloat `json:"target"`
 	CertImageData    string          `json:"certImageData"`
 	CertFileName     string          `json:"certFileName"`
@@ -176,9 +177,11 @@ type LembagaForm struct {
 }
 
 func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	namaBaru := security.SanitizeText(form.Nama, 80)
 	targetBaru := int64(form.Target)
@@ -189,12 +192,32 @@ func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form Lemb
 		return map[string]any{"success": false, "message": "Nama lembaga wajib diisi."}, nil
 	}
 
+	daerahTarget := ""
+	if scopeDaerah != "" {
+		if strings.TrimSpace(form.Daerah) != "" && !strings.EqualFold(CanonicalDaerah(form.Daerah), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Admin Daerah hanya dapat menambahkan Mitra Lembaga untuk wilayah " + scopeDaerah + ".")
+		}
+		daerahTarget = scopeDaerah
+	} else if strings.TrimSpace(form.Daerah) != "" && !strings.EqualFold(strings.TrimSpace(form.Daerah), "ALL") && !strings.EqualFold(strings.TrimSpace(form.Daerah), "GLOBAL") {
+		daerahTarget = CanonicalDaerah(form.Daerah)
+		if daerahTarget == "" {
+			return map[string]any{"success": false, "message": "Wilayah daerah mitra lembaga tidak valid."}, nil
+		}
+	}
+
 	var exists int
-	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM target_lembaga WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaBaru).Scan(&exists); err != nil {
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM target_lembaga
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(COALESCE(daerah, '')) = LOWER($2)
+	`, namaBaru, daerahTarget).Scan(&exists); err != nil {
 		return nil, err
 	}
 	if exists > 0 {
-		return map[string]any{"success": false, "message": fmt.Sprintf(`Lembaga zakat "%s" sudah terdaftar.`, namaBaru)}, nil
+		scopeLabel := "Global"
+		if daerahTarget != "" {
+			scopeLabel = daerahTarget
+		}
+		return map[string]any{"success": false, "message": fmt.Sprintf(`Lembaga zakat "%s" (%s) sudah terdaftar.`, namaBaru, scopeLabel)}, nil
 	}
 
 	templatePath := "-"
@@ -207,13 +230,13 @@ func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form Lemb
 	}
 
 	if _, err := s.Pool.Exec(ctx, `
-		INSERT INTO target_lembaga (lembaga_zakat, target_kolektif, template_piagam_path)
-		VALUES ($1, $2, $3)
-	`, namaBaru, targetBaru, templatePath); err != nil {
+		INSERT INTO target_lembaga (lembaga_zakat, daerah, target_kolektif, template_piagam_path)
+		VALUES ($1, $2, $3, $4)
+	`, namaBaru, daerahTarget, targetBaru, templatePath); err != nil {
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -221,9 +244,11 @@ func (s *Service) AddLembaga(ctx context.Context, sessionToken string, form Lemb
 }
 
 func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form LembagaForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	namaBaru := security.SanitizeText(form.Nama, 80)
 	targetBaru := int64(form.Target)
@@ -234,13 +259,42 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 		return map[string]any{"success": false, "message": "Data lembaga tidak valid."}, nil
 	}
 
-	var namaLama, templatePath string
-	err := s.Pool.QueryRow(ctx, `SELECT lembaga_zakat, template_piagam_path FROM target_lembaga WHERE id = $1`, form.RowIndex).Scan(&namaLama, &templatePath)
+	var namaLama, daerahLama, templatePath string
+	err = s.Pool.QueryRow(ctx, `SELECT lembaga_zakat, COALESCE(daerah, ''), template_piagam_path FROM target_lembaga WHERE id = $1`, form.RowIndex).Scan(&namaLama, &daerahLama, &templatePath)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Data lembaga tidak valid."}, nil
 		}
 		return nil, err
+	}
+
+	daerahTarget := strings.TrimSpace(daerahLama)
+	if scopeDaerah != "" {
+		if !strings.EqualFold(CanonicalDaerah(daerahLama), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Anda hanya dapat mengubah Mitra Lembaga milik daerah " + scopeDaerah + ".")
+		}
+		daerahTarget = scopeDaerah
+	} else if form.Daerah != "" || strings.EqualFold(strings.TrimSpace(form.Daerah), "GLOBAL") {
+		reqD := strings.TrimSpace(form.Daerah)
+		if reqD == "" || strings.EqualFold(reqD, "ALL") || strings.EqualFold(reqD, "GLOBAL") {
+			daerahTarget = ""
+		} else {
+			daerahTarget = CanonicalDaerah(reqD)
+			if daerahTarget == "" {
+				return map[string]any{"success": false, "message": "Wilayah daerah mitra lembaga tidak valid."}, nil
+			}
+		}
+	}
+
+	var dup int
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM target_lembaga
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(COALESCE(daerah, '')) = LOWER($2) AND id <> $3
+	`, namaBaru, daerahTarget, form.RowIndex).Scan(&dup); err != nil {
+		return nil, err
+	}
+	if dup > 0 {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`Lembaga zakat "%s" sudah terdaftar pada wilayah tersebut.`, namaBaru)}, nil
 	}
 
 	if form.RemoveCustomCert {
@@ -261,18 +315,27 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 
 	if _, err := tx.Exec(ctx, `
 		UPDATE target_lembaga
-		SET lembaga_zakat = $1, target_kolektif = $2, template_piagam_path = $3
-		WHERE id = $4
-	`, namaBaru, targetBaru, templatePath, form.RowIndex); err != nil {
+		SET lembaga_zakat = $1, daerah = $2, target_kolektif = $3, template_piagam_path = $4
+		WHERE id = $5
+	`, namaBaru, daerahTarget, targetBaru, templatePath, form.RowIndex); err != nil {
 		return nil, err
 	}
 
 	if namaLama != "" && namaLama != namaBaru {
-		if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
-			return nil, err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
-			return nil, err
+		if daerahTarget != "" {
+			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2 AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2 AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+				return nil, err
+			}
+		} else {
+			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -280,7 +343,7 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -288,12 +351,14 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 }
 
 func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
-	var namaLbg string
-	err := s.Pool.QueryRow(ctx, `SELECT lembaga_zakat FROM target_lembaga WHERE id = $1`, rowIndex).Scan(&namaLbg)
+	var namaLbg, rowDaerah string
+	err = s.Pool.QueryRow(ctx, `SELECT lembaga_zakat, COALESCE(daerah, '') FROM target_lembaga WHERE id = $1`, rowIndex).Scan(&namaLbg, &rowDaerah)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris lembaga tidak valid."}, nil
@@ -301,9 +366,19 @@ func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowInd
 		return nil, err
 	}
 
+	if scopeDaerah != "" && !strings.EqualFold(CanonicalDaerah(rowDaerah), scopeDaerah) {
+		return nil, errors.New("Akses ditolak: Anda hanya dapat menghapus Mitra Lembaga milik daerah " + scopeDaerah + ".")
+	}
+
 	var usedCount int
-	if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_member WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaLbg).Scan(&usedCount); err != nil {
-		return nil, err
+	if strings.TrimSpace(rowDaerah) != "" {
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_member WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(COALESCE(daerah, '')) = LOWER($2)`, namaLbg, rowDaerah).Scan(&usedCount); err != nil {
+			return nil, err
+		}
+	} else {
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM data_member WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaLbg).Scan(&usedCount); err != nil {
+			return nil, err
+		}
 	}
 	if usedCount > 0 {
 		return map[string]any{
@@ -316,7 +391,7 @@ func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowInd
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -373,17 +448,33 @@ func normalizeAdminRoleAndDaerah(roleInput, daerahInput string) (string, string,
 }
 
 func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
-	if _, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken); err != nil {
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
+	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	rawWa := strings.TrimSpace(form.NoWa)
 	cleanWa := security.NormalizeWa(rawWa)
 	nama := security.SanitizeText(form.Nama, 80)
 	pin := strings.TrimSpace(form.Pin)
-	adminRole, adminDaerah, roleErr := normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
-	if roleErr != "" {
-		return map[string]any{"success": false, "message": roleErr}, nil
+
+	var adminRole, adminDaerah, roleErr string
+	if scopeDaerah != "" {
+		reqRole := strings.ToLower(strings.TrimSpace(form.AdminRole))
+		if reqRole == "super_admin" {
+			return nil, errors.New("Akses ditolak: Admin Daerah tidak dapat membuat akun Super Admin.")
+		}
+		if strings.TrimSpace(form.Daerah) != "" && !strings.EqualFold(CanonicalDaerah(form.Daerah), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Admin Daerah hanya dapat menambahkan admin untuk wilayah " + scopeDaerah + ".")
+		}
+		adminRole = "admin_daerah"
+		adminDaerah = scopeDaerah
+	} else {
+		adminRole, adminDaerah, roleErr = normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
+		if roleErr != "" {
+			return map[string]any{"success": false, "message": roleErr}, nil
+		}
 	}
 
 	if len([]rune(nama)) < 2 {
@@ -411,7 +502,7 @@ func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminF
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -419,19 +510,16 @@ func (s *Service) AddAdmin(ctx context.Context, sessionToken string, form AdminF
 }
 
 func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form AdminForm) (map[string]any, error) {
-	sess, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken)
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
 	rawWa := strings.TrimSpace(form.NoWa)
 	cleanWa := security.NormalizeWa(rawWa)
 	nama := security.SanitizeText(form.Nama, 80)
 	pin := strings.TrimSpace(form.Pin)
-	adminRole, adminDaerah, roleErr := normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
-	if roleErr != "" {
-		return map[string]any{"success": false, "message": roleErr}, nil
-	}
 
 	if form.RowIndex <= 0 || len([]rune(nama)) < 2 || !security.IsValidIndoWa(cleanWa) {
 		return map[string]any{"success": false, "message": "Nama dan nomor WhatsApp administrator wajib diisi dengan valid."}, nil
@@ -440,16 +528,37 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		return map[string]any{"success": false, "message": "PIN baru administrator wajib terdiri dari tepat 6 digit angka."}, nil
 	}
 
-	var oldNoWa, oldNoWaNorm, oldPinHash string
-	err = s.Pool.QueryRow(ctx, `SELECT no_wa, no_wa_norm, pin_hash FROM data_admin WHERE id = $1`, form.RowIndex).Scan(&oldNoWa, &oldNoWaNorm, &oldPinHash)
+	var oldNoWa, oldNoWaNorm, oldPinHash, oldRole, oldDaerah string
+	err = s.Pool.QueryRow(ctx, `SELECT no_wa, no_wa_norm, pin_hash, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin WHERE id = $1`, form.RowIndex).Scan(&oldNoWa, &oldNoWaNorm, &oldPinHash, &oldRole, &oldDaerah)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris administrator tidak valid."}, nil
 		}
 		return nil, err
 	}
-	if sess.NoWa == oldNoWaNorm && adminRole != "super_admin" {
-		return map[string]any{"success": false, "message": "Anda tidak dapat menurunkan role akun Super Admin Anda sendiri yang sedang aktif."}, nil
+
+	var adminRole, adminDaerah, roleErr string
+	if scopeDaerah != "" {
+		if !strings.EqualFold(strings.TrimSpace(oldRole), "admin_daerah") || !strings.EqualFold(CanonicalDaerah(oldDaerah), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Anda hanya dapat mengubah akun Admin Daerah milik wilayah " + scopeDaerah + ".")
+		}
+		reqRole := strings.ToLower(strings.TrimSpace(form.AdminRole))
+		if reqRole == "super_admin" {
+			return nil, errors.New("Akses ditolak: Admin Daerah tidak dapat mengubah role menjadi Super Admin.")
+		}
+		if strings.TrimSpace(form.Daerah) != "" && !strings.EqualFold(CanonicalDaerah(form.Daerah), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Admin Daerah tidak dapat memindahkan admin ke wilayah lain.")
+		}
+		adminRole = "admin_daerah"
+		adminDaerah = scopeDaerah
+	} else {
+		adminRole, adminDaerah, roleErr = normalizeAdminRoleAndDaerah(form.AdminRole, form.Daerah)
+		if roleErr != "" {
+			return map[string]any{"success": false, "message": roleErr}, nil
+		}
+		if sess.NoWa == oldNoWaNorm && adminRole != "super_admin" {
+			return map[string]any{"success": false, "message": "Anda tidak dapat menurunkan role akun Super Admin Anda sendiri yang sedang aktif."}, nil
+		}
 	}
 
 	var dup int
@@ -473,7 +582,7 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 	}
 
 	// Notify admin via WA if credentials changed
-	cfg := s.ReadWaConfig(ctx)
+	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), adminDaerah)
 	if strings.TrimSpace(cfg.ApiKey) != "" && (pin != "" || oldNoWaNorm != cleanWa) {
 		pinLine := ""
 		if pin != "" {
@@ -496,7 +605,7 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		_ = s.Sessions.Update(ctx, sessionToken, *sess)
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}
@@ -508,18 +617,25 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 }
 
 func (s *Service) DeleteAdmin(ctx context.Context, sessionToken string, rowIndex int64) (map[string]any, error) {
-	sess, err := s.Sessions.RequireSuperAdmin(ctx, sessionToken)
+	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
+	scopeDaerah := sess.ScopedDaerah()
 
-	var targetWaNorm string
-	err = s.Pool.QueryRow(ctx, `SELECT no_wa_norm FROM data_admin WHERE id = $1`, rowIndex).Scan(&targetWaNorm)
+	var targetWaNorm, targetRole, targetDaerah string
+	err = s.Pool.QueryRow(ctx, `SELECT no_wa_norm, COALESCE(admin_role, 'super_admin'), COALESCE(daerah, '') FROM data_admin WHERE id = $1`, rowIndex).Scan(&targetWaNorm, &targetRole, &targetDaerah)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris administrator tidak valid."}, nil
 		}
 		return nil, err
+	}
+
+	if scopeDaerah != "" {
+		if !strings.EqualFold(strings.TrimSpace(targetRole), "admin_daerah") || !strings.EqualFold(CanonicalDaerah(targetDaerah), scopeDaerah) {
+			return nil, errors.New("Akses ditolak: Anda hanya dapat menghapus akun Admin Daerah milik wilayah " + scopeDaerah + ".")
+		}
 	}
 
 	if targetWaNorm == sess.NoWa {
@@ -538,7 +654,7 @@ func (s *Service) DeleteAdmin(ctx context.Context, sessionToken string, rowIndex
 		return nil, err
 	}
 
-	adminData, err := s.BuildAdminDashboardData(ctx)
+	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {
 		return nil, err
 	}

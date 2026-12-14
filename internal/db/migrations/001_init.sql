@@ -8,7 +8,10 @@ CREATE TABLE IF NOT EXISTS target_lembaga (
     template_piagam_path TEXT NOT NULL DEFAULT '-',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_target_lembaga_name_lower ON target_lembaga (LOWER(lembaga_zakat));
+ALTER TABLE target_lembaga ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
+DROP INDEX IF EXISTS idx_target_lembaga_name_lower;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_target_lembaga_name_daerah_lower ON target_lembaga (LOWER(lembaga_zakat), LOWER(COALESCE(daerah, '')));
+CREATE INDEX IF NOT EXISTS idx_target_lembaga_daerah ON target_lembaga (daerah);
 
 CREATE TABLE IF NOT EXISTS data_admin (
     id BIGSERIAL PRIMARY KEY,
