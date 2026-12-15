@@ -6,66 +6,232 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f3f4f6; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #E8F6F6;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out; }
+    .login-dot-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Teal Sidebar Curved Active Pill */
+    .sidebar-nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0.72rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.86);
+      border-radius: 0.85rem;
+      transition: all 0.18s ease;
+    }
+    .sidebar-nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .sidebar-nav-item.is-active {
+      background-color: #ffffff;
+      color: #0F766E;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+    }
+    @media (min-width: 1024px) {
+      .sidebar-nav-item.is-active {
+        border-radius: 9999px 0 0 9999px;
+        margin-right: -1rem;
+        padding-right: 1.75rem;
+        width: calc(100% + 1rem);
+        box-shadow: none;
+      }
+      .sidebar-nav-item.is-active::before,
+      .sidebar-nav-item.is-active::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        width: 16px;
+        height: 16px;
+        pointer-events: none;
+      }
+      .sidebar-nav-item.is-active::before {
+        top: -16px;
+        background: radial-gradient(circle at 0 0, transparent 16px, #ffffff 16.5px);
+      }
+      .sidebar-nav-item.is-active::after {
+        bottom: -16px;
+        background: radial-gradient(circle at 0 16px, transparent 16px, #ffffff 16.5px);
+      }
+    }
+    /* Flat SaaS Card Header Normalization inside Admin Workspace */
+    .saas-workspace .bg-gradient-to-r.from-sky-600,
+    .saas-workspace .bg-gradient-to-r.from-emerald-600,
+    .saas-workspace .bg-gradient-to-r.from-emerald-700,
+    .saas-workspace .bg-gradient-to-r.from-indigo-600,
+    .saas-workspace .bg-gradient-to-r.from-indigo-700,
+    .saas-workspace .bg-gradient-to-r.from-teal-600,
+    .saas-workspace .bg-gradient-to-r.from-amber-600,
+    .saas-workspace .bg-gradient-to-r.from-slate-700,
+    .saas-workspace .bg-gradient-to-r.from-slate-800 {
+      background-image: none !important;
+      background-color: #ffffff !important;
+      color: #0F172A !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+    }
+    .saas-workspace .bg-gradient-to-r p,
+    .saas-workspace .bg-gradient-to-r .text-sky-100,
+    .saas-workspace .bg-gradient-to-r .text-emerald-100,
+    .saas-workspace .bg-gradient-to-r .text-indigo-100,
+    .saas-workspace .bg-gradient-to-r .text-teal-100,
+    .saas-workspace .bg-gradient-to-r .text-amber-100,
+    .saas-workspace .bg-gradient-to-r .text-slate-300 {
+      color: #64748B !important;
+    }
+    .saas-workspace .bg-gradient-to-r button {
+      background-color: #F0FDFA !important;
+      color: #0F766E !important;
+      border: 1px solid #99F6E4 !important;
+    }
+    .saas-workspace .bg-gradient-to-r button:hover {
+      background-color: #CCFBF1 !important;
+    }
+    .saas-workspace .bg-gradient-to-r select {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+      border: 1px solid #CBD5E1 !important;
+    }
+    .saas-workspace .rounded-2xl {
+      border-radius: 0.875rem;
+    }
   </style>
 </head>
-<body class="text-gray-800 antialiased">
+<body class="text-slate-900 antialiased">
 
   <!-- ==========================================
-       1. HALAMAN LOGIN & PENDAFTARAN MANDIRI
+       1. HALAMAN LOGIN & PENDAFTARAN MANDIRI (SPLIT-SCREEN TEAL SAAS)
        ========================================== -->
-  <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-7 border border-gray-100">
-      <div class="text-center mb-5">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mb-2.5">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <div id="login-section" class="min-h-screen flex flex-col lg:flex-row bg-[#F4FBFB]">
+    <!-- Panel Kiri: Hero Teal #0F9D94 -->
+    <div class="lg:w-[46%] xl:w-[44%] bg-[#0F9D94] text-white relative overflow-hidden flex flex-col justify-between p-8 sm:p-10 lg:p-12">
+      <div class="absolute inset-0 login-dot-pattern opacity-40 pointer-events-none"></div>
+      <div class="relative z-10 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-[#F4CE59]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
           </svg>
         </div>
-        <h1 class="text-2xl font-bold text-gray-900">Aplikasi Duta Zakat Banten</h1>
-        <p class="text-xs text-gray-500 mt-1">Portal Penghimpunan Ziswaf Provinsi Banten</p>
-      </div>
-
-      <div id="auth-tab-switcher" class="hidden grid grid-cols-2 bg-gray-100 p-1 rounded-xl mb-5">
-        <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login"
-          class="py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition">
-          Masuk Portal
-        </button>
-        <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register"
-          class="hidden py-2 text-sm font-semibold rounded-lg text-gray-500 hover:text-gray-700 transition">
-          Daftar Duta Baru
-        </button>
-      </div>
-
-      <!-- FORM LOGIN -->
-      <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nomor WhatsApp</label>
-          <input type="text" id="noWa" required placeholder="Contoh: 081234567890"
-            oninvalid="this.setCustomValidity('Harap isi nomor WhatsApp Anda')" oninput="this.setCustomValidity('')"
-            class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none transition">
+          <div class="font-bold text-sm tracking-tight leading-tight">Aplikasi Duta Zakat Banten</div>
+          <div class="text-[11px] text-teal-100/90">Portal Resmi Himpun ZIS 1448 H</div>
         </div>
-        <div>
-          <div class="flex justify-between items-center mb-1">
-            <label class="block text-sm font-medium text-gray-700">PIN Akses</label>
-            <button type="button" onclick="openForgotPinModal()" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline">
-              Lupa PIN?
-            </button>
+      </div>
+
+      <div class="relative z-10 my-10 lg:my-0 space-y-5">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-[#F4CE59]">
+          SISTEM PENGHIMPUNAN TERPADU
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          Pantau Capaian Duta Zakat di 8 Wilayah Banten
+        </h1>
+        <p class="text-sm text-teal-50/90 leading-relaxed max-w-md">
+          Portal Penghimpunan Ziswaf Provinsi Banten untuk pemantauan real-time, pembagian hak daerah, dan sertifikasi E-Piagam digital lintas lembaga mitra.
+        </p>
+        <div class="grid grid-cols-3 gap-3 pt-3 max-w-md">
+          <div class="bg-white/10 border border-white/15 rounded-xl p-3.5">
+            <div class="text-xl sm:text-2xl font-extrabold font-mono-num text-white">8</div>
+            <div class="text-[11px] text-teal-100 mt-0.5">Kab / Kota</div>
           </div>
-          <input type="password" id="pin" required placeholder="••••••"
-            oninvalid="this.setCustomValidity('Harap isi PIN akses Anda')" oninput="this.setCustomValidity('')"
-            class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 outline-none transition">
+          <div class="bg-white/10 border border-white/15 rounded-xl p-3.5">
+            <div class="text-xl sm:text-2xl font-extrabold font-mono-num text-white">6</div>
+            <div class="text-[11px] text-teal-100 mt-0.5">Akad ZISWAF</div>
+          </div>
+          <div class="bg-white/10 border border-white/15 rounded-xl p-3.5">
+            <div class="text-xl sm:text-2xl font-extrabold font-mono-num text-[#F4CE59]">100%</div>
+            <div class="text-[11px] text-teal-100 mt-0.5">E-Piagam Digital</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between text-[11px] text-teal-100/80 border-t border-white/15 pt-4">
+        <span>Terintegrasi WhatsApp Gateway &amp; REST API</span>
+        <span>Wilayah Provinsi Banten</span>
+      </div>
+    </div>
+
+    <!-- Panel Kanan: Kartu Form Login -->
+    <div class="flex-1 flex items-center justify-center p-6 sm:p-10">
+      <div class="bg-white w-full max-w-md rounded-2xl shadow-sm p-7 sm:p-8 border border-teal-100 animate-fade-in">
+        <div class="mb-6">
+          <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Masuk ke Portal</h2>
+          <p class="text-xs text-slate-500 mt-1">Gunakan nomor WhatsApp terdaftar dan 6 digit PIN keamanan Anda.</p>
         </div>
 
-        <div id="error-msg" class="hidden text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100"></div>
+        <div id="auth-tab-switcher" class="hidden grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+          <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login"
+            class="py-2 text-sm font-semibold rounded-lg bg-white text-[#0F766E] shadow-sm transition">
+            Masuk Portal
+          </button>
+          <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register"
+            class="hidden py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition">
+            Daftar Duta Baru
+          </button>
+        </div>
 
-        <button type="submit" id="btn-login"
-          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition shadow-sm flex justify-center items-center">
-          <span>Masuk ke Aplikasi</span>
-        </button>
-      </form>
+        <!-- FORM LOGIN -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor WhatsApp</label>
+            <input type="tel" id="noWa" required placeholder="081234567890"
+              oninvalid="this.setCustomValidity('Harap isi nomor WhatsApp Anda')" oninput="this.setCustomValidity('')"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono-num text-sm focus:border-[#0F9D94] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-semibold text-slate-700">PIN Keamanan (6 Digit)</label>
+              <button type="button" onclick="openForgotPinModal()" class="text-xs font-semibold text-[#0F9D94] hover:text-[#0D8A82] hover:underline">
+                Lupa PIN?
+              </button>
+            </div>
+            <input type="password" id="pin" required placeholder="••••••"
+              oninvalid="this.setCustomValidity('Harap isi PIN akses Anda')" oninput="this.setCustomValidity('')"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 font-mono-num tracking-[0.25em] text-sm focus:border-[#0F9D94] focus:ring-2 focus:ring-teal-500/20 outline-none transition">
+          </div>
+
+          <div id="error-msg" class="hidden text-sm text-red-600 bg-red-50 p-3 rounded-xl border border-red-100"></div>
+
+          <button type="submit" id="btn-login"
+            class="w-full bg-[#0F9D94] hover:bg-[#0D8A82] active:bg-[#0B7770] text-white font-semibold py-3 rounded-xl transition shadow-sm flex justify-center items-center gap-2">
+            <span>Masuk ke Aplikasi</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+            </svg>
+          </button>
+
+          <div class="pt-4 mt-4 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
+            Kendala akses akun? Hubungi Admin Kabupaten/Kota atau Koordinator Provinsi Banten.
+          </div>
+        </form>
 
       <!-- FORM PENDAFTARAN MANDIRI INTERNAL -->
       <form id="register-form" class="hidden space-y-3.5">
@@ -117,6 +283,7 @@
           Kirim Pengajuan Duta Zakat
         </button>
       </form>
+      </div>
     </div>
   </div>
 
@@ -478,227 +645,266 @@
   </div>
 
   <!-- ==========================================
-       3. HALAMAN PORTAL ADMIN
+       3. HALAMAN PORTAL ADMIN (TEAL & AQUA-MINT SAAS SHELL)
        ========================================== -->
-  <div id="admin-section" class="hidden min-h-screen pb-12 bg-slate-100/80">
-    <nav class="bg-slate-900 text-white sticky top-0 z-20 shadow-md border-b border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex justify-between items-center">
-        <div class="flex items-center space-x-3">
-          <span id="admin-role-badge" class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs">Super Admin</span>
-          <div>
-            <span class="font-bold text-base sm:text-lg tracking-tight block leading-tight">Aplikasi Duta Zakat Banten</span>
-            <span id="admin-scope-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Panel Kendali Penghimpunan, Mitra & Distribusi</span>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div id="admin-scope-wrapper" class="flex items-center">
-            <select id="admin-scope-selector" onchange="changeAdminScope(this.value)"
-              class="hidden text-xs font-semibold bg-slate-800 border border-emerald-500/50 text-emerald-300 px-3 py-1.5 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">
-            </select>
-            <span id="admin-scope-locked" class="hidden text-xs font-semibold bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3 py-1.5 rounded-xl">
-              📍 <span id="admin-scope-locked-text">-</span>
-            </span>
-          </div>
-          <div class="hidden sm:flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-xs text-slate-300">Halo, <strong id="admin-name-display" class="text-white">Admin</strong></span>
-          </div>
-          <button type="button" onclick="logout()" class="text-xs font-semibold bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-200 px-3.5 py-1.5 rounded-xl transition">
-            Keluar
-          </button>
-        </div>
-      </div>
-    </nav>
+  <div id="admin-section" class="hidden min-h-screen bg-[#E8F6F6] lg:p-4 flex flex-col">
+    <div class="flex-1 flex flex-col lg:flex-row bg-white lg:rounded-[24px] lg:shadow-sm lg:border lg:border-teal-100/80 overflow-hidden max-w-[1600px] w-full mx-auto">
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6 space-y-6">
-      <!-- 4 Kartu Utama Admin Berwarna -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Kartu 1: Total Duta Terdaftar -->
-        <div class="bg-gradient-to-br from-sky-600 to-blue-700 text-white p-5 rounded-2xl shadow-md border border-sky-400/20 relative overflow-hidden">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="text-xs font-semibold text-sky-100 uppercase tracking-wider">Total Duta Terdaftar</p>
-              <p class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight" id="admin-stat-member">0 Member</p>
+      <!-- SIDEBAR KIRI TEAL (#0F9D94) -->
+      <aside class="w-full lg:w-64 shrink-0 bg-[#0F9D94] text-white flex flex-col justify-between">
+        <div>
+          <!-- Brand + Mobile Toggle -->
+          <div class="px-5 py-4 lg:py-5 flex items-center justify-between border-b border-white/15">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-[#F4CE59]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="font-extrabold text-sm tracking-tight block leading-tight truncate">Duta Zakat Banten</span>
+                <span class="text-[11px] text-teal-100/85 block truncate">Portal Himpun ZIS</span>
+              </div>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
-              👥
-            </div>
-          </div>
-          <p class="text-[11px] text-sky-100/85 mt-3">Seluruh duta aktif lintas lembaga</p>
-        </div>
-
-        <!-- Kartu 2: Mitra Lembaga Zakat -->
-        <div class="bg-gradient-to-br from-teal-600 to-cyan-700 text-white p-5 rounded-2xl shadow-md border border-teal-400/20 relative overflow-hidden">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="text-xs font-semibold text-teal-100 uppercase tracking-wider">Mitra Lembaga Zakat</p>
-              <p class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight" id="admin-stat-lembaga">0 Lembaga</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
-              🏛️
-            </div>
-          </div>
-          <p class="text-[11px] text-teal-100/85 mt-3">Lembaga amil mitra kolaborasi</p>
-        </div>
-
-        <!-- Kartu 3: Total Penghimpunan Global -->
-        <div class="bg-gradient-to-br from-emerald-600 to-green-700 text-white p-5 rounded-2xl shadow-md border border-emerald-400/20 relative overflow-hidden">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="text-xs font-semibold text-emerald-100 uppercase tracking-wider">Total Penghimpunan Global</p>
-              <p class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight" id="admin-stat-total">Rp 0</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
-              💰
-            </div>
-          </div>
-          <p class="text-[11px] text-emerald-100/85 mt-3">Akumulasi dana terhimpun aktif</p>
-        </div>
-
-        <!-- Kartu 4: Total Estimasi Reward Duta -->
-        <div class="bg-gradient-to-br from-indigo-600 to-violet-700 text-white p-5 rounded-2xl shadow-md border border-indigo-400/20 relative overflow-hidden">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="text-xs font-semibold text-indigo-100 uppercase tracking-wider">Total Estimasi Reward Duta</p>
-              <p class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight" id="admin-stat-reward">Rp 0</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
-              🎁
-            </div>
-          </div>
-          <p class="text-[11px] text-indigo-100/85 mt-3">Hak insentif duta memenuhi syarat</p>
-        </div>
-      </div>
-
-      <!-- PANEL GRAFIK & RINGKASAN AKUMULASI GLOBAL PER 6 JENIS PENGHIMPUNAN -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 bg-gradient-to-r from-emerald-700 to-teal-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold flex items-center gap-2">
-              <span>📊 Akumulasi Global Per Jenis Penghimpunan (6 Akad)</span>
-            </h3>
-            <p class="text-xs text-emerald-100 mt-0.5">Proporsi dan total dana terhimpun seluruh mitra berdasarkan kategori program</p>
-          </div>
-          <button type="button" onclick="exportRekapToExcel()"
-            class="bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition self-start sm:self-center shadow-xs">
-            📥 Unduh Laporan Lengkap (.xlsx)
-          </button>
-        </div>
-
-        <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-5 relative h-60 w-full flex flex-col items-center justify-center">
-            <canvas id="adminJenisChart"></canvas>
-            <div id="admin-jenis-chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-gray-50/90 rounded-xl border border-dashed border-gray-200 text-center p-4">
-              <span class="text-2xl mb-1">📊</span>
-              <p class="text-xs font-semibold text-gray-600">Belum ada data penghimpunan</p>
-              <p class="text-[11px] text-gray-400 mt-0.5">Grafik proporsi 6 akad akan muncul setelah rekap diimpor</p>
-            </div>
-          </div>
-          <div id="admin-global-jenis-grid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
-        </div>
-        <div id="admin-lk-summary-bar" class="hidden px-6 py-3 bg-slate-50 border-t border-gray-200 flex flex-wrap items-center gap-2 text-xs"></div>
-      </div>
-
-      <!-- PANEL PEMBAGIAN HASIL PER 6 JENIS PENGHIMPUNAN (LAZ MITRA • DAERAH • WILAYAH) -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h3 class="text-base font-bold">⚖️ Pembagian Hasil Per Jenis Penghimpunan (LAZ Mitra • Daerah • Wilayah)</h3>
-            <p class="text-xs text-slate-300 mt-0.5">Alokasi nominal berdasarkan persentase pembagian masing-masing akad (dapat diubah di Tab 5)</p>
-          </div>
-          <div class="flex flex-wrap gap-2 text-xs font-semibold">
-            <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-              LAZ Mitra: <strong id="split-total-laz" class="text-white">Rp 0</strong>
-            </span>
-            <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">
-              Daerah: <strong id="split-total-daerah" class="text-white">Rp 0</strong>
-            </span>
-            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
-              Wilayah: <strong id="split-total-wilayah" class="text-white">Rp 0</strong>
-            </span>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-gray-200">
-                <th class="py-3 px-4">Jenis Penghimpunan</th>
-                <th class="py-3 px-4 text-right">Total Akad</th>
-                <th class="py-3 px-4 text-right">LAZ Mitra</th>
-                <th class="py-3 px-4 text-right">Daerah</th>
-                <th class="py-3 px-4 text-right">Wilayah</th>
-              </tr>
-            </thead>
-            <tbody id="admin-split-tbody" class="divide-y divide-gray-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- PANEL CAPAIAN & TARGET KOLEKTIF PER DAERAH / WILAYAH -->
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-6 py-4 bg-gradient-to-r from-indigo-700 to-sky-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold">🎯 Capaian &amp; Target Kolektif Per Daerah / Wilayah</h3>
-            <p class="text-xs text-sky-100 mt-0.5">Target kolektif dihitung otomatis (Jumlah Duta &times; Target per Duta) dan capaian diperbarui secara real-time dalam persen (%)</p>
-          </div>
-          <span id="target-daerah-summary-badge" class="text-xs font-bold bg-white/15 border border-white/25 px-3 py-1 rounded-full self-start sm:self-center">
-            0 Daerah
-          </span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-gray-200">
-                <th class="py-3 px-4">Daerah / Wilayah</th>
-                <th class="py-3 px-4 text-center">Jumlah Duta</th>
-                <th class="py-3 px-4 text-right">Target / Duta</th>
-                <th class="py-3 px-4 text-right">Target Kolektif</th>
-                <th class="py-3 px-4 text-right">Terkumpul</th>
-                <th class="py-3 px-4 w-48">Capaian (%)</th>
-              </tr>
-            </thead>
-            <tbody id="admin-target-daerah-tbody" class="divide-y divide-gray-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- AREA UTAMA: SIDEBAR NAVIGASI 5 TAB DI SAMPING + KONTEN TAB -->
-      <div class="flex flex-col lg:flex-row gap-6 items-start">
-        <!-- Sidebar Navigasi 5 Tab Admin -->
-        <aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-20 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div class="px-4 py-3.5 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Menu Manajemen</p>
-            <p class="text-xs text-slate-400 mt-0.5">Pilih modul pengelolaan</p>
-          </div>
-          <nav class="p-2.5 flex flex-row lg:flex-col gap-1.5 overflow-x-auto">
-            <button type="button" onclick="switchAdminTab('import')" id="tab-btn-import"
-              class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 text-white shadow-sm transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>📥</span><span>1. Impor &amp; Input Rekap</span></span>
+            <button type="button" onclick="toggleAdminMobileNav()" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+              <span>Menu</span>
             </button>
-            <button type="button" onclick="switchAdminTab('members')" id="tab-btn-members"
-              class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>👥</span><span>2. Data Member</span></span>
+          </div>
+
+          <!-- Navigasi Sidebar -->
+          <nav id="admin-sidebar-nav" class="hidden lg:flex flex-col gap-1.5 p-4">
+            <button type="button" onclick="switchAdminTab('overview')" id="tab-btn-overview" class="sidebar-nav-item is-active">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <span>Ringkasan</span>
+              </span>
             </button>
-            <button type="button" onclick="switchAdminTab('verify')" id="tab-btn-verify"
-              class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>✅</span><span>3. Verifikasi</span></span>
-              <span id="pending-badge" class="hidden ml-2 px-2 py-0.5 text-xs font-bold bg-amber-500 text-white rounded-full">0</span>
+            <button type="button" onclick="switchAdminTab('import')" id="tab-btn-import" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                <span>Impor &amp; Input</span>
+              </span>
             </button>
-            <button type="button" onclick="switchAdminTab('lembaga')" id="tab-btn-lembaga"
-              class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>🏛️</span><span>4. Mitra Lembaga</span></span>
+            <button type="button" onclick="switchAdminTab('members')" id="tab-btn-members" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Data Member</span>
+              </span>
             </button>
-            <button type="button" onclick="switchAdminTab('settings')" id="tab-btn-settings"
-              class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-semibold rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition whitespace-nowrap">
-              <span class="flex items-center gap-2.5"><span>⚙️</span><span>5. Pengaturan Sistem</span></span>
+            <button type="button" onclick="switchAdminTab('verify')" id="tab-btn-verify" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Verifikasi</span>
+              </span>
+              <span id="pending-badge" class="hidden ml-2 px-2 py-0.5 text-[11px] font-bold bg-[#F4CE59] text-slate-900 rounded-full">0</span>
+            </button>
+            <button type="button" onclick="switchAdminTab('lembaga')" id="tab-btn-lembaga" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                <span>Mitra Lembaga</span>
+              </span>
+            </button>
+            <button type="button" onclick="switchAdminTab('settings')" id="tab-btn-settings" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>Pengaturan</span>
+              </span>
+            </button>
+
+            <div class="my-2 border-t border-white/15"></div>
+
+            <button type="button" onclick="logout()" class="sidebar-nav-item text-teal-50/90 hover:bg-red-500/20 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                <span>Keluar</span>
+              </span>
             </button>
           </nav>
-        </aside>
+        </div>
 
-        <!-- Kontainer Konten Tab di Sebelah Kanan -->
-        <div class="flex-1 w-full min-w-0">
+        <!-- Kartu CTA Ekspor Excel di Bawah Sidebar -->
+        <div class="hidden lg:block p-4">
+          <div class="bg-white/10 border border-white/15 rounded-2xl p-4 space-y-2.5">
+            <div class="text-xs font-bold text-white">Ekspor Rekap Wilayah</div>
+            <p class="text-[11px] text-teal-100/85 leading-relaxed">Unduh laporan lengkap (.xlsx) termasuk rincian member, 6 akad &amp; pembagian hak daerah.</p>
+            <button type="button" onclick="exportRekapToExcel()"
+              class="w-full bg-[#F4CE59] hover:bg-[#ebd36b] text-slate-900 font-bold text-xs py-2.5 px-3 rounded-xl transition shadow-xs flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              <span>Unduh Excel</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- AREA WORKSPACE KANAN -->
+      <div class="flex-1 flex flex-col min-w-0 bg-[#F8FAFC] saas-workspace">
+        <!-- Top Header Bar Putih -->
+        <header class="bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 min-w-0">
+            <div id="admin-scope-wrapper" class="flex items-center">
+              <select id="admin-scope-selector" onchange="changeAdminScope(this.value)"
+                class="hidden text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-800 px-3.5 py-2 rounded-xl outline-none focus:border-[#0F9D94] focus:ring-2 focus:ring-teal-500/20">
+              </select>
+              <span id="admin-scope-locked" class="hidden inline-flex items-center gap-1.5 text-xs font-bold bg-teal-50 border border-teal-200 text-[#0F766E] px-3 py-1.5 rounded-xl">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span id="admin-scope-locked-text">-</span>
+              </span>
+            </div>
+            <span id="admin-scope-subtitle" class="text-xs text-slate-500 hidden xl:inline truncate">Panel Kendali Penghimpunan, 8 Kab/Kota &amp; Integrasi Hak Daerah</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="hidden sm:flex flex-col items-end leading-tight">
+              <strong id="admin-name-display" class="text-xs font-bold text-slate-900">Admin</strong>
+              <span id="admin-role-badge" class="mt-0.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-[#0F766E] border border-teal-200 rounded-md">Super Admin</span>
+            </div>
+            <button type="button" onclick="exportRekapToExcel()"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#0F9D94] hover:bg-[#0D8A82] text-white px-3.5 py-2 rounded-xl transition shadow-xs">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              <span>Unduh Laporan</span>
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6 space-y-6">
+          <!-- TAB 0: RINGKASAN (KPI FLAT + 6 AKAD + PEMBAGIAN HASIL + TARGET KOLEKTIF) -->
+          <div id="admin-tab-overview" class="space-y-6 animate-fade-in">
+            <!-- 4 Kartu KPI Flat Putih -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div class="bg-white p-5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Duta Terdaftar</p>
+                  <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                  </span>
+                </div>
+                <p class="text-2xl font-extrabold font-mono-num text-slate-900 mt-3" id="admin-stat-member">0 Member</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">Seluruh duta aktif lintas lembaga</p>
+              </div>
+
+              <div class="bg-white p-5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Mitra Lembaga Zakat</p>
+                  <span class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                  </span>
+                </div>
+                <p class="text-2xl font-extrabold font-mono-num text-slate-900 mt-3" id="admin-stat-lembaga">0 Lembaga</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">Lembaga amil mitra kolaborasi</p>
+              </div>
+
+              <div class="bg-white p-5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Penghimpunan</p>
+                  <span class="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 text-[#0F9D94] flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  </span>
+                </div>
+                <p class="text-2xl font-extrabold font-mono-num text-[#0F9D94] mt-3" id="admin-stat-total">Rp 0</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">Akumulasi dana terhimpun aktif</p>
+              </div>
+
+              <div class="bg-white p-5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Estimasi Reward Duta</p>
+                  <span class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+                  </span>
+                </div>
+                <p class="text-2xl font-extrabold font-mono-num text-slate-900 mt-3" id="admin-stat-reward">Rp 0</p>
+                <p class="text-[11px] text-slate-400 mt-1.5">Hak insentif duta memenuhi syarat</p>
+              </div>
+            </div>
+
+            <!-- PANEL GRAFIK & RINGKASAN AKUMULASI GLOBAL PER 6 JENIS PENGHIMPUNAN -->
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-6 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Akumulasi Global Per Jenis Penghimpunan (6 Akad)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Proporsi dan total dana terhimpun seluruh mitra berdasarkan kategori program</p>
+                </div>
+                <button type="button" onclick="exportRekapToExcel()"
+                  class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition self-start sm:self-center">
+                  Unduh Laporan (.xlsx)
+                </button>
+              </div>
+
+              <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 relative h-60 w-full flex flex-col items-center justify-center">
+                  <canvas id="adminJenisChart"></canvas>
+                  <div id="admin-jenis-chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-50/90 rounded-xl border border-dashed border-slate-200 text-center p-4">
+                    <p class="text-xs font-semibold text-slate-600">Belum ada data penghimpunan</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Grafik proporsi 6 akad akan muncul setelah rekap diimpor</p>
+                  </div>
+                </div>
+                <div id="admin-global-jenis-grid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+              </div>
+              <div id="admin-lk-summary-bar" class="hidden px-6 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs"></div>
+            </div>
+
+            <!-- PANEL PEMBAGIAN HASIL PER 6 JENIS PENGHIMPUNAN (LAZ MITRA • HAK DAERAH • WILAYAH) -->
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-6 py-4 bg-white border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Pembagian Hasil Per Jenis Penghimpunan (LAZ Mitra • Hak Daerah • Wilayah)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Alokasi nominal berdasarkan persentase pembagian masing-masing akad</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-mono-num text-slate-600">
+                  <span>LAZ Mitra: <strong id="split-total-laz" class="text-slate-900">Rp 0</strong></span>
+                  <span class="text-slate-300">&middot;</span>
+                  <span>Hak Daerah: <strong id="split-total-daerah" class="text-[#0F9D94]">Rp 0</strong></span>
+                  <span class="text-slate-300">&middot;</span>
+                  <span>Wilayah: <strong id="split-total-wilayah" class="text-slate-900">Rp 0</strong></span>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                      <th class="py-3 px-4">Jenis Penghimpunan</th>
+                      <th class="py-3 px-4 text-right">Total Akad</th>
+                      <th class="py-3 px-4 text-right">LAZ Mitra</th>
+                      <th class="py-3 px-4 text-right">Hak Daerah (API Outbound)</th>
+                      <th class="py-3 px-4 text-right">Wilayah</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-split-tbody" class="divide-y divide-slate-100 font-mono-num"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- PANEL CAPAIAN & TARGET KOLEKTIF PER DAERAH / WILAYAH -->
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-6 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Capaian &amp; Target Kolektif Per Daerah / Wilayah</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Target kolektif dihitung otomatis (Jumlah Duta &times; Target per Duta) dan capaian diperbarui real-time</p>
+                </div>
+                <span id="target-daerah-summary-badge" class="text-xs font-bold bg-teal-50 text-[#0F766E] border border-teal-200 px-3 py-1 rounded-full self-start sm:self-center">
+                  0 Daerah
+                </span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                      <th class="py-3 px-4">Daerah / Wilayah</th>
+                      <th class="py-3 px-4 text-center">Jumlah Duta</th>
+                      <th class="py-3 px-4 text-right">Target / Duta</th>
+                      <th class="py-3 px-4 text-right">Target Kolektif</th>
+                      <th class="py-3 px-4 text-right">Terkumpul</th>
+                      <th class="py-3 px-4 w-48">Capaian (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-target-daerah-tbody" class="divide-y divide-slate-100 font-mono-num"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- TAB 1: INPUT LANGSUNG + IMPOR REKAP EXCEL / CSV + RIWAYAT BATCH ROLLBACK -->
-          <div id="admin-tab-import" class="space-y-6">
+          <div id="admin-tab-import" class="hidden space-y-6 animate-fade-in">
             <!-- FORM INPUT PENGHIMPUNAN LANGSUNG -->
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
               <div class="px-6 py-4 bg-gradient-to-r from-sky-600 to-indigo-700 text-white">
@@ -1647,9 +1853,9 @@
               </div>
             </div>
           </div>
-        </div>
+        </main>
       </div>
-    </main>
+    </div>
   </div>
 
   <!-- MODAL EDIT AKUN ADMINISTRATOR -->
@@ -2932,8 +3138,8 @@
       if (roleBadgeEl) {
         roleBadgeEl.textContent = isAdminDaerah ? `Admin • ${adminData.currentAdminDaerah}` : 'Super Admin';
         roleBadgeEl.className = isAdminDaerah
-          ? 'px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-sky-400 text-slate-950 rounded-lg shadow-xs'
-          : 'px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs';
+          ? 'mt-0.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-sky-50 text-sky-700 border border-sky-200 rounded-md'
+          : 'mt-0.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-teal-50 text-[#0F766E] border border-teal-200 rounded-md';
       }
       if (scopeSubEl) {
         scopeSubEl.textContent = isAdminDaerah
@@ -4846,21 +5052,29 @@
         .deleteLembaga(currentSessionToken, rowIndex);
     }
 
+    function toggleAdminMobileNav() {
+      const nav = document.getElementById('admin-sidebar-nav');
+      if (nav) nav.classList.toggle('hidden');
+    }
+
     function switchAdminTab(tab) {
-      const tabs = ['import', 'members', 'verify', 'lembaga', 'settings'];
+      const tabs = ['overview', 'import', 'members', 'verify', 'lembaga', 'settings'];
       tabs.forEach(t => {
         const btn = document.getElementById('tab-btn-' + t);
         const div = document.getElementById('admin-tab-' + t);
+        if (!btn || !div) return;
         if (t === tab) {
-          btn.classList.add('bg-emerald-600', 'text-white', 'shadow-sm');
-          btn.classList.remove('text-gray-600', 'hover:bg-gray-100', 'hover:text-gray-900');
+          btn.classList.add('is-active');
           div.classList.remove('hidden');
         } else {
-          btn.classList.remove('bg-emerald-600', 'text-white', 'shadow-sm');
-          btn.classList.add('text-gray-600', 'hover:bg-gray-100', 'hover:text-gray-900');
+          btn.classList.remove('is-active');
           div.classList.add('hidden');
         }
       });
+      if (window.innerWidth < 1024) {
+        const nav = document.getElementById('admin-sidebar-nav');
+        if (nav) nav.classList.add('hidden');
+      }
     }
 
     function openEditModal(rowIndex) {
