@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Portal Duta Zakat & Admin</title>
+  <title>Aplikasi Duta Zakat Banten</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
@@ -24,8 +24,8 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
           </svg>
         </div>
-        <h1 class="text-2xl font-bold text-gray-900">Portal Duta Zakat</h1>
-        <p class="text-xs text-gray-500 mt-1">Kolaborasi Penghimpunan Lintas Lembaga Zakat</p>
+        <h1 class="text-2xl font-bold text-gray-900">Aplikasi Duta Zakat Banten</h1>
+        <p class="text-xs text-gray-500 mt-1">Portal Penghimpunan Ziswaf Provinsi Banten</p>
       </div>
 
       <div id="auth-tab-switcher" class="hidden grid grid-cols-2 bg-gray-100 p-1 rounded-xl mb-5">
@@ -63,7 +63,7 @@
 
         <button type="submit" id="btn-login"
           class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition shadow-sm flex justify-center items-center">
-          <span>Masuk ke Portal</span>
+          <span>Masuk ke Aplikasi</span>
         </button>
       </form>
 
@@ -486,7 +486,7 @@
         <div class="flex items-center space-x-3">
           <span id="admin-role-badge" class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-emerald-500 text-slate-950 rounded-lg shadow-xs">Super Admin</span>
           <div>
-            <span class="font-bold text-base sm:text-lg tracking-tight block leading-tight">Portal Manajemen Duta Zakat</span>
+            <span class="font-bold text-base sm:text-lg tracking-tight block leading-tight">Aplikasi Duta Zakat Banten</span>
             <span id="admin-scope-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Panel Kendali Penghimpunan, Mitra & Distribusi</span>
           </div>
         </div>
@@ -1956,7 +1956,7 @@
         "📌 *Rincian Per Jenis Penghimpunan:*\n" +
         "{rincian_akad}\n\n" +
         "📊 *Total Penghimpunan Kolektif Organisasi:* {total_global}\n\n" +
-        "Cek detail & E-Piagam di Portal Duta Zakat:\n" +
+        "Cek detail & E-Piagam di Aplikasi Duta Zakat Banten:\n" +
         "{url_portal}\n\n" +
         "_Jazakumullahu khairan katsiran atas ikhtiar dakwah dan penghimpunannya._",
       aktivasi:
@@ -1971,7 +1971,7 @@
         "{url_portal}",
       akun:
         "Assalamu'alaikum *{nama}*,\n\n" +
-        "Berikut informasi akun login *Portal Duta Zakat* Anda:\n\n" +
+        "Berikut informasi akun login *Aplikasi Duta Zakat Banten* Anda:\n\n" +
         "📱 *No. WhatsApp Login:* {no_wa}\n" +
         "🏛️ *Mitra Lembaga:* {lembaga}\n" +
         "🆔 *ID Duta Lembaga:* {id_duta}\n" +
@@ -2175,7 +2175,7 @@
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false;
-          btn.innerHTML = 'Masuk ke Portal';
+          btn.innerHTML = 'Masuk ke Aplikasi';
 
           if (!res.success) {
             errorMsg.textContent = res.message;
@@ -2199,7 +2199,7 @@
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
-          btn.innerHTML = 'Masuk ke Portal';
+          btn.innerHTML = 'Masuk ke Aplikasi';
           errorMsg.textContent = 'Terjadi kesalahan koneksi ke server: ' + (err && err.message ? err.message : 'Silakan periksa deployment Apps Script.');
           errorMsg.classList.remove('hidden');
         })
@@ -4230,7 +4230,7 @@
 
       const teksInfo =
         `Assalamu'alaikum *${m.nama}*,\n\n` +
-        `Berikut informasi akun login *Portal Duta Zakat* Anda:\n` +
+        `Berikut informasi akun login *Aplikasi Duta Zakat Banten* Anda:\n` +
         `• No. WhatsApp Login: ${m.noWa}\n` +
         `• Mitra Lembaga: ${m.lembaga}\n` +
         `• ID Duta Lembaga: ${m.idDuta}\n` +
