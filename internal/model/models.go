@@ -259,6 +259,7 @@ type AdminAccount struct {
 type ImportBatchItem struct {
 	BatchId      string `json:"batchId"`
 	Lembaga      string `json:"lembaga"`
+	Daerah       string `json:"daerah,omitempty"`
 	Tanggal      string `json:"tanggal"`
 	JumlahBaris  int    `json:"jumlahBaris"`
 	TotalNominal int64  `json:"totalNominal"`

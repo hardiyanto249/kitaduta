@@ -164,12 +164,26 @@ type ImportRekapRow struct {
 	Nominal model.FlexFloat `json:"nominal"`
 }
 
-func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga string, rows []ImportRekapRow, sendWa bool) (map[string]any, error) {
+func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga string, rows []ImportRekapRow, sendWa bool, optionalDaerah ...string) (map[string]any, error) {
 	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
 	scopeDaerah := sess.ScopedDaerah()
+
+	reqDaerah := ""
+	if len(optionalDaerah) > 0 {
+		reqDaerah = strings.TrimSpace(optionalDaerah[0])
+	}
+	targetDaerah := ""
+	if scopeDaerah != "" {
+		if reqDaerah != "" && !strings.EqualFold(reqDaerah, "ALL") && !strings.EqualFold(CanonicalDaerah(reqDaerah), scopeDaerah) {
+			return nil, fmt.Errorf("Akses ditolak: Admin Daerah hanya dapat mengimpor rekap untuk wilayah %s.", scopeDaerah)
+		}
+		targetDaerah = scopeDaerah
+	} else if reqDaerah != "" && !strings.EqualFold(reqDaerah, "ALL") {
+		targetDaerah = CanonicalDaerah(reqDaerah)
+	}
 
 	cleanLembaga := security.SanitizeText(lembaga, 80)
 	if cleanLembaga == "" || len(rows) == 0 {
@@ -187,9 +201,9 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	}
 	defer tx.Rollback(ctx)
 
-	// 1. Archive existing rows for this lembaga (scoped to daerah if admin_daerah)
+	// 1. Archive existing rows for this lembaga (scoped to daerah if admin_daerah or if Super Admin chose specific daerah)
 	var archivedCount int64
-	if scopeDaerah != "" {
+	if targetDaerah != "" {
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
 			SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
@@ -197,13 +211,13 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 			       daerah, COALESCE(lk, '')
 			FROM rekap_penghimpunan
 			WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)
-		`, tglArsip, "ARSIP-"+today, cleanLembaga, scopeDaerah)
+		`, tglArsip, "ARSIP-"+today, cleanLembaga, targetDaerah)
 		if err != nil {
 			return nil, err
 		}
 		archivedCount = tag.RowsAffected()
 
-		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, scopeDaerah); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, targetDaerah); err != nil {
 			return nil, err
 		}
 	} else {
@@ -278,6 +292,8 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 				continue
 			}
 			daerahFinal = scopeDaerah
+		} else if targetDaerah != "" {
+			daerahFinal = targetDaerah
 		}
 		if daerahFinal == "" {
 			daerahFinal = DaerahBelumDipetakan

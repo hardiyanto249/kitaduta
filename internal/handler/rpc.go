@@ -113,7 +113,8 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		var rows []service.ImportRekapRow
 		if rows, err = decodeArg[[]service.ImportRekapRow](args, 2); err == nil {
 			sendWa, _ := decodeArg[bool](args, 3)
-			res, err = h.Svc.ImportRekapBatch(ctx, token, lembaga, rows, sendWa)
+			daerah, _ := decodeArg[string](args, 4)
+			res, err = h.Svc.ImportRekapBatch(ctx, token, lembaga, rows, sendWa, daerah)
 		}
 
 	case "rollbackImportBatch":
@@ -133,7 +134,8 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		defaultLembaga, _ := decodeArg[string](args, 1)
 		var rows []service.MemberForm
 		if rows, err = decodeArg[[]service.MemberForm](args, 2); err == nil {
-			res, err = h.Svc.ImportMembersBatch(ctx, token, defaultLembaga, rows)
+			defaultDaerah, _ := decodeArg[string](args, 3)
+			res, err = h.Svc.ImportMembersBatch(ctx, token, defaultLembaga, rows, defaultDaerah)
 		}
 
 	case "updateMember":

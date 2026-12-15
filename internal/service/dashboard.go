@@ -122,14 +122,20 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 
 		if batchId != "" {
 			bg, ok := batchGroupMap[batchId]
+			canonBatchD := CanonicalDaerah(rowDaerah)
 			if !ok {
 				bg = &model.ImportBatchItem{
 					BatchId: batchId,
 					Lembaga: strings.TrimSpace(lbgRaw),
+					Daerah:  canonBatchD,
 					Tanggal: FormatDateDisplay(tglRaw),
 					Status:  "Aktif",
 				}
 				batchGroupMap[batchId] = bg
+			} else if canonBatchD != "" && bg.Daerah != "" && !strings.EqualFold(bg.Daerah, canonBatchD) {
+				bg.Daerah = "Multi Daerah"
+			} else if canonBatchD != "" && bg.Daerah == "" {
+				bg.Daerah = canonBatchD
 			}
 			bg.JumlahBaris++
 			bg.TotalNominal += nom
@@ -205,14 +211,20 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 			continue
 		}
 		bg, ok := batchGroupMap[batchId]
+		canonArsipD := CanonicalDaerah(rowDaerah)
 		if !ok {
 			bg = &model.ImportBatchItem{
 				BatchId: batchId,
 				Lembaga: strings.TrimSpace(lbgRaw),
+				Daerah:  canonArsipD,
 				Tanggal: FormatDateDisplay(tglLap),
 				Status:  "Diarsipkan",
 			}
 			batchGroupMap[batchId] = bg
+		} else if canonArsipD != "" && bg.Daerah != "" && !strings.EqualFold(bg.Daerah, canonArsipD) {
+			bg.Daerah = "Multi Daerah"
+		} else if canonArsipD != "" && bg.Daerah == "" {
+			bg.Daerah = canonArsipD
 		}
 		if bg.Status == "Diarsipkan" {
 			bg.JumlahBaris++

@@ -84,12 +84,25 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 	return map[string]any{"success": true, "adminData": adminData}, nil
 }
 
-func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultLembaga string, rows []MemberForm) (map[string]any, error) {
+func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultLembaga string, rows []MemberForm, optionalDaerah ...string) (map[string]any, error) {
 	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
 	scopeDaerah := sess.ScopedDaerah()
+	reqDaerah := ""
+	if len(optionalDaerah) > 0 {
+		reqDaerah = strings.TrimSpace(optionalDaerah[0])
+	}
+	fallbackDaerah := ""
+	if scopeDaerah != "" {
+		if reqDaerah != "" && !strings.EqualFold(reqDaerah, "ALL") && !strings.EqualFold(CanonicalDaerah(reqDaerah), scopeDaerah) {
+			return nil, fmt.Errorf("Akses ditolak: Admin Daerah hanya dapat mengimpor duta untuk wilayah %s.", scopeDaerah)
+		}
+		fallbackDaerah = scopeDaerah
+	} else if reqDaerah != "" && !strings.EqualFold(reqDaerah, "ALL") {
+		fallbackDaerah = CanonicalDaerah(reqDaerah)
+	}
 
 	if len(rows) == 0 {
 		return map[string]any{"success": false, "message": "Tidak ada baris data duta valid untuk diimpor."}, nil
@@ -169,6 +182,8 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 		daerah := CanonicalDaerah(r.Daerah)
 		if scopeDaerah != "" {
 			daerah = scopeDaerah
+		} else if daerah == "" {
+			daerah = fallbackDaerah
 		}
 
 		_, err := tx.Exec(ctx, `
