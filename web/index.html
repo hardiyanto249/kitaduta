@@ -5113,9 +5113,10 @@
       const reader = new FileReader();
       reader.onload = function(evt) {
         const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
+        const isCsv = file.name.toLowerCase().endsWith('.csv');
+        const workbook = XLSX.read(data, { type: 'array', raw: isCsv });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
 
         parsedImportRows = [];
         let totalNom = 0;
@@ -5266,9 +5267,10 @@
       const reader = new FileReader();
       reader.onload = function(evt) {
         const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
+        const isCsv = file.name.toLowerCase().endsWith('.csv');
+        const workbook = XLSX.read(data, { type: 'array', raw: isCsv });
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
 
         parsedMemberImportRows = [];
         let totalTarget = 0;
@@ -5283,7 +5285,8 @@
           };
 
           const nama = String(findVal(['nama', 'nama_lengkap', 'nama duta', 'duta'])).trim();
-          const noWa = String(findVal(['no_wa', 'no wa', 'wa', 'whatsapp', 'hp', 'no_hp', 'telepon'])).trim();
+          let noWa = String(findVal(['no_wa', 'no wa', 'wa', 'whatsapp', 'hp', 'no_hp', 'telepon'])).trim();
+          if (/^8\d{8,13}$/.test(noWa)) noWa = '0' + noWa;
           const idDuta = String(findVal(['id_duta', 'id duta', 'id_duta_lembaga', 'kode_duta', 'id'])).trim();
           const pin = String(findVal(['pin', 'pin_akses', 'password'])).trim() || '123456';
           const lembaga = String(findVal(['lembaga', 'lembaga_zakat', 'mitra'])).trim() || defaultLembaga;
