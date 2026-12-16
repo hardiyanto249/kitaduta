@@ -340,9 +340,14 @@
                 <span class="text-[11px] text-teal-100/85 block truncate">Dashboard Duta</span>
               </div>
             </div>
-            <button type="button" onclick="toggleMemberMobileNav()" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-              <span>Menu</span>
+            <button type="button" id="member-mobile-menu-btn" onclick="toggleMobileMenu('member')" aria-label="Menu Navigasi" aria-expanded="false"
+              class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+              <svg id="member-mobile-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+              <svg id="member-mobile-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
             </button>
           </div>
 
@@ -548,7 +553,8 @@
                   </span>
                 </div>
               </div>
-              <div class="overflow-x-auto">
+              <div id="leaderboard-mobile" class="md:hidden divide-y divide-slate-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
@@ -573,7 +579,8 @@
                   <h3 class="text-sm font-bold text-slate-900">Tren Perkembangan Pekan</h3>
                   <p class="text-xs text-slate-500 mt-0.5">Riwayat snapshot akumulasi &amp; kenaikan per pekan</p>
                 </div>
-                <div class="overflow-x-auto">
+                <div id="riwayat-mingguan-mobile" class="md:hidden divide-y divide-slate-100"></div>
+                <div class="hidden md:block overflow-x-auto">
                   <table class="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
@@ -607,7 +614,8 @@
                     <span class="text-xs text-slate-500 whitespace-nowrap font-mono-num" id="total-transaksi-badge">0 Catatan</span>
                   </div>
                 </div>
-                <div class="overflow-x-auto">
+                <div id="riwayat-mobile" class="md:hidden divide-y divide-slate-100 max-h-[420px] overflow-y-auto"></div>
+                <div class="hidden md:block overflow-x-auto">
                   <table class="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
@@ -715,9 +723,14 @@
                 <span class="text-[11px] text-teal-100/85 block truncate">Portal Himpun ZIS</span>
               </div>
             </div>
-            <button type="button" onclick="toggleAdminMobileNav()" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-              <span>Menu</span>
+            <button type="button" id="admin-mobile-menu-btn" onclick="toggleMobileMenu('admin')" aria-label="Menu Navigasi" aria-expanded="false"
+              class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+              <svg id="admin-mobile-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+              <svg id="admin-mobile-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
             </button>
           </div>
 
@@ -907,7 +920,8 @@
                   <span>Wilayah: <strong id="split-total-wilayah" class="text-slate-900">Rp 0</strong></span>
                 </div>
               </div>
-              <div class="overflow-x-auto">
+              <div id="admin-split-mobile" class="md:hidden divide-y divide-slate-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
@@ -934,7 +948,8 @@
                   0 Daerah
                 </span>
               </div>
-              <div class="overflow-x-auto">
+              <div id="admin-target-daerah-mobile" class="md:hidden divide-y divide-slate-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
@@ -1108,7 +1123,8 @@
                 </div>
                 <span class="text-xs font-semibold bg-white/15 px-3 py-1 rounded-full text-white" id="batch-count-badge">0 Batch</span>
               </div>
-              <div class="overflow-x-auto">
+              <div id="import-batches-mobile" class="md:hidden divide-y divide-gray-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
@@ -1282,7 +1298,8 @@
                 </div>
               </div>
 
-              <div class="overflow-x-auto">
+              <div id="admin-member-mobile" class="md:hidden divide-y divide-gray-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
@@ -1364,7 +1381,8 @@
               <div class="px-6 py-4 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
                 <h3 class="font-bold">📑 Daftar Mitra Lembaga, Capaian & Desain E-Piagam</h3>
               </div>
-              <div class="overflow-x-auto">
+              <div id="admin-lembaga-mobile" class="md:hidden divide-y divide-gray-100"></div>
+              <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
@@ -1697,9 +1715,9 @@
                 </div>
 
                 <div class="p-6 space-y-5">
-                  <div class="overflow-x-auto border border-gray-200 rounded-xl">
-                    <table class="w-full text-left border-collapse text-sm">
-                      <thead>
+                  <div class="border border-gray-200 rounded-xl overflow-hidden md:overflow-x-auto">
+                    <table class="block md:table w-full text-left border-collapse text-sm">
+                      <thead class="hidden md:table-header-group">
                         <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
                           <th class="py-3 px-4 text-center w-28">Visible / Target</th>
                           <th class="py-3 px-4">Jenis Penghimpunan &amp; Kode API</th>
@@ -1710,7 +1728,7 @@
                           <th class="py-3 px-3 text-center w-24">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody id="settings-split-tbody" class="divide-y divide-gray-100"></tbody>
+                      <tbody id="settings-split-tbody" class="block md:table-row-group divide-y divide-gray-100"></tbody>
                     </table>
                   </div>
 
@@ -1823,9 +1841,9 @@
                 </button>
               </div>
               <div class="p-6">
-                <div class="overflow-x-auto border border-gray-200 rounded-xl">
-                  <table class="w-full text-left border-collapse text-sm">
-                    <thead>
+                <div class="border border-gray-200 rounded-xl overflow-hidden md:overflow-x-auto">
+                  <table class="block md:table w-full text-left border-collapse text-sm">
+                    <thead class="hidden md:table-header-group">
                       <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
                         <th class="py-3 px-4">Daerah / Wilayah</th>
                         <th class="py-3 px-4 text-center">Kategori</th>
@@ -1834,7 +1852,7 @@
                         <th class="py-3 px-4 text-right">Target Kolektif (Otomatis)</th>
                       </tr>
                     </thead>
-                    <tbody id="settings-target-daerah-tbody" class="divide-y divide-gray-100"></tbody>
+                    <tbody id="settings-target-daerah-tbody" class="block md:table-row-group divide-y divide-gray-100"></tbody>
                   </table>
                 </div>
               </div>
@@ -1906,7 +1924,8 @@
                   </div>
                 </form>
 
-                <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                <div id="admin-list-mobile" class="md:hidden divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
+                <div class="hidden md:block overflow-x-auto border border-gray-200 rounded-xl">
                   <table class="w-full text-left border-collapse text-sm">
                     <thead>
                       <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
@@ -2483,6 +2502,7 @@
     });
 
     function openChangePinModal() {
+      closeAllMobileMenus();
       document.getElementById('change-pin-form').reset();
       const feedback = document.getElementById('cp-feedback');
       feedback.textContent = '';
@@ -2639,10 +2659,15 @@
       switchLeaderboardScope(activeLeaderboardScope);
 
       const tbodyMingguan = document.getElementById('riwayat-mingguan-tbody');
+      const mobileMingguan = document.getElementById('riwayat-mingguan-mobile');
       tbodyMingguan.innerHTML = '';
+      if (mobileMingguan) mobileMingguan.innerHTML = '';
       const listMingguan = p.riwayatMingguan || [];
       if (listMingguan.length === 0) {
         tbodyMingguan.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-gray-400 text-xs">Belum ada riwayat pekan tercatat.</td></tr>`;
+        if (mobileMingguan) {
+          mobileMingguan.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada riwayat pekan tercatat.</div>`;
+        }
       } else {
         listMingguan.forEach(item => {
           const isCur = item.status === 'Capaian Aktif Terkini';
@@ -2657,6 +2682,24 @@
             <td class="py-3 px-4 text-right font-bold text-gray-900 text-xs whitespace-nowrap">${formatRupiah(item.totalAkumulasi)}</td>
           `;
           tbodyMingguan.appendChild(tr);
+
+          if (mobileMingguan) {
+            const card = document.createElement('div');
+            card.className = 'p-4 ' + (isCur ? 'bg-teal-50/50' : 'bg-white');
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-900">${escapeHtml(item.tanggal)}</p>
+                  <span class="inline-block mt-0.5 text-[10px] ${isCur ? 'text-teal-700 font-bold' : 'text-slate-400'}">${isCur ? '● Terkini' : 'Arsip'}</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-sm font-bold font-mono-num text-slate-900">${formatRupiah(item.totalAkumulasi)}</p>
+                  <p class="text-[11px] font-semibold font-mono-num text-sky-600">+${formatRupiah(item.kenaikanPekan)}</p>
+                </div>
+              </div>
+            `;
+            mobileMingguan.appendChild(card);
+          }
         });
       }
 
@@ -2671,6 +2714,7 @@
       const selectedJenis = document.getElementById('filter-riwayat-jenis').value;
       const allRiwayat = currentMemberSession.pribadi.riwayat || [];
       const tbody = document.getElementById('riwayat-tbody');
+      const mobileList = document.getElementById('riwayat-mobile');
       const badge = document.getElementById('total-transaksi-badge');
       const summaryEl = document.getElementById('riwayat-filter-summary');
 
@@ -2688,8 +2732,12 @@
       }
 
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-gray-400">Belum ada catatan penghimpunan untuk jenis akad yang dipilih.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada catatan penghimpunan untuk jenis akad yang dipilih.</div>`;
+        }
         return;
       }
 
@@ -2708,6 +2756,24 @@
           <td class="py-3.5 px-4 text-right font-semibold text-emerald-600 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2 bg-white';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-2 py-0.5 text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70 rounded-md">${escapeHtml(item.jenis)}</span>${lkBadge}
+              </div>
+              <span class="text-sm font-bold font-mono-num text-teal-700 shrink-0">${formatRupiah(item.nominal)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-slate-900 truncate">${escapeHtml(item.donatur)}</span>
+              <span class="text-[11px] text-slate-500 font-mono-num shrink-0">${escapeHtml(item.tanggal)}</span>
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -2743,10 +2809,15 @@
 
     function renderLeaderboard(list) {
       const tbody = document.getElementById('leaderboard-tbody');
+      const mobileList = document.getElementById('leaderboard-mobile');
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">Belum ada data peringkat tersedia.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada data peringkat tersedia.</div>`;
+        }
         return;
       }
 
@@ -2775,6 +2846,30 @@
           <td class="py-3 px-6 text-right text-xs font-semibold text-gray-600 whitespace-nowrap">${escapeHtml(item.persentase)}%</td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 ' + (item.isCurrentUser ? 'bg-teal-50/70' : 'bg-white');
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-8 text-center pt-0.5 shrink-0">${badgeRank}</div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">
+                    ${escapeHtml(item.nama)}
+                    ${item.isCurrentUser ? '<span class="ml-1 text-[10px] uppercase font-bold bg-teal-600 text-white px-1.5 py-0.5 rounded-full">Anda</span>' : ''}
+                  </p>
+                  <span class="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-md">${escapeHtml(item.lembaga)}</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-sm font-bold font-mono-num text-teal-700">${formatRupiah(item.terkumpul)}</p>
+                <p class="text-[11px] font-semibold font-mono-num text-slate-500">${escapeHtml(item.persentase)}%</p>
+              </div>
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -3798,6 +3893,7 @@
 
     function renderAdminSplitTable(pembagianHasil) {
       const tbody = document.getElementById('admin-split-tbody');
+      const mobileList = document.getElementById('admin-split-mobile');
       const ringkasan = pembagianHasil.ringkasan || {};
       const perJenis = pembagianHasil.perJenis || {};
 
@@ -3806,6 +3902,7 @@
       document.getElementById('split-total-wilayah').textContent = formatRupiah(ringkasan.totalWilayah || 0);
 
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
       JENIS_PENGHIMPUNAN_LIST.forEach(jenis => {
         const item = perJenis[jenis] || {
           totalNominal: 0, persenLaz: 0, persenDaerah: 0, persenWilayah: 0,
@@ -3830,20 +3927,51 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2.5 bg-white';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(jenis)}</span>
+              <span class="text-xs font-bold font-mono-num text-slate-800">${formatRupiah(item.totalNominal)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11px]">
+              <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-100">
+                <div class="text-slate-500">LAZ (${item.persenLaz}%)</div>
+                <div class="font-bold font-mono-num text-emerald-700 truncate">${formatRupiah(item.nominalLaz)}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-sky-50/70 border border-sky-100">
+                <div class="text-slate-500">Daerah (${item.persenDaerah}%)</div>
+                <div class="font-bold font-mono-num text-blue-700 truncate">${formatRupiah(item.nominalDaerah)}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-50/70 border border-amber-100">
+                <div class="text-slate-500">Wil (${item.persenWilayah}%)</div>
+                <div class="font-bold font-mono-num text-amber-700 truncate">${formatRupiah(item.nominalWilayah)}</div>
+              </div>
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
     function renderAdminTargetDaerahSection(list) {
       const tbody = document.getElementById('admin-target-daerah-tbody');
+      const mobileList = document.getElementById('admin-target-daerah-mobile');
       const badge = document.getElementById('target-daerah-summary-badge');
       if (!tbody) return;
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
 
       const items = Array.isArray(list) ? list : [];
       if (badge) badge.textContent = `${items.length} Wilayah/Daerah`;
 
       if (items.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400 text-xs">Belum ada konfigurasi target daerah.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada konfigurasi target daerah.</div>`;
+        }
         return;
       }
 
@@ -3881,6 +4009,39 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2.5 ' + (isKhusus ? 'bg-violet-50/40' : 'bg-white');
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(item.daerah)}</p>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                  ${isKhusus
+                    ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-800 border border-violet-200 rounded-full">🌟 Duta Wilayah</span>'
+                    : '<span class="px-2 py-0.5 text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 rounded-full">📍 Duta Daerah</span>'}
+                  <span class="text-[11px] font-semibold text-slate-600">${item.jumlahDuta} Duta</span>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold font-mono-num ${pctNum >= 100 ? 'text-emerald-700' : 'text-indigo-700'} shrink-0">${pctNum.toFixed(1)}%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+              <div class="${isKhusus ? 'bg-violet-600' : 'bg-emerald-500'} h-2 rounded-full" style="width: ${barWidth}%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <span class="text-slate-500 block">Terkumpul</span>
+                <span class="font-bold font-mono-num text-emerald-700">${formatRupiah(item.terkumpul)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-500 block">Target Kolektif</span>
+                <span class="font-bold font-mono-num text-slate-800">${formatRupiah(item.targetKolektif)}</span>
+              </div>
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
 
       if (items.length > 1) {
@@ -3901,6 +4062,31 @@
           </td>
         `;
         tbody.appendChild(trTot);
+
+        if (mobileList) {
+          const cardTot = document.createElement('div');
+          cardTot.className = 'p-4 space-y-2 bg-slate-100/90 border-t-2 border-slate-200';
+          cardTot.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900">TOTAL KESELURUHAN (${grandDuta} Duta)</span>
+              <span class="text-xs font-extrabold font-mono-num text-indigo-700">${grandPct.toFixed(1)}%</span>
+            </div>
+            <div class="w-full bg-slate-300 rounded-full h-2 overflow-hidden">
+              <div class="bg-indigo-600 h-2 rounded-full" style="width: ${grandPct}%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <span class="text-slate-500 block">Total Terkumpul</span>
+                <span class="font-bold font-mono-num text-emerald-700">${formatRupiah(grandTerkumpul)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-500 block">Total Target</span>
+                <span class="font-bold font-mono-num text-slate-900">${formatRupiah(grandTarget)}</span>
+              </div>
+            </div>
+          `;
+          mobileList.appendChild(cardTot);
+        }
       }
     }
 
@@ -3913,26 +4099,31 @@
       items.forEach((item, idx) => {
         const isKhusus = item.kategori === 'khusus';
         const tr = document.createElement('tr');
-        tr.className = isKhusus ? 'bg-violet-50/40' : 'hover:bg-gray-50';
+        tr.className = 'block md:table-row p-3.5 md:p-0 space-y-2 md:space-y-0 ' + (isKhusus ? 'bg-violet-50/40' : 'hover:bg-gray-50');
         tr.innerHTML = `
-          <td class="py-2.5 px-4 font-semibold text-gray-800">
-            ${escapeHtml(item.daerah)}
+          <td class="block md:table-cell md:py-2.5 md:px-4 font-semibold text-gray-800">
+            <div class="flex items-center justify-between md:block gap-2">
+              <span>${escapeHtml(item.daerah)}</span>
+              <span class="md:hidden text-xs font-semibold text-gray-600">${item.jumlahDuta} Duta</span>
+            </div>
             <input type="hidden" id="td-name-${idx}" value="${escapeHtml(item.daerah)}">
             <input type="hidden" id="td-count-${idx}" value="${Number(item.jumlahDuta) || 0}">
           </td>
-          <td class="py-2.5 px-4 text-center">
+          <td class="block md:table-cell md:py-2.5 md:px-4 md:text-center">
             ${isKhusus
               ? '<span class="px-2 py-0.5 text-[11px] font-bold bg-violet-100 text-violet-800 rounded-full">🌟 Duta Wilayah</span>'
               : '<span class="px-2 py-0.5 text-[11px] font-semibold bg-sky-100 text-sky-800 rounded-full">📍 Duta Daerah</span>'}
           </td>
-          <td class="py-2.5 px-4 text-center text-xs font-semibold text-gray-600">${item.jumlahDuta} Duta</td>
-          <td class="py-2.5 px-4 text-right">
+          <td class="hidden md:table-cell py-2.5 px-4 text-center text-xs font-semibold text-gray-600">${item.jumlahDuta} Duta</td>
+          <td class="block md:table-cell md:py-2.5 md:px-4 md:text-right">
+            <label for="td-val-${idx}" class="md:hidden block text-[11px] font-semibold text-gray-500 mb-1">Target Per Duta (Rp)</label>
             <input type="number" min="0" step="100000" id="td-val-${idx}" value="${Number(item.targetPerDuta) || 0}"
               oninput="recalcTargetDaerahPreview(${idx})"
-              class="w-40 px-3 py-1.5 text-right text-sm font-bold border border-gray-300 rounded-lg outline-none focus:border-indigo-500">
+              class="w-full md:w-40 px-3 py-1.5 text-right text-sm font-bold border border-gray-300 rounded-lg outline-none focus:border-indigo-500 bg-white">
           </td>
-          <td class="py-2.5 px-4 text-right font-bold text-indigo-700 whitespace-nowrap" id="td-kolektif-${idx}">
-            ${formatRupiah(item.targetKolektif)}
+          <td class="flex md:table-cell items-center justify-between md:py-2.5 md:px-4 md:text-right font-bold text-indigo-700 whitespace-nowrap">
+            <span class="md:hidden text-[11px] font-semibold text-gray-500">Target Kolektif</span>
+            <span id="td-kolektif-${idx}">${formatRupiah(item.targetKolektif)}</span>
           </td>
         `;
         tbody.appendChild(tr);
@@ -4010,9 +4201,9 @@
         const isVis = c.visible !== false;
 
         const tr = document.createElement('tr');
-        tr.className = isVis ? 'hover:bg-gray-50' : 'bg-gray-50/90 opacity-75 hover:opacity-100';
+        tr.className = 'grid grid-cols-3 md:table-row gap-2 md:gap-0 p-3.5 md:p-0 ' + (isVis ? 'hover:bg-gray-50' : 'bg-gray-50/90 opacity-75 hover:opacity-100');
         tr.innerHTML = `
-          <td class="py-2.5 px-4 text-center">
+          <td class="col-span-3 md:table-cell md:py-2.5 md:px-4 md:text-center flex items-center justify-between md:block">
             <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Centang agar ditampilkan & dihitung dalam pencapaian target">
               <input type="checkbox" id="split-vis-${idx}" ${isVis ? 'checked' : ''}
                 onchange="handleToggleJenisVisible(${Number(c.id) || 0}, this)"
@@ -4020,7 +4211,7 @@
               <span class="text-[11px] font-bold ${isVis ? 'text-emerald-700' : 'text-gray-400'}">${isVis ? 'Tampil' : 'Sembunyi'}</span>
             </label>
           </td>
-          <td class="py-2.5 px-4">
+          <td class="col-span-3 md:table-cell md:py-2.5 md:px-4">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-semibold text-gray-800 text-xs sm:text-sm">${escapeHtml(c.nama)}</span>
               ${c.isDefault
@@ -4029,20 +4220,23 @@
             </div>
             <div class="text-[11px] font-mono text-gray-400">${escapeHtml(c.programId || '')}</div>
           </td>
-          <td class="py-2.5 px-3 text-center">
+          <td class="md:table-cell md:py-2.5 md:px-3 md:text-center">
+            <label for="split-laz-${idx}" class="md:hidden block text-[10px] font-semibold text-gray-500 mb-1">LAZ (%)</label>
             <input type="number" step="0.5" min="0" max="100" id="split-laz-${idx}" value="${laz}" oninput="recalcSplitRow(${idx})"
-              class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
+              class="w-full md:w-20 px-2 py-1 text-center text-sm bg-white border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-3 text-center">
+          <td class="md:table-cell md:py-2.5 md:px-3 md:text-center">
+            <label for="split-daerah-${idx}" class="md:hidden block text-[10px] font-semibold text-gray-500 mb-1">Daerah (%)</label>
             <input type="number" step="0.5" min="0" max="100" id="split-daerah-${idx}" value="${daerah}" oninput="recalcSplitRow(${idx})"
-              class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
+              class="w-full md:w-20 px-2 py-1 text-center text-sm bg-white border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-3 text-center">
+          <td class="md:table-cell md:py-2.5 md:px-3 md:text-center">
+            <label for="split-wilayah-${idx}" class="md:hidden block text-[10px] font-semibold text-gray-500 mb-1">Wil (%)</label>
             <input type="number" step="0.5" min="0" max="100" id="split-wilayah-${idx}" value="${wilayah}" oninput="recalcSplitRow(${idx})"
-              class="w-20 px-2 py-1 text-center text-sm border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
+              class="w-full md:w-20 px-2 py-1 text-center text-sm bg-white border border-gray-300 rounded-lg outline-none focus:border-emerald-500">
           </td>
-          <td class="py-2.5 px-3 text-center font-bold text-xs ${totalPct === 100 ? 'text-emerald-700' : 'text-amber-600'}" id="split-total-${idx}">${totalPct}%</td>
-          <td class="py-2.5 px-3 text-center">
+          <td class="col-span-2 md:table-cell md:py-2.5 md:px-3 md:text-center font-bold text-xs flex items-center md:block ${totalPct === 100 ? 'text-emerald-700' : 'text-amber-600'}" id="split-total-${idx}">${totalPct}%</td>
+          <td class="col-span-1 md:table-cell md:py-2.5 md:px-3 text-right md:text-center">
             ${c.isDefault
               ? '<span class="text-[11px] text-gray-400" title="6 jenis bawaan tidak boleh dihapus">🔒 Tetap</span>'
               : `<button type="button" onclick="handleDeleteJenisPenghimpunan(${Number(c.id) || 0}, '${escapeHtml(c.nama).replace(/'/g, "\\'")}')"
@@ -4062,7 +4256,7 @@
       const sum = Number((laz + daerah + wilayah).toFixed(2));
       const el = document.getElementById(`split-total-${idx}`);
       el.textContent = sum + '%';
-      el.className = 'py-2.5 px-3 text-center font-bold text-xs ' + (sum === 100 ? 'text-emerald-700' : 'text-amber-600');
+      el.className = 'col-span-2 md:table-cell md:py-2.5 md:px-3 md:text-center font-bold text-xs flex items-center md:block ' + (sum === 100 ? 'text-emerald-700' : 'text-amber-600');
     }
 
     function collectSplitMatrixFromForm() {
@@ -4285,10 +4479,15 @@
     // Perbaikan F-03 & F-09: Seluruh field teks di-escapeHtml() & PIN ditampilkan tersamarkan
     function renderAdminMemberTable(members, rankMap = {}) {
       const tbody = document.getElementById('admin-member-tbody');
+      const mobileList = document.getElementById('admin-member-mobile');
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
 
       if (members.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-gray-400">Tidak ada data member yang sesuai dengan filter.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Tidak ada data member yang sesuai dengan filter.</div>`;
+        }
         return;
       }
 
@@ -4351,6 +4550,45 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-3 bg-white';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-7 text-center pt-0.5 shrink-0">${rankBadge}</div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(m.nama)}</p>
+                  <p class="text-[11px] text-slate-500 font-mono-num">${escapeHtml(m.noWa)} &bull; ID: ${escapeHtml(m.idDuta)}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-sm font-bold font-mono-num text-emerald-600">${formatRupiah(m.terkumpul)}</p>
+                <p class="text-[11px] text-slate-500 font-mono-num">${persen}%</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 font-semibold bg-emerald-50 text-emerald-700 rounded-md">${escapeHtml(m.lembaga)}</span>
+              ${m.daerah ? `<span class="px-2 py-0.5 font-semibold bg-sky-50 text-sky-700 rounded-md">${escapeHtml(m.daerah)}</span>` : ''}
+              <span class="text-slate-500">Target: <strong class="font-mono-num text-slate-700">${formatRupiah(m.target)}</strong></span>
+              <span class="${rwVal > 0 ? 'text-indigo-600 font-semibold' : 'text-slate-400'}">Reward: ${formatRupiah(rwVal)}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+              <button type="button" onclick="handleSendSingleCapaianWa(${m.rowIndex}, this)"
+                class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium">Kirim WA</button>
+              <button type="button" onclick="handleCopyMemberAccount(${m.rowIndex})"
+                class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-lg font-medium">Salin Info</button>
+              <button type="button" onclick="openEditModal(${m.rowIndex})"
+                class="text-[11px] bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-medium">Edit</button>
+              <button type="button" onclick="handleResetMemberPin(${m.rowIndex})"
+                class="text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-lg font-medium">Reset PIN</button>
+              <button type="button" onclick="handleDeleteMember(${m.rowIndex})"
+                class="text-[11px] bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-2.5 py-1 rounded-lg font-medium">Hapus</button>
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -4644,12 +4882,17 @@
 
     function renderImportBatchesTable(list) {
       const tbody = document.getElementById('import-batches-tbody');
+      const mobileList = document.getElementById('import-batches-mobile');
       const badge = document.getElementById('batch-count-badge');
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
       badge.textContent = list.length + ' Batch';
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-400">Belum ada riwayat impor batch tercatat.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada riwayat impor batch tercatat.</div>`;
+        }
         return;
       }
 
@@ -4680,6 +4923,36 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2.5 bg-white';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-mono text-xs font-bold text-slate-900 break-all">${escapeHtml(b.batchId)}</p>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 text-[10px] font-bold rounded ${isAktif ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${escapeHtml(b.status)}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-md">${escapeHtml(b.lembaga)}</span>
+                  ${b.daerah ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 rounded-full">📍 ${escapeHtml(b.daerah)}</span>` : ''}
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-sm font-bold font-mono-num text-slate-900">${formatRupiah(b.totalNominal)}</p>
+                <p class="text-[11px] text-slate-500">${b.jumlahBaris} Baris</p>
+              </div>
+            </div>
+            <div class="pt-1">
+              ${isAktif
+                ? `<button type="button" onclick="handleRollbackBatch('${escapeHtml(b.batchId)}', '${escapeHtml(b.lembaga)}', ${b.jumlahBaris})"
+                     class="w-full text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-semibold transition">
+                     Batalkan &amp; Pulihkan Arsip
+                   </button>`
+                : `<span class="text-xs text-slate-400 italic">Tersimpan di Arsip</span>`}
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -4716,7 +4989,9 @@
 
     function renderAdminAccountsTable(list) {
       const tbody = document.getElementById('admin-list-tbody');
+      const mobileList = document.getElementById('admin-list-mobile');
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
 
       list.forEach(adm => {
         const cleanSessionWa = currentAdminPhone.replace(/\D/g, '').replace(/^0/, '62');
@@ -4750,6 +5025,31 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2.5 bg-white';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900">
+                  ${escapeHtml(adm.nama)}
+                  ${isMe ? '<span class="ml-1.5 px-2 py-0.5 text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 rounded-full">Aktif</span>' : ''}
+                </p>
+                <p class="text-xs font-mono text-slate-600 mt-0.5">${escapeHtml(adm.noWa)} &bull; PIN: ••••••</p>
+              </div>
+            </div>
+            <div>${roleBadge}</div>
+            <div class="flex items-center gap-2 pt-1 border-t border-slate-100">
+              <button type="button" onclick="openEditAdminModal(${adm.rowIndex}, ${isMe})"
+                class="flex-1 text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg font-medium transition">Edit</button>
+              ${isMe
+                ? '<span class="flex-1 text-center text-xs text-slate-400 italic">Sesi Aktif</span>'
+                : `<button type="button" onclick="handleDeleteAdmin(${adm.rowIndex})" class="flex-1 text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition">Hapus</button>`}
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -4912,10 +5212,15 @@
 
     function renderAdminLembagaTable(list) {
       const tbody = document.getElementById('admin-lembaga-tbody');
+      const mobileList = document.getElementById('admin-lembaga-mobile');
       tbody.innerHTML = '';
+      if (mobileList) mobileList.innerHTML = '';
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-400">Belum ada mitra lembaga zakat terdaftar.</td></tr>`;
+        if (mobileList) {
+          mobileList.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs">Belum ada mitra lembaga zakat terdaftar.</div>`;
+        }
         return;
       }
 
@@ -4963,6 +5268,44 @@
           </td>
         `;
         tbody.appendChild(tr);
+
+        if (mobileList) {
+          const card = document.createElement('div');
+          card.className = 'p-4 space-y-2.5 bg-white';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-slate-900">${escapeHtml(item.nama)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  ${wilayahBadge}
+                  ${item.hasCustomCert
+                    ? '<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded-full">🎨 Blangko Kustom</span>'
+                    : '<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 rounded-full">Template Bawaan</span>'}
+                </div>
+              </div>
+              <span class="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-700 rounded-full shrink-0">${item.jumlahMember} Duta</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+              <div>
+                <span class="text-slate-500 block text-[11px]">Target Kolektif</span>
+                <span class="font-semibold font-mono-num text-slate-800">${formatRupiah(item.target)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-500 block text-[11px]">Terkumpul</span>
+                <span class="font-bold font-mono-num text-emerald-600">${formatRupiah(item.terkumpul)} <span class="text-[11px] font-normal text-slate-400">(${persen}%)</span></span>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+              ${canModify ? `
+                <button type="button" onclick="openEditLembagaModal(${item.rowIndex})"
+                  class="flex-1 text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg font-medium transition">Edit</button>
+                <button type="button" onclick="handleDeleteLembaga(${item.rowIndex})"
+                  class="flex-1 text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition">Hapus</button>
+              ` : '<span class="text-xs text-slate-400 italic">Global (Super Admin)</span>'}
+            </div>
+          `;
+          mobileList.appendChild(card);
+        }
       });
     }
 
@@ -5122,9 +5465,44 @@
         .deleteLembaga(currentSessionToken, rowIndex);
     }
 
+    function toggleMobileMenu(panel) {
+      const prefix = panel === 'member' ? 'member' : 'admin';
+      const nav = document.getElementById(prefix + '-sidebar-nav');
+      const btn = document.getElementById(prefix + '-mobile-menu-btn');
+      const iconOpen = document.getElementById(prefix + '-mobile-icon-open');
+      const iconClose = document.getElementById(prefix + '-mobile-icon-close');
+      if (!nav) return;
+      const isHidden = nav.classList.contains('hidden');
+      if (isHidden) {
+        nav.classList.remove('hidden');
+        nav.classList.add('flex');
+      } else {
+        nav.classList.add('hidden');
+        nav.classList.remove('flex');
+      }
+      if (btn) btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+      if (iconOpen) iconOpen.classList.toggle('hidden', isHidden);
+      if (iconClose) iconClose.classList.toggle('hidden', !isHidden);
+    }
+
+    function closeAllMobileMenus() {
+      ['member', 'admin'].forEach(prefix => {
+        const nav = document.getElementById(prefix + '-sidebar-nav');
+        const btn = document.getElementById(prefix + '-mobile-menu-btn');
+        const iconOpen = document.getElementById(prefix + '-mobile-icon-open');
+        const iconClose = document.getElementById(prefix + '-mobile-icon-close');
+        if (nav) {
+          nav.classList.add('hidden');
+          nav.classList.remove('flex');
+        }
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (iconOpen) iconOpen.classList.remove('hidden');
+        if (iconClose) iconClose.classList.add('hidden');
+      });
+    }
+
     function toggleMemberMobileNav() {
-      const nav = document.getElementById('member-sidebar-nav');
-      if (nav) nav.classList.toggle('hidden');
+      toggleMobileMenu('member');
     }
 
     function switchMemberTab(tab) {
@@ -5135,18 +5513,14 @@
         if (btn) btn.classList.toggle('is-active', t === tab);
         if (div) div.classList.toggle('hidden', t !== tab);
       });
-      if (window.innerWidth < 1024) {
-        const nav = document.getElementById('member-sidebar-nav');
-        if (nav) nav.classList.add('hidden');
-      }
+      closeAllMobileMenus();
       if (tab === 'overview' && typeof chartInstance !== 'undefined' && chartInstance && typeof chartInstance.resize === 'function') {
         setTimeout(() => { try { chartInstance.resize(); } catch (e) {} }, 30);
       }
     }
 
     function toggleAdminMobileNav() {
-      const nav = document.getElementById('admin-sidebar-nav');
-      if (nav) nav.classList.toggle('hidden');
+      toggleMobileMenu('admin');
     }
 
     function switchAdminTab(tab) {
@@ -5163,10 +5537,7 @@
           div.classList.add('hidden');
         }
       });
-      if (window.innerWidth < 1024) {
-        const nav = document.getElementById('admin-sidebar-nav');
-        if (nav) nav.classList.add('hidden');
-      }
+      closeAllMobileMenus();
     }
 
     function openEditModal(rowIndex) {
@@ -5765,6 +6136,7 @@
     }
 
     function logout() {
+      closeAllMobileMenus();
       const tokenToDestroy = currentSessionToken;
       currentSessionToken = '';
       currentMemberSession = null;
