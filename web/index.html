@@ -320,263 +320,312 @@
   </div>
 
   <!-- ==========================================
-       2. HALAMAN DASHBOARD MEMBER
+       2. HALAMAN DASHBOARD MEMBER (3-TAB TEAL SAAS)
        ========================================== -->
-  <div id="dashboard-section" class="hidden min-h-screen pb-12">
-    <nav class="bg-white border-b border-gray-200 sticky top-0 z-10">
-      <div class="max-w-5xl mx-auto px-4 py-3.5 flex justify-between items-center">
-        <div class="flex items-center space-x-2">
-          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-          <span class="font-bold text-gray-900 text-lg">Dashboard Duta Zakat</span>
-        </div>
-        <div class="flex items-center space-x-2">
-          <button type="button" onclick="openChangePinModal()" class="text-xs sm:text-sm font-medium text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition">
-            🔑 Ganti PIN
-          </button>
-          <button type="button" onclick="logout()" class="text-xs sm:text-sm font-medium text-red-600 hover:text-red-700 bg-red-50 px-3 py-1.5 rounded-lg transition">
-            Keluar
-          </button>
-        </div>
-      </div>
-    </nav>
+  <div id="dashboard-section" class="hidden min-h-screen bg-[#E8F6F6] lg:p-4 flex flex-col">
+    <div class="flex-1 flex flex-col lg:flex-row bg-white lg:rounded-[24px] lg:shadow-sm lg:border lg:border-teal-100/80 overflow-hidden max-w-[1500px] w-full mx-auto">
 
-    <main class="max-w-5xl mx-auto px-4 mt-6 space-y-8">
-      <!-- BANNER E-PIAGAM -->
-      <div id="certificate-banner" class="hidden bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 rounded-2xl p-6 text-slate-950 shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
-        <div class="flex items-center space-x-4">
-          <div class="w-14 h-14 rounded-2xl bg-white/90 flex items-center justify-center text-3xl shadow-sm shrink-0">
-            🎖️
+      <!-- SIDEBAR KIRI MEMBER TEAL (#0F9D94) -->
+      <aside class="w-full lg:w-64 shrink-0 bg-[#0F9D94] text-white flex flex-col justify-between">
+        <div>
+          <div class="px-5 py-4 lg:py-5 flex items-center justify-between border-b border-white/15">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5 text-[#F4CE59]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="font-extrabold text-sm tracking-tight block leading-tight truncate">Duta Zakat Banten</span>
+                <span class="text-[11px] text-teal-100/85 block truncate">Dashboard Duta</span>
+              </div>
+            </div>
+            <button type="button" onclick="toggleMemberMobileNav()" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+              <span>Menu</span>
+            </button>
           </div>
-          <div>
-            <span class="inline-block px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-slate-950 text-amber-300 rounded-full mb-1">
-              Target 100% Tercapai
-            </span>
-            <h3 class="text-lg font-bold text-slate-950">Selamat! E-Piagam Penghargaan dari <span id="cert-banner-lembaga">Lembaga Zakat</span> Tersedia</h3>
-            <p class="text-xs text-slate-900/80 mt-0.5">Piagam resmi diterbitkan oleh mitra lembaga zakat pilihan Anda atas capaian target 100%.</p>
+
+          <nav id="member-sidebar-nav" class="hidden lg:flex flex-col gap-1.5 p-4">
+            <button type="button" onclick="switchMemberTab('overview')" id="mem-tab-btn-overview" class="sidebar-nav-item is-active">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <span>Ringkasan</span>
+              </span>
+            </button>
+            <button type="button" onclick="switchMemberTab('leaderboard')" id="mem-tab-btn-leaderboard" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <span>Leaderboard</span>
+              </span>
+            </button>
+            <button type="button" onclick="switchMemberTab('history')" id="mem-tab-btn-history" class="sidebar-nav-item">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Riwayat</span>
+              </span>
+            </button>
+
+            <div class="my-2 border-t border-white/15"></div>
+
+            <button type="button" onclick="openChangePinModal()" class="sidebar-nav-item text-teal-50/90">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                <span>Ganti PIN</span>
+              </span>
+            </button>
+            <button type="button" onclick="logout()" class="sidebar-nav-item text-teal-50/90 hover:bg-red-500/20 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                <span>Keluar</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="hidden lg:block p-4">
+          <div class="bg-white/10 border border-white/15 rounded-2xl p-4 text-[11px] text-teal-50/90 space-y-1">
+            <div class="font-bold text-white text-xs">Portal Duta Zakat Banten</div>
+            <p class="leading-relaxed">Pantau target, estimasi reward, peringkat, dan riwayat penghimpunan Anda secara real-time.</p>
           </div>
         </div>
-        <button type="button" onclick="openCertificateModal()"
-          class="w-full md:w-auto bg-slate-950 hover:bg-slate-800 text-amber-300 font-semibold text-sm px-5 py-3 rounded-xl shadow-sm transition shrink-0">
-          Lihat & Unduh E-Piagam
-        </button>
-      </div>
+      </aside>
 
-      <!-- BAGIAN 1: CAPAIAN PRIBADI, REWARD & RINCIAN 6 AKAD -->
-      <section class="space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+      <!-- WORKSPACE KANAN MEMBER -->
+      <div class="flex-1 flex flex-col min-w-0 bg-[#F8FAFC] saas-workspace">
+        <header class="bg-white border-b border-slate-100 px-4 sm:px-6 py-3.5 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-bold text-gray-900">Halo, <span id="user-nama" class="text-emerald-600">Member</span>!</h2>
-            <p class="text-sm text-gray-500">Berikut ringkasan penghimpunan pribadi dan estimasi reward Anda</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Halo, <span id="user-nama" class="text-[#0F9D94]">Member</span>!</h2>
+            <p class="text-xs text-slate-500">Ringkasan penghimpunan pribadi dan estimasi reward Anda</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex items-center space-x-1.5 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl">
-              <span class="text-xs font-bold text-blue-800">🏛️ #<span id="user-rank-lembaga">-</span></span>
-              <span class="text-xs text-blue-600">di <span id="user-rank-lembaga-name">Lembaga</span></span>
+            <div class="inline-flex items-center space-x-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+              <span class="text-xs font-bold font-mono-num text-slate-800">#<span id="user-rank-lembaga">-</span></span>
+              <span class="text-xs text-slate-500">di <span id="user-rank-lembaga-name">Lembaga</span></span>
             </div>
             <div class="inline-flex items-center space-x-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
-              <span class="text-xs font-bold text-amber-800">🏆 #<span id="user-rank-global">-</span></span>
-              <span class="text-xs text-amber-600">Lintas Lembaga</span>
+              <span class="text-xs font-bold font-mono-num text-amber-800">#<span id="user-rank-global">-</span></span>
+              <span class="text-xs text-amber-700">Lintas Lembaga</span>
             </div>
-            <div class="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl">
-              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700" id="user-lembaga">LEMBAGA</span>
-              <span class="text-gray-300">|</span>
-              <span class="text-xs font-mono font-bold text-gray-700">ID: <span id="user-id-duta">-</span></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100">
-              <p class="text-xs font-medium text-emerald-700 uppercase">Terkumpul Pribadi</p>
-              <p class="text-2xl font-bold text-emerald-900 mt-1" id="pribadi-terkumpul">Rp 0</p>
-            </div>
-            <div class="p-4 rounded-xl bg-gray-50 border border-gray-100">
-              <p class="text-xs font-medium text-gray-500 uppercase">Target Pribadi</p>
-              <p class="text-2xl font-bold text-gray-900 mt-1" id="pribadi-target">Rp 0</p>
-            </div>
-            <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-100">
-              <p class="text-xs font-medium text-amber-700 uppercase">Sisa Target</p>
-              <p class="text-2xl font-bold text-amber-900 mt-1" id="pribadi-sisa">Rp 0</p>
+            <div class="inline-flex items-center space-x-2 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#0F766E]" id="user-lembaga">LEMBAGA</span>
+              <span class="text-teal-200">|</span>
+              <span class="text-xs font-mono-num font-bold text-slate-700">ID: <span id="user-id-duta">-</span></span>
             </div>
           </div>
+        </header>
 
-          <!-- KARTU ESTIMASI REWARD DUTA ZAKAT -->
-          <div id="member-reward-card" class="p-4 rounded-xl border border-indigo-200 bg-indigo-50/60 space-y-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">🎁 Reward Duta Zakat (<span id="reward-persen-label">0%</span>)</span>
-                  <span id="reward-status-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gray-200 text-gray-700">Memeriksa Syarat</span>
+        <main class="flex-1 p-4 sm:p-6 space-y-6">
+          <!-- TAB MEMBER 1: RINGKASAN -->
+          <div id="member-tab-overview" class="space-y-6 animate-fade-in">
+            <!-- BANNER E-PIAGAM -->
+            <div id="certificate-banner" class="hidden bg-gradient-to-r from-[#F4CE59] via-amber-400 to-amber-500 rounded-xl p-5 text-slate-950 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+              <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-xs shrink-0">
+                  🎖️
                 </div>
-                <p class="text-xs text-gray-600 mt-1" id="reward-syarat-desc">Syarat minimum penghimpunan: Rp 0</p>
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-950 text-[#F4CE59] rounded-full mb-1">
+                    Target 100% Tercapai
+                  </span>
+                  <h3 class="text-base font-bold text-slate-950">Selamat! E-Piagam Penghargaan dari <span id="cert-banner-lembaga">Lembaga Zakat</span> Tersedia</h3>
+                  <p class="text-xs text-slate-900/80 mt-0.5">Piagam resmi diterbitkan oleh mitra lembaga zakat pilihan Anda atas capaian target 100%.</p>
+                </div>
               </div>
-              <div class="sm:text-right">
-                <p class="text-[11px] font-semibold text-gray-500 uppercase">Estimasi Reward</p>
-                <p class="text-xl font-bold text-indigo-700" id="reward-nominal-val">Rp 0</p>
-              </div>
-            </div>
-            <div class="pt-2 border-t border-indigo-200/60 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span class="font-semibold text-gray-600">Akad dihitung reward:</span>
-              <div id="reward-jenis-badges" class="flex flex-wrap gap-1"></div>
-            </div>
-          </div>
-
-          <div>
-            <div class="flex justify-between text-sm font-semibold mb-1.5">
-              <span class="text-gray-700">Progres Target Anda</span>
-              <span class="text-emerald-600" id="pribadi-persen">0%</span>
-            </div>
-            <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden">
-              <div id="pribadi-bar" class="bg-emerald-600 h-3.5 rounded-full transition-all duration-700" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="pt-4 border-t border-gray-100">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Rincian Capaian Per Jenis Penghimpunan</h3>
-            <div id="pribadi-jenis-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
-            <div id="member-lk-summary-bar" class="hidden mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2 text-xs"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- BAGIAN 2: CAPAIAN KOLEKTIF ORGANISASI -->
-      <section>
-        <div class="mb-4">
-          <h2 class="text-xl font-bold text-gray-900">Capaian Kolektif Seluruh Lembaga</h2>
-          <p class="text-sm text-gray-500">Akumulasi penghimpunan seluruh duta di semua mitra lembaga zakat</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div class="lg:col-span-2 bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl shadow-sm p-6 flex flex-col justify-between">
-            <div>
-              <span class="inline-block px-3 py-1 bg-white/10 rounded-full text-xs font-medium mb-4">Total Penghimpunan Organisasi</span>
-              <p class="text-3xl font-bold tracking-tight" id="global-terkumpul">Rp 0</p>
-              <p class="text-sm text-slate-300 mt-1">dari total target <span id="global-target" class="font-semibold text-white">Rp 0</span></p>
+              <button type="button" onclick="openCertificateModal()"
+                class="w-full md:w-auto bg-slate-950 hover:bg-slate-800 text-[#F4CE59] font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm transition shrink-0">
+                Lihat &amp; Unduh E-Piagam
+              </button>
             </div>
 
-            <div class="mt-8">
-              <div class="flex justify-between text-sm font-medium mb-1.5">
-                <span class="text-slate-300">Capaian Kolektif</span>
-                <span class="text-emerald-400 font-bold" id="global-persen">0%</span>
-              </div>
-              <div class="w-full bg-slate-700 rounded-full h-3 overflow-hidden">
-                <div id="global-bar" class="bg-emerald-400 h-3 rounded-full transition-all duration-700" style="width: 0%"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-3 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-4">Perbandingan Per Lembaga Zakat</h3>
-            <div class="relative h-56 w-full">
-              <canvas id="lembagaChart"></canvas>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- BAGIAN 3: DUAL LEADERBOARD TOP 10 DUTA TERBAIK -->
-      <section>
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div class="px-6 py-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-amber-50/60 to-white">
-            <div>
-              <h3 class="font-bold text-gray-900 flex items-center gap-2">
-                <span>🏆 Leaderboard Top 10 Duta Zakat</span>
-              </h3>
-              <p class="text-xs text-gray-500" id="lb-subtitle">Peringkat penghimpunan tertinggi lintas seluruh lembaga zakat</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex bg-gray-100 p-1 rounded-xl border border-gray-200">
-                <button type="button" onclick="switchLeaderboardScope('global')" id="lb-btn-global"
-                  class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-emerald-700 shadow-xs transition">
-                  Lintas Lembaga
-                </button>
-                <button type="button" onclick="switchLeaderboardScope('lembaga')" id="lb-btn-lembaga"
-                  class="px-3 py-1 text-xs font-semibold rounded-lg text-gray-500 hover:text-gray-800 transition">
-                  Internal <span id="lb-tab-lembaga-name">Lembaga</span>
-                </button>
+            <!-- CAPAIAN PRIBADI, REWARD & RINCIAN 6 AKAD -->
+            <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-100">
+                  <p class="text-[11px] font-bold text-[#0F766E] uppercase tracking-wider">Terkumpul Pribadi</p>
+                  <p class="text-2xl font-extrabold font-mono-num text-[#0F9D94] mt-1.5" id="pribadi-terkumpul">Rp 0</p>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Target Pribadi</p>
+                  <p class="text-2xl font-extrabold font-mono-num text-slate-900 mt-1.5" id="pribadi-target">Rp 0</p>
+                </div>
+                <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200">
+                  <p class="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Sisa Target</p>
+                  <p class="text-2xl font-extrabold font-mono-num text-amber-900 mt-1.5" id="pribadi-sisa">Rp 0</p>
+                </div>
               </div>
 
-              <span class="text-xs font-semibold text-amber-700 bg-amber-100/80 px-3 py-1.5 rounded-xl">
-                Posisi Anda: #<span id="lb-my-rank">-</span> <span class="font-normal text-amber-800/80">(dari <span id="lb-total-participants">0</span>)</span>
-              </span>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                  <th class="py-3 px-6 w-16 text-center">Rank</th>
-                  <th class="py-3 px-6">Nama Duta</th>
-                  <th class="py-3 px-6">Mitra Lembaga</th>
-                  <th class="py-3 px-6 text-right">Total Terkumpul</th>
-                  <th class="py-3 px-6 text-right">Progres</th>
-                </tr>
-              </thead>
-              <tbody id="leaderboard-tbody" class="divide-y divide-gray-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+              <!-- KARTU ESTIMASI REWARD DUTA ZAKAT -->
+              <div id="member-reward-card" class="p-4 rounded-xl border border-teal-200 bg-teal-50/40 space-y-2.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold uppercase tracking-wider text-[#0F766E]">Reward Duta Zakat (<span id="reward-persen-label">0%</span>)</span>
+                      <span id="reward-status-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700">Memeriksa Syarat</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1" id="reward-syarat-desc">Syarat minimum penghimpunan: Rp 0</p>
+                  </div>
+                  <div class="sm:text-right">
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase">Estimasi Reward</p>
+                    <p class="text-xl font-extrabold font-mono-num text-[#0F9D94]" id="reward-nominal-val">Rp 0</p>
+                  </div>
+                </div>
+                <div class="pt-2 border-t border-teal-200/60 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="font-semibold text-slate-600">Akad dihitung reward:</span>
+                  <div id="reward-jenis-badges" class="flex flex-wrap gap-1"></div>
+                </div>
+              </div>
 
-      <!-- BAGIAN 4: PERKEMBANGAN MINGGUAN & RINCIAN AKAD TERKINI -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div class="px-6 py-4 border-b border-gray-100 bg-slate-50/70">
-            <h3 class="font-bold text-gray-900">📈 Tren Perkembangan Pekan</h3>
-            <p class="text-xs text-gray-500">Riwayat snapshot akumulasi & kenaikan per pekan</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                  <th class="py-3 px-4">Periode</th>
-                  <th class="py-3 px-4 text-right">Kenaikan</th>
-                  <th class="py-3 px-4 text-right">Akumulasi</th>
-                </tr>
-              </thead>
-              <tbody id="riwayat-mingguan-tbody" class="divide-y divide-gray-100"></tbody>
-            </table>
-          </div>
-        </div>
+              <div>
+                <div class="flex justify-between text-sm font-semibold mb-1.5">
+                  <span class="text-slate-700">Progres Target Anda</span>
+                  <span class="text-[#0F9D94] font-mono-num" id="pribadi-persen">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                  <div id="pribadi-bar" class="bg-[#0F9D94] h-3 rounded-full transition-all duration-700" style="width: 0%"></div>
+                </div>
+              </div>
 
-        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="font-bold text-gray-900">Rincian Akad Terkini</h3>
-              <p class="text-xs text-gray-500" id="riwayat-filter-summary">Breakdown laporan akumulasi aktif saat ini</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <select id="filter-riwayat-jenis" onchange="filterMemberRiwayatTable()"
-                class="px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-xl bg-white text-gray-700 outline-none focus:border-emerald-500">
-                <option value="ALL">Semua Jenis (6 Akad)</option>
-                <option value="Zakat Fitrah">Zakat Fitrah</option>
-                <option value="Zakat Maal/Zakat Profesi">Zakat Maal/Zakat Profesi</option>
-                <option value="Fidyah">Fidyah</option>
-                <option value="Infak Sedekah">Infak Sedekah</option>
-                <option value="Infak Terikat Daerah">Infak Terikat Daerah</option>
-                <option value="Infak Palestina">Infak Palestina</option>
-              </select>
-              <span class="text-xs text-gray-500 whitespace-nowrap" id="total-transaksi-badge">0 Catatan</span>
+              <div class="pt-4 border-t border-slate-100">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rincian Capaian Per Jenis Penghimpunan</h3>
+                <div id="pribadi-jenis-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+                <div id="member-lk-summary-bar" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs"></div>
+              </div>
+            </section>
+
+            <!-- CAPAIAN KOLEKTIF ORGANISASI -->
+            <section class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              <div class="lg:col-span-2 bg-[#0F9D94] text-white rounded-xl p-6 flex flex-col justify-between">
+                <div>
+                  <span class="inline-block px-3 py-1 bg-white/15 rounded-full text-xs font-semibold mb-4">Total Penghimpunan Organisasi</span>
+                  <p class="text-3xl font-extrabold font-mono-num tracking-tight" id="global-terkumpul">Rp 0</p>
+                  <p class="text-sm text-teal-100 mt-1">dari total target <span id="global-target" class="font-semibold font-mono-num text-white">Rp 0</span></p>
+                </div>
+
+                <div class="mt-8">
+                  <div class="flex justify-between text-sm font-medium mb-1.5">
+                    <span class="text-teal-100">Capaian Kolektif</span>
+                    <span class="text-[#F4CE59] font-bold font-mono-num" id="global-persen">0%</span>
+                  </div>
+                  <div class="w-full bg-white/20 rounded-full h-3 overflow-hidden">
+                    <div id="global-bar" class="bg-[#F4CE59] h-3 rounded-full transition-all duration-700" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-3 bg-white rounded-xl border border-slate-200 p-6">
+                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-4">Perbandingan Per Lembaga Zakat</h3>
+                <div class="relative h-56 w-full">
+                  <canvas id="lembagaChart"></canvas>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- TAB MEMBER 2: LEADERBOARD -->
+          <div id="member-tab-leaderboard" class="hidden space-y-6 animate-fade-in">
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Leaderboard Top 10 Duta Zakat</h3>
+                  <p class="text-xs text-slate-500 mt-0.5" id="lb-subtitle">Peringkat penghimpunan tertinggi lintas seluruh lembaga zakat</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button type="button" onclick="switchLeaderboardScope('global')" id="lb-btn-global"
+                      class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-[#0F766E] shadow-xs transition">
+                      Lintas Lembaga
+                    </button>
+                    <button type="button" onclick="switchLeaderboardScope('lembaga')" id="lb-btn-lembaga"
+                      class="px-3 py-1 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition">
+                      Internal <span id="lb-tab-lembaga-name">Lembaga</span>
+                    </button>
+                  </div>
+
+                  <span class="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-mono-num">
+                    Posisi Anda: #<span id="lb-my-rank">-</span> <span class="font-normal text-amber-700">(dari <span id="lb-total-participants">0</span>)</span>
+                  </span>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                      <th class="py-3 px-6 w-16 text-center">Rank</th>
+                      <th class="py-3 px-6">Nama Duta</th>
+                      <th class="py-3 px-6">Mitra Lembaga</th>
+                      <th class="py-3 px-6 text-right">Total Terkumpul</th>
+                      <th class="py-3 px-6 text-right">Progres</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaderboard-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                  <th class="py-3 px-4">Tanggal</th>
-                  <th class="py-3 px-4">Jenis Penghimpunan</th>
-                  <th class="py-3 px-4">Keterangan</th>
-                  <th class="py-3 px-4 text-right">Nominal</th>
-                </tr>
-              </thead>
-              <tbody id="riwayat-tbody" class="divide-y divide-gray-100"></tbody>
-            </table>
+
+          <!-- TAB MEMBER 3: RIWAYAT & PERKEMBANGAN MINGGUAN -->
+          <div id="member-tab-history" class="hidden space-y-6 animate-fade-in">
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200">
+                  <h3 class="text-sm font-bold text-slate-900">Tren Perkembangan Pekan</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Riwayat snapshot akumulasi &amp; kenaikan per pekan</p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                        <th class="py-3 px-4">Periode</th>
+                        <th class="py-3 px-4 text-right">Kenaikan</th>
+                        <th class="py-3 px-4 text-right">Akumulasi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="riwayat-mingguan-tbody" class="divide-y divide-slate-100 font-mono-num"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Rincian Akad Terkini</h3>
+                    <p class="text-xs text-slate-500 mt-0.5" id="riwayat-filter-summary">Breakdown laporan akumulasi aktif saat ini</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <select id="filter-riwayat-jenis" onchange="filterMemberRiwayatTable()"
+                      class="px-3 py-1.5 text-xs font-semibold border border-slate-300 rounded-xl bg-white text-slate-700 outline-none focus:border-[#0F9D94]">
+                      <option value="ALL">Semua Jenis (6 Akad)</option>
+                      <option value="Zakat Fitrah">Zakat Fitrah</option>
+                      <option value="Zakat Maal/Zakat Profesi">Zakat Maal/Zakat Profesi</option>
+                      <option value="Fidyah">Fidyah</option>
+                      <option value="Infak Sedekah">Infak Sedekah</option>
+                      <option value="Infak Terikat Daerah">Infak Terikat Daerah</option>
+                      <option value="Infak Palestina">Infak Palestina</option>
+                    </select>
+                    <span class="text-xs text-slate-500 whitespace-nowrap font-mono-num" id="total-transaksi-badge">0 Catatan</span>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                        <th class="py-3 px-4">Tanggal</th>
+                        <th class="py-3 px-4">Jenis Penghimpunan</th>
+                        <th class="py-3 px-4">Keterangan</th>
+                        <th class="py-3 px-4 text-right">Nominal</th>
+                      </tr>
+                    </thead>
+                    <tbody id="riwayat-tbody" class="divide-y divide-slate-100"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
           </div>
-        </div>
-      </section>
-    </main>
+        </main>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL GANTI PIN MEMBER -->
@@ -995,20 +1044,41 @@
                   </div>
                 </div>
 
+                <!-- PILIHAN MODE IMPOR: TAMBAH (APPEND) vs GANTI/ARSIPKAN (REPLACE) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label id="import-mode-card-replace" class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-amber-400 bg-amber-50/70 cursor-pointer transition">
+                    <input type="radio" name="import-mode" value="replace" checked onchange="updateImportModeUI()" class="mt-0.5 accent-amber-600">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">Mode Ganti / Akumulasi (Arsipkan Lama)</div>
+                      <p class="text-[11px] text-slate-600 mt-0.5">Cocok untuk laporan saldo akumulasi total terbaru. Data aktif lama otomatis diarsipkan ke Riwayat Arsip.</p>
+                    </div>
+                  </label>
+                  <label id="import-mode-card-append" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer transition hover:border-teal-400">
+                    <input type="radio" name="import-mode" value="append" onchange="updateImportModeUI()" class="mt-0.5 accent-[#0F9D94]">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">Mode Tambah (Append ke Saldo Aktif)</div>
+                      <p class="text-[11px] text-slate-600 mt-0.5">Cocok untuk laporan transaksi tambahan harian/mingguan. Data baru dijumlahkan ke saldo aktif tanpa mengarsipkan laporan lama.</p>
+                    </div>
+                  </label>
+                </div>
+
                 <div id="preview-container" class="hidden space-y-4 pt-2">
-                  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-50 border border-amber-200 p-4 rounded-xl">
+                  <div id="import-preview-banner" class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-50 border border-amber-200 p-4 rounded-xl">
                     <div class="space-y-1.5">
-                      <div class="text-sm text-amber-900">
+                      <div id="import-preview-summary" class="text-sm text-amber-900">
                         Ditemukan <strong id="preview-count">0</strong> baris valid dengan total nominal <strong id="preview-total-nominal">Rp 0</strong>.
                       </div>
+                      <div id="import-mode-preview-note" class="text-[11px] font-medium text-amber-800">
+                        Mode Ganti: Data aktif sebelumnya untuk lembaga/daerah terpilih akan diarsipkan lalu diganti dengan file ini.
+                      </div>
                       <label class="inline-flex items-center space-x-2 cursor-pointer">
-                        <input type="checkbox" id="chk-send-wa" checked class="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500">
+                        <input type="checkbox" id="chk-send-wa" checked class="w-4 h-4 text-[#0F9D94] rounded border-gray-300 focus:ring-teal-500">
                         <span class="text-xs font-semibold text-emerald-800">Kirim notifikasi update capaian via WhatsApp ke member terdampak</span>
                       </label>
                     </div>
                     <button type="button" onclick="submitImport()" id="btn-submit-import"
-                      class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition self-start md:self-center">
-                      Arsipkan Lama & Simpan Baru
+                      class="bg-[#0F9D94] hover:bg-[#0D8A82] text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition self-start md:self-center">
+                      Arsipkan Lama &amp; Simpan Baru
                     </button>
                   </div>
 
@@ -5052,6 +5122,28 @@
         .deleteLembaga(currentSessionToken, rowIndex);
     }
 
+    function toggleMemberMobileNav() {
+      const nav = document.getElementById('member-sidebar-nav');
+      if (nav) nav.classList.toggle('hidden');
+    }
+
+    function switchMemberTab(tab) {
+      const tabs = ['overview', 'leaderboard', 'history'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('mem-tab-btn-' + t);
+        const div = document.getElementById('member-tab-' + t);
+        if (btn) btn.classList.toggle('is-active', t === tab);
+        if (div) div.classList.toggle('hidden', t !== tab);
+      });
+      if (window.innerWidth < 1024) {
+        const nav = document.getElementById('member-sidebar-nav');
+        if (nav) nav.classList.add('hidden');
+      }
+      if (tab === 'overview' && typeof chartInstance !== 'undefined' && chartInstance && typeof chartInstance.resize === 'function') {
+        setTimeout(() => { try { chartInstance.resize(); } catch (e) {} }, 30);
+      }
+    }
+
     function toggleAdminMobileNav() {
       const nav = document.getElementById('admin-sidebar-nav');
       if (nav) nav.classList.toggle('hidden');
@@ -5400,23 +5492,65 @@
       reader.readAsArrayBuffer(file);
     });
 
+    function getSelectedImportMode() {
+      const checked = document.querySelector('input[name="import-mode"]:checked');
+      return checked && checked.value === 'append' ? 'append' : 'replace';
+    }
+
+    function updateImportModeUI() {
+      const mode = getSelectedImportMode();
+      const cardAppend = document.getElementById('import-mode-card-append');
+      const cardReplace = document.getElementById('import-mode-card-replace');
+      const banner = document.getElementById('import-preview-banner');
+      const summary = document.getElementById('import-preview-summary');
+      const note = document.getElementById('import-mode-preview-note');
+      const btn = document.getElementById('btn-submit-import');
+
+      if (mode === 'append') {
+        if (cardAppend) cardAppend.className = 'flex items-start gap-3 p-3.5 rounded-xl border-2 border-[#0F9D94] bg-teal-50/70 cursor-pointer transition';
+        if (cardReplace) cardReplace.className = 'flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer transition hover:border-amber-400';
+        if (banner) banner.className = 'flex flex-col md:flex-row md:items-center justify-between gap-4 bg-teal-50 border border-teal-200 p-4 rounded-xl';
+        if (summary) summary.className = 'text-sm text-teal-950';
+        if (note) {
+          note.className = 'text-[11px] font-medium text-teal-800';
+          note.textContent = 'Mode Tambah: Data dari file ini akan dijumlahkan ke saldo aktif sebelumnya tanpa mengarsipkan laporan lama.';
+        }
+        if (btn && !btn.disabled) btn.textContent = 'Tambahkan ke Saldo Aktif';
+      } else {
+        if (cardReplace) cardReplace.className = 'flex items-start gap-3 p-3.5 rounded-xl border-2 border-amber-400 bg-amber-50/70 cursor-pointer transition';
+        if (cardAppend) cardAppend.className = 'flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer transition hover:border-teal-400';
+        if (banner) banner.className = 'flex flex-col md:flex-row md:items-center justify-between gap-4 bg-amber-50 border border-amber-200 p-4 rounded-xl';
+        if (summary) summary.className = 'text-sm text-amber-900';
+        if (note) {
+          note.className = 'text-[11px] font-medium text-amber-800';
+          note.textContent = 'Mode Ganti: Data aktif sebelumnya untuk lembaga/daerah terpilih akan diarsipkan lalu diganti dengan file ini.';
+        }
+        if (btn && !btn.disabled) btn.textContent = 'Arsipkan Lama & Simpan Baru';
+      }
+    }
+
     function submitImport() {
       if (parsedImportRows.length === 0) return;
       const lembaga = document.getElementById('import-lembaga').value;
       const kabKota = document.getElementById('import-kabKota') ? document.getElementById('import-kabKota').value : '';
+      const importMode = getSelectedImportMode();
       const sendWa = document.getElementById('chk-send-wa').checked;
       const btn = document.getElementById('btn-submit-import');
 
       btn.disabled = true;
-      btn.textContent = sendWa ? 'Mengarsipkan, Menyimpan & Mengirim WA...' : 'Mengarsipkan & Menyimpan...';
+      btn.textContent = importMode === 'append'
+        ? (sendWa ? 'Menambahkan & Mengirim WA...' : 'Menambahkan ke Saldo Aktif...')
+        : (sendWa ? 'Mengarsipkan, Menyimpan & Mengirim WA...' : 'Mengarsipkan & Menyimpan...');
 
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false;
-          btn.textContent = 'Arsipkan Lama & Simpan Baru';
+          updateImportModeUI();
 
           if (res.success) {
-            let msg = `Berhasil memperbarui saldo ${lembaga}${kabKota ? ' (' + kabKota + ')' : ''} (${res.importedCount} baris • Kode: ${res.batchId})!\n• ${res.archivedCount} baris pekan sebelumnya otomatis diarsipkan.`;
+            let msg = importMode === 'append'
+              ? `Berhasil menambahkan saldo ${lembaga}${kabKota ? ' (' + kabKota + ')' : ''} (${res.importedCount} baris • Kode: ${res.batchId})!\n• Mode Tambah: saldo aktif sebelumnya tetap dipertahankan.`
+              : `Berhasil memperbarui saldo ${lembaga}${kabKota ? ' (' + kabKota + ')' : ''} (${res.importedCount} baris • Kode: ${res.batchId})!\n• ${res.archivedCount} baris pekan sebelumnya otomatis diarsipkan.`;
             if (sendWa && res.waReport) {
               if (res.waReport.error) {
                 msg += `\n• Catatan WA: ${res.waReport.error}`;
@@ -5436,10 +5570,10 @@
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
-          btn.textContent = 'Arsipkan Lama & Simpan Baru';
+          updateImportModeUI();
           alert((err && err.message) ? err.message : 'Gagal menyimpan data ke server.');
         })
-        .importRekapBatch(currentSessionToken, lembaga, parsedImportRows, sendWa, kabKota);
+        .importRekapBatch(currentSessionToken, lembaga, parsedImportRows, sendWa, kabKota, importMode);
     }
 
     document.getElementById('add-member-form').addEventListener('submit', function(e) {

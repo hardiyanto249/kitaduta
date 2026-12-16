@@ -175,6 +175,10 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	if len(optionalDaerah) > 0 {
 		reqDaerah = strings.TrimSpace(optionalDaerah[0])
 	}
+	importMode := "replace"
+	if len(optionalDaerah) > 1 && strings.EqualFold(strings.TrimSpace(optionalDaerah[1]), "append") {
+		importMode = "append"
+	}
 	targetDaerah := ""
 	if scopeDaerah != "" {
 		if reqDaerah != "" && !strings.EqualFold(reqDaerah, "ALL") && !strings.EqualFold(CanonicalDaerah(reqDaerah), scopeDaerah) {
@@ -193,7 +197,11 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	now := time.Now().In(s.Timezone)
 	tglArsip := now.Format("2006-01-02 15:04")
 	today := now.Format("2006-01-02")
-	batchId := fmt.Sprintf("BATCH-%s-%03d", now.Format("20060102-150405"), now.Nanosecond()/1e6)
+	batchPrefix := "BATCH"
+	if importMode == "append" {
+		batchPrefix = "APPEND"
+	}
+	batchId := fmt.Sprintf("%s-%s-%03d", batchPrefix, now.Format("20060102-150405"), now.Nanosecond()/1e6)
 
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
@@ -201,41 +209,43 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	}
 	defer tx.Rollback(ctx)
 
-	// 1. Archive existing rows for this lembaga (scoped to daerah if admin_daerah or if Super Admin chose specific daerah)
+	// 1. Archive existing rows for this lembaga ONLY in "replace" mode (skipped in "append" mode)
 	var archivedCount int64
-	if targetDaerah != "" {
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
-			SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
-			       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
-			       daerah, COALESCE(lk, '')
-			FROM rekap_penghimpunan
-			WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)
-		`, tglArsip, "ARSIP-"+today, cleanLembaga, targetDaerah)
-		if err != nil {
-			return nil, err
-		}
-		archivedCount = tag.RowsAffected()
+	if importMode != "append" {
+		if targetDaerah != "" {
+			tag, err := tx.Exec(ctx, `
+				INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
+				SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+				       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+				       daerah, COALESCE(lk, '')
+				FROM rekap_penghimpunan
+				WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)
+			`, tglArsip, "ARSIP-"+today, cleanLembaga, targetDaerah)
+			if err != nil {
+				return nil, err
+			}
+			archivedCount = tag.RowsAffected()
 
-		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, targetDaerah); err != nil {
-			return nil, err
-		}
-	} else {
-		tag, err := tx.Exec(ctx, `
-			INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
-			SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
-			       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
-			       daerah, COALESCE(lk, '')
-			FROM rekap_penghimpunan
-			WHERE LOWER(lembaga_zakat) = LOWER($3)
-		`, tglArsip, "ARSIP-"+today, cleanLembaga)
-		if err != nil {
-			return nil, err
-		}
-		archivedCount = tag.RowsAffected()
+			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, targetDaerah); err != nil {
+				return nil, err
+			}
+		} else {
+			tag, err := tx.Exec(ctx, `
+				INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
+				SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+				       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+				       daerah, COALESCE(lk, '')
+				FROM rekap_penghimpunan
+				WHERE LOWER(lembaga_zakat) = LOWER($3)
+			`, tglArsip, "ARSIP-"+today, cleanLembaga)
+			if err != nil {
+				return nil, err
+			}
+			archivedCount = tag.RowsAffected()
 
-		if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga); err != nil {
-			return nil, err
+			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -355,6 +365,7 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	return map[string]any{
 		"success":         true,
 		"batchId":         batchId,
+		"importMode":      importMode,
 		"importedCount":   len(rows),
 		"archivedCount":   archivedCount,
 		"waReport":        waReport,
@@ -408,23 +419,27 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 		deletedCount = delTag.RowsAffected()
 	}
 
-	// Find latest archived batch for targetLembaga (scoped if admin_daerah)
+	// Find latest archived batch for targetLembaga (skip restoring archives if rolling back an APPEND batch)
 	var latestArsipBatch string
 	var restoredCount int64
-	if scopeDaerah != "" {
-		err = tx.QueryRow(ctx, `
-			SELECT batch_id FROM riwayat_arsip
-			WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)
-			ORDER BY id DESC
-			LIMIT 1
-		`, targetLembaga, scopeDaerah).Scan(&latestArsipBatch)
+	if !strings.HasPrefix(strings.ToUpper(cleanBatch), "APPEND-") {
+		if scopeDaerah != "" {
+			err = tx.QueryRow(ctx, `
+				SELECT batch_id FROM riwayat_arsip
+				WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)
+				ORDER BY id DESC
+				LIMIT 1
+			`, targetLembaga, scopeDaerah).Scan(&latestArsipBatch)
+		} else {
+			err = tx.QueryRow(ctx, `
+				SELECT batch_id FROM riwayat_arsip
+				WHERE LOWER(lembaga_zakat) = LOWER($1)
+				ORDER BY id DESC
+				LIMIT 1
+			`, targetLembaga).Scan(&latestArsipBatch)
+		}
 	} else {
-		err = tx.QueryRow(ctx, `
-			SELECT batch_id FROM riwayat_arsip
-			WHERE LOWER(lembaga_zakat) = LOWER($1)
-			ORDER BY id DESC
-			LIMIT 1
-		`, targetLembaga).Scan(&latestArsipBatch)
+		err = fmt.Errorf("skip restore for append batch")
 	}
 
 	if err == nil && strings.TrimSpace(latestArsipBatch) != "" {

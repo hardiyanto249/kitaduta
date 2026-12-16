@@ -27,8 +27,15 @@ func main() {
 	}
 	defer pool.Close()
 
+	for _, arg := range os.Args[1:] {
+		if arg == "--init-only" {
+			log.Println("[INIT] Inisialisasi & migrasi PostgreSQL selesai (--init-only).")
+			return
+		}
+	}
+
 	sessions := security.NewSessionStore(pool)
-	rateLimiter := security.NewRateLimiter()
+	rateLimiter := security.NewRateLimiterWithPool(pool)
 	storage := service.NewLocalStorage(cfg.UploadDir)
 	svc := service.New(pool, sessions, rateLimiter, storage, cfg.Timezone)
 	svc.ConfigureLazmitraSync(cfg.LazmitraSyncEnabled, cfg.LazmitraWebhookURL, cfg.LazmitraWebhookSecret)

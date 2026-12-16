@@ -154,6 +154,13 @@ ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS admin_role VARCHAR(30) NOT NU
 ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS daerah VARCHAR(60) NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_user_sessions_expires ON user_sessions (expires_at);
 
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+    rl_key VARCHAR(120) PRIMARY KEY,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_api_rate_limits_expires ON api_rate_limits (expires_at);
+
 -- Tabel Khusus Sinkronisasi lazmitra.my.id (/admin/input, /admin, /live)
 CREATE TABLE IF NOT EXISTS whitelist_duta_khusus (
     id BIGSERIAL PRIMARY KEY,

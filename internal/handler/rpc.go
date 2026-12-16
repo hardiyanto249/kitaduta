@@ -114,7 +114,8 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		if rows, err = decodeArg[[]service.ImportRekapRow](args, 2); err == nil {
 			sendWa, _ := decodeArg[bool](args, 3)
 			daerah, _ := decodeArg[string](args, 4)
-			res, err = h.Svc.ImportRekapBatch(ctx, token, lembaga, rows, sendWa, daerah)
+			importMode, _ := decodeArg[string](args, 5)
+			res, err = h.Svc.ImportRekapBatch(ctx, token, lembaga, rows, sendWa, daerah, importMode)
 		}
 
 	case "rollbackImportBatch":
