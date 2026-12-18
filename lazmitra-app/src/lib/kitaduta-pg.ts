@@ -588,8 +588,10 @@ export async function updateSpecialTransaction(
     typeof patch.kode_mitra_raw === "string"
       ? patch.kode_mitra_raw
       : String(curr.kode_mitra_raw || "");
+  const jenisRows = await loadJenisConfigRows(pool);
   const norm = normalizeToKitadutaJenis(
-    String(patch.jenis_raw || patch.program_id || curr.jenis_kanonik || curr.program_id)
+    String(patch.jenis_raw || patch.program_id || curr.jenis_kanonik || curr.program_id),
+    jenisRows
   );
   const nextTanggal =
     typeof patch.tanggal === "string" ? patch.tanggal : String(curr.tanggal);

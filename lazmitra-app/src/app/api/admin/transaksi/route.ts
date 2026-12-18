@@ -14,6 +14,11 @@ import {
   KitaDutaSyncResult,
   pushTransaksiToKitaDuta,
 } from "@/lib/kitaduta";
+import {
+  deleteSpecialTransaction,
+  getKitadutaPool,
+  updateSpecialTransaction,
+} from "@/lib/kitaduta-pg";
 
 export const dynamic = "force-dynamic";
 
@@ -289,7 +294,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Jika koreksi admin membuat transaksi menjadi VERIFIED dan belum pernah
-    // terkirim ke KitaDuta, kirim sekarang (agar tidak ada data verified yang tertinggal).
+    // terkirim ke KitaDuta, kirim sekarang; jika sudah pernah tersinkronisasi,
+    // perbarui langsung baris terkait di kitadutazakat.transaksi_khusus (Opsi A).
     let kitaduta: KitaDutaSyncResult | null = null;
     if (
       updated.status === "VERIFIED" &&
@@ -298,6 +304,38 @@ export async function PATCH(req: NextRequest) {
       const relawan =
         db.relawan.find((r) => r.kode_wilayah === updated.kode_wilayah) || null;
       kitaduta = await syncKitaDuta(updated, relawan);
+    } else {
+      const kdPool = getKitadutaPool();
+      if (kdPool) {
+        try {
+          const targetRef = updated.kitaduta_sync_ref || trxHash;
+          let kdUpdated = await updateSpecialTransaction(kdPool, trxHash, updated);
+          if (!kdUpdated && targetRef && targetRef !== trxHash) {
+            kdUpdated = await updateSpecialTransaction(kdPool, targetRef, updated);
+          }
+          if (kdUpdated) {
+            kitaduta = {
+              status: "SYNCED",
+              target_table: "transaksi_khusus",
+              ref: kdUpdated.trx_hash,
+              message: "Perubahan transaksi berhasil disinkronkan ke KitaDuta.",
+            };
+          }
+        } catch (syncErr) {
+          await logTxEvent({
+            app: "LAZMITRA",
+            level: "WARN",
+            event: "KITADUTA_UPDATE_SYNC_FAILED",
+            method: "PATCH",
+            path: "/api/admin/transaksi",
+            trx_hash: trxHash,
+            message:
+              syncErr instanceof Error
+                ? syncErr.message
+                : "Gagal menyinkronkan edit transaksi ke KitaDuta",
+          });
+        }
+      }
     }
 
     publishRealtimeEvent({
@@ -351,6 +389,10 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const dbBeforeDelete = await getDb();
+    const existingTx =
+      dbBeforeDelete.transaksi.find((t) => t.trx_hash === trxHash) || null;
+
     const deleted = await deleteTransaction(trxHash);
     if (!deleted) {
       return NextResponse.json(
@@ -359,12 +401,38 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    // Sinkronkan penghapusan ke kitadutazakat.transaksi_khusus agar tidak tertinggal (Opsi A)
+    let kitadutaDeleted = false;
+    const kdPool = getKitadutaPool();
+    if (kdPool) {
+      try {
+        kitadutaDeleted = await deleteSpecialTransaction(kdPool, trxHash);
+        const ref = existingTx?.kitaduta_sync_ref;
+        if (!kitadutaDeleted && ref && ref !== trxHash) {
+          kitadutaDeleted = await deleteSpecialTransaction(kdPool, ref);
+        }
+      } catch (syncErr) {
+        await logTxEvent({
+          app: "LAZMITRA",
+          level: "WARN",
+          event: "KITADUTA_DELETE_SYNC_FAILED",
+          method: "DELETE",
+          path: "/api/admin/transaksi",
+          trx_hash: trxHash,
+          message:
+            syncErr instanceof Error
+              ? syncErr.message
+              : "Gagal menyinkronkan hapus transaksi ke KitaDuta",
+        });
+      }
+    }
+
     publishRealtimeEvent({
       type: "VERIFY",
       timestamp: new Date().toISOString(),
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, kitaduta_deleted: kitadutaDeleted });
   } catch (err) {
     await logTxEvent({
       app: "LAZMITRA",
