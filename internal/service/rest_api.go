@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -29,7 +31,8 @@ func (s *Service) APIAuthCheck(ctx context.Context, inputKey string) error {
 	if restKey == "" {
 		return ErrAPIKeyNotConfigured
 	}
-	if strings.TrimSpace(inputKey) != restKey {
+	inKey := strings.TrimSpace(inputKey)
+	if len(inKey) != len(restKey) || subtle.ConstantTimeCompare([]byte(inKey), []byte(restKey)) != 1 {
 		return ErrAPIKeyInvalid
 	}
 	return nil
@@ -69,36 +72,88 @@ func (s *Service) APIGetMember(ctx context.Context, idDuta, lembaga string) (map
 		return map[string]any{"success": false, "error": "Parameter id_duta wajib diisi."}, nil
 	}
 
-	data, err := s.BuildAdminDashboardData(ctx)
+	// Targeted single-member query instead of loading full AdminDashboardData (BUG-14)
+	var mNama, mIdDuta, mLembaga, mDaerah string
+	var mTarget int64
+	var err error
+	if lembaga != "" {
+		err = s.Pool.QueryRow(ctx, `
+			SELECT nama_lengkap, id_duta_lembaga, lembaga_zakat, COALESCE(daerah, ''), target_pribadi
+			FROM data_member
+			WHERE LOWER(id_duta_lembaga) = LOWER($1) AND LOWER(lembaga_zakat) = LOWER($2)
+			ORDER BY id ASC
+			LIMIT 1
+		`, idDuta, lembaga).Scan(&mNama, &mIdDuta, &mLembaga, &mDaerah, &mTarget)
+	} else {
+		err = s.Pool.QueryRow(ctx, `
+			SELECT nama_lengkap, id_duta_lembaga, lembaga_zakat, COALESCE(daerah, ''), target_pribadi
+			FROM data_member
+			WHERE LOWER(id_duta_lembaga) = LOWER($1)
+			ORDER BY id ASC
+			LIMIT 1
+		`, idDuta).Scan(&mNama, &mIdDuta, &mLembaga, &mDaerah, &mTarget)
+	}
 	if err != nil {
+		if strings.Contains(err.Error(), "no rows") {
+			return map[string]any{"success": false, "error": "Member tidak ditemukan."}, nil
+		}
 		return nil, err
 	}
 
-	for _, m := range data.Members {
-		if strings.EqualFold(m.IdDuta, idDuta) && (lembaga == "" || strings.EqualFold(m.Lembaga, lembaga)) {
-			var persen float64
-			if m.Target > 0 {
-				persen = (float64(m.Terkumpul) / float64(m.Target)) * 100.0
-				if persen > 100 {
-					persen = 100
-				}
-			}
-			return map[string]any{
-				"success": true,
-				"data": map[string]any{
-					"nama":          m.Nama,
-					"idDuta":        m.IdDuta,
-					"lembaga":       m.Lembaga,
-					"daerah":        m.Daerah,
-					"terkumpul":     m.Terkumpul,
-					"targetPribadi": m.Target,
-					"persentase":    persen,
-				},
-			}, nil
+	jenisConfigs := s.ReadJenisConfigs(ctx)
+	visibleSet := VisibleJenisSet(jenisConfigs)
+	_, targetDaerahMap := s.ReadTargetDaerahConfigs(ctx)
+	effectiveTarget := ResolveMemberTarget(targetDaerahMap, mDaerah, mTarget)
+
+	var terkumpul int64
+	rRows, err := s.Pool.Query(ctx, `
+		SELECT jenis_penghimpunan, nominal_terkumpul
+		FROM rekap_penghimpunan
+		WHERE LOWER(id_duta_lembaga) = LOWER($1)
+		  AND (LOWER(lembaga_zakat) = LOWER($2) OR UPPER(TRIM(lembaga_zakat)) IN ('SPM', 'ADARA', 'MDR', 'ADARA RELIEF', 'ADARA RELIEF INTERNATIONAL', 'MANDIRI', 'MANDIRI (LK)', 'LK-01', 'LK01', 'LK-02', 'LK02', 'LM-01', 'LM01'))
+		  AND nominal_terkumpul > 0
+	`, mIdDuta, mLembaga)
+	if err != nil {
+		return nil, err
+	}
+	for rRows.Next() {
+		var jRaw string
+		var nom int64
+		if err := rRows.Scan(&jRaw, &nom); err != nil {
+			continue
+		}
+		j := strings.TrimSpace(jRaw)
+		if j == "" {
+			j = "Infak Sedekah"
+		}
+		if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, j); ok {
+			j = canon
+		}
+		if visibleSet[strings.ToLower(j)] {
+			terkumpul += nom
 		}
 	}
+	rRows.Close()
 
-	return map[string]any{"success": false, "error": "Member tidak ditemukan."}, nil
+	var persen float64
+	if effectiveTarget > 0 {
+		persen = (float64(terkumpul) / float64(effectiveTarget)) * 100.0
+		if persen > 100 {
+			persen = 100
+		}
+	}
+	return map[string]any{
+		"success": true,
+		"data": map[string]any{
+			"nama":          strings.TrimSpace(mNama),
+			"idDuta":        strings.TrimSpace(mIdDuta),
+			"lembaga":       strings.TrimSpace(mLembaga),
+			"daerah":        strings.TrimSpace(mDaerah),
+			"terkumpul":     terkumpul,
+			"targetPribadi": effectiveTarget,
+			"persentase":    persen,
+		},
+	}, nil
 }
 
 type APIAddPenghimpunanReq struct {
@@ -201,7 +256,7 @@ func (s *Service) APIAddPenghimpunan(ctx context.Context, req APIAddPenghimpunan
 	if tanggal == "" {
 		tanggal = now.Format("2006-01-02")
 	}
-	batchId := "API-" + now.Format("20060102-150405")
+	batchId := fmt.Sprintf("API-%s-%03d", now.Format("20060102-150405"), now.Nanosecond()/1e6)
 
 	_, err := s.Pool.Exec(ctx, `
 		INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah)
@@ -210,6 +265,21 @@ func (s *Service) APIAddPenghimpunan(ctx context.Context, req APIAddPenghimpunan
 	if err != nil {
 		return nil, err
 	}
+
+	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
+	porsi := rewardSplitCfg.PembagianAkad[jenisCanonical]
+	hakDaerahNom := int64(math.Round((float64(nominal) * float64(porsi.Daerah)) / 100.0))
+	outboundRes := s.PushHakDaerahOutbound(ctx, daerahFinal, []HakDaerahTxItem{{
+		Tanggal:          FormatDateDisplay(tanggal),
+		Lembaga:          lembaga,
+		IdDuta:           idDuta,
+		Jenis:            jenisCanonical,
+		Donatur:          donatur,
+		Nominal:          nominal,
+		PersenDaerah:     float64(porsi.Daerah),
+		NominalHakDaerah: hakDaerahNom,
+		BatchId:          batchId,
+	}}, false)
 
 	notifStatus := model.WaReport{Sent: 0, Failed: 0, Skipped: true}
 	if sendWa {
@@ -222,15 +292,16 @@ func (s *Service) APIAddPenghimpunan(ctx context.Context, req APIAddPenghimpunan
 				}
 			}
 			if len(targets) > 0 {
-				notifStatus = BroadcastCapaianToMembers(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, targets, updated.TotalGlobal)
+				notifStatus = BroadcastCapaianToMembersWithDaerahTpl(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadDaerahSettingsMap(ctx), rewardSplitCfg, s.Timezone, targets, updated.TotalGlobal)
 			}
 		}
 	}
 
 	resp := map[string]any{
-		"success": true,
-		"message": "Data penghimpunan berhasil ditambahkan.",
-		"batchId": batchId,
+		"success":      true,
+		"message":      "Data penghimpunan berhasil ditambahkan.",
+		"batchId":      batchId,
+		"outboundSync": outboundRes,
 		"data": map[string]any{
 			"tanggal": tanggal,
 			"lembaga": lembaga,
@@ -380,7 +451,7 @@ func (s *Service) APIAddPenghimpunanBatch(ctx context.Context, req APIAddPenghim
 				}
 			}
 			if len(targets) > 0 {
-				notifStatus = BroadcastCapaianToMembers(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, targets, updated.TotalGlobal)
+				notifStatus = BroadcastCapaianToMembersWithDaerahTpl(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadDaerahSettingsMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, targets, updated.TotalGlobal)
 			}
 		}
 	}
@@ -633,7 +704,7 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		if trxHash == "" {
 			trxHash = buildUnifiedTrxHash(lembaga, canonicalKodeWilayah, programID, tanggal, donatur, nominal, fmt.Sprintf("%d", now.UnixNano()))
 		}
-		_, err := s.Pool.Exec(ctx, `
+		tag, err := s.Pool.Exec(ctx, `
 			INSERT INTO transaksi_khusus (
 				trx_hash, laz_id, periode_id, kode_wilayah, kode_mitra_raw, program_id,
 				jenis_raw, jenis_kanonik, tanggal, nama_donatur, nominal, lk, catatan, sumber_data, status, daerah
@@ -643,6 +714,25 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		`, trxHash, lembaga, periodeId, canonicalKodeWilayah, idKode, programID, jenisKanonik, jenisKanonik, tanggal, donatur, nominal, lk, catatan, status, daerahFinal)
 		if err != nil {
 			return nil, err
+		}
+		if tag.RowsAffected() == 0 {
+			resp := map[string]any{
+				"success":      true,
+				"inserted":     false,
+				"duplicate":    true,
+				"message":      "Transaksi Duta Khusus dengan trx_hash ini sudah tercatat sebelumnya (duplikat dilewati).",
+				"is_khusus":    true,
+				"target_table": "transaksi_khusus",
+				"trx_hash":     trxHash,
+				"lazmitra_forward": map[string]any{
+					"status":  "SKIPPED_DUPLICATE",
+					"message": "Duplikat trx_hash tidak di-forward ulang ke LAZMitra.",
+				},
+			}
+			if daerahWarn != "" {
+				resp["warning"] = daerahWarn
+			}
+			return resp, nil
 		}
 
 		forwardRes := s.forwardToLazmitra(ctx, map[string]any{
@@ -664,6 +754,8 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 
 		resp := map[string]any{
 			"success":          true,
+			"inserted":         true,
+			"duplicate":        false,
 			"message":          "Transaksi Duta Khusus berhasil disimpan ke tabel khusus.",
 			"is_khusus":        true,
 			"target_table":     "transaksi_khusus",
@@ -711,7 +803,7 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		}
 	}
 
-	batchId := "API-" + now.Format("20060102-150405")
+	batchId := fmt.Sprintf("API-%s-%03d", now.Format("20060102-150405"), now.Nanosecond()/1e6)
 	_, err = s.Pool.Exec(ctx, `
 		INSERT INTO rekap_penghimpunan (tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, daerah, lk)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -719,6 +811,22 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 	if err != nil {
 		return nil, err
 	}
+
+	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
+	porsi := rewardSplitCfg.PembagianAkad[jenisKanonik]
+	hakDaerahNom := int64(math.Round((float64(nominal) * float64(porsi.Daerah)) / 100.0))
+	outboundRes := s.PushHakDaerahOutbound(ctx, daerahFinal, []HakDaerahTxItem{{
+		Tanggal:          FormatDateDisplay(tanggal),
+		Lembaga:          lembaga,
+		Lk:               lkCanon,
+		IdDuta:           idKode,
+		Jenis:            jenisKanonik,
+		Donatur:          donatur,
+		Nominal:          nominal,
+		PersenDaerah:     float64(porsi.Daerah),
+		NominalHakDaerah: hakDaerahNom,
+		BatchId:          batchId,
+	}}, false)
 
 	notifStatus := model.WaReport{Sent: 0, Failed: 0, Skipped: true}
 	if sendWa {
@@ -731,7 +839,7 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 				}
 			}
 			if len(targets) > 0 {
-				notifStatus = BroadcastCapaianToMembers(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, targets, updated.TotalGlobal)
+				notifStatus = BroadcastCapaianToMembersWithDaerahTpl(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadDaerahSettingsMap(ctx), rewardSplitCfg, s.Timezone, targets, updated.TotalGlobal)
 			}
 		}
 	}
@@ -742,6 +850,7 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 		"is_khusus":    false,
 		"target_table": "rekap_penghimpunan",
 		"batchId":      batchId,
+		"outboundSync": outboundRes,
 		"data": map[string]any{
 			"id_kode":      idKode,
 			"lembaga":      lembaga,

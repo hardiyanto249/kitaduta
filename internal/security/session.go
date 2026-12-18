@@ -47,7 +47,21 @@ type SessionStore struct {
 }
 
 func NewSessionStore(pool *pgxpool.Pool) *SessionStore {
-	return &SessionStore{pool: pool}
+	store := &SessionStore{pool: pool}
+	if pool != nil {
+		go store.cleanupLoop()
+	}
+	return store
+}
+
+func (s *SessionStore) cleanupLoop() {
+	ticker := time.NewTicker(30 * time.Minute)
+	defer ticker.Stop()
+	for range ticker.C {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_, _ = s.pool.Exec(ctx, `DELETE FROM user_sessions WHERE expires_at < NOW()`)
+		cancel()
+	}
 }
 
 func (s *SessionStore) Create(ctx context.Context, p SessionPayload) (string, error) {
@@ -121,6 +135,20 @@ func (s *SessionStore) Destroy(ctx context.Context, token string) error {
 		return nil
 	}
 	_, err := s.pool.Exec(ctx, `DELETE FROM user_sessions WHERE token = $1`, tok)
+	return err
+}
+
+// DestroyByUser revokes all active sessions for a deleted or updated user (by role + user_id or no_wa_norm).
+func (s *SessionStore) DestroyByUser(ctx context.Context, role string, userID int64, noWaNorm string) error {
+	cleanRole := strings.TrimSpace(role)
+	cleanWa := strings.TrimSpace(noWaNorm)
+	if cleanRole == "" {
+		return nil
+	}
+	_, err := s.pool.Exec(ctx, `
+		DELETE FROM user_sessions
+		WHERE role = $1 AND (user_id = $2 OR ($3 <> '' AND no_wa_norm = $3))
+	`, cleanRole, userID, cleanWa)
 	return err
 }
 

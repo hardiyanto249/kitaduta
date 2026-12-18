@@ -17,6 +17,19 @@ func (h *Handler) handleAPIGet(w http.ResponseWriter, r *http.Request) {
 		apiKey = strings.TrimSpace(r.URL.Query().Get("api_key"))
 	}
 
+	// Rate limit GET /api per API key (max 120 req/min) (BUG-14)
+	keyIdent := apiKey
+	if len(keyIdent) > 32 {
+		keyIdent = keyIdent[:32]
+	}
+	if !h.Svc.RateLimiter.Allow("API_GET", keyIdent, 120, time.Minute) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{
+			"success": false,
+			"error":   "Rate limit tercapai. Maksimum 120 GET request per menit.",
+		})
+		return
+	}
+
 	if err := h.Svc.APIAuthCheck(r.Context(), apiKey); err != nil {
 		writeJSON(w, http.StatusForbidden, map[string]any{"success": false, "error": err.Error()})
 		return

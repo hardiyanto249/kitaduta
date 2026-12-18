@@ -1,6 +1,7 @@
 package security
 
 import (
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -19,19 +20,60 @@ func TestNormalizeAndValidateWa(t *testing.T) {
 }
 
 func TestHashAndVerifyPin(t *testing.T) {
-	h := HashPin("999999")
-	if len(h) != 7+64 {
-		t.Fatalf("unexpected hash length: %d (%s)", len(h), h)
+	h1 := HashPin("999999")
+	h2 := HashPin("999999")
+	if !IsStrongPinHash(h1) || !strings.HasPrefix(h1, "PBKDF2$") {
+		t.Fatalf("expected PBKDF2$ hash format, got %s", h1)
 	}
-	if !VerifyPinMatch(h, "999999") {
-		t.Fatal("expected PIN match")
+	if h1 == h2 {
+		t.Fatalf("expected unique per-user random salt, got identical hashes: %s", h1)
 	}
-	if VerifyPinMatch(h, "123456") {
+	if !VerifyPinMatch(h1, "999999") || !VerifyPinMatch(h2, "999999") {
+		t.Fatal("expected PBKDF2 PIN match")
+	}
+	if VerifyPinMatch(h1, "123456") {
 		t.Fatal("expected PIN mismatch")
+	}
+	// Legacy SHA256$ backward compatibility
+	legacy := legacyHashPin("999999")
+	if IsStrongPinHash(legacy) {
+		t.Fatal("legacy SHA256$ hash must not be treated as strong hash")
+	}
+	if !VerifyPinMatch(legacy, "999999") {
+		t.Fatal("expected legacy SHA256$ PIN match")
+	}
+	if VerifyPinMatch(legacy, "000000") {
+		t.Fatal("expected legacy SHA256$ PIN mismatch")
 	}
 	// Legacy plaintext compatibility
 	if !VerifyPinMatch("123456", "123456") {
 		t.Fatal("expected legacy plaintext PIN match")
+	}
+}
+
+func TestValidateExternalURL_SSRF(t *testing.T) {
+	blocked := []string{
+		"http://127.0.0.1:8095/health",
+		"http://localhost:5432/",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://10.0.0.1/admin",
+		"http://192.168.1.1/status",
+		"http://172.16.0.10/internal",
+		"http://[::1]:8080/",
+		"http://metadata.google.internal/computeMetadata/v1/",
+		"file:///etc/passwd",
+		"ftp://example.com/file",
+	}
+	for _, u := range blocked {
+		if err := ValidateExternalURL(u); err == nil {
+			t.Fatalf("expected SSRF URL to be blocked: %s", u)
+		}
+	}
+	if err := ValidateExternalURL(""); err != nil {
+		t.Fatalf("empty URL should be allowed, got: %v", err)
+	}
+	if err := ValidateExternalURL("https://8.8.8.8/webhook"); err != nil {
+		t.Fatalf("public IP HTTPS URL should be allowed, got: %v", err)
 	}
 }
 

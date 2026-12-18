@@ -73,9 +73,6 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	rekapMap := make(map[string]int64)
 	rekapMemberJenisMap := make(map[string]map[string]int64)
 	rekapMemberLKMap := make(map[string]map[string]int64)
-	rekapCrossLKByIdDuta := make(map[string]int64)
-	rekapCrossLKJenisByIdDuta := make(map[string]map[string]int64)
-	rekapCrossLKLkByIdDuta := make(map[string]map[string]int64)
 	rekapLembagaMap := make(map[string]int64)
 	rekapLembagaDaerahMap := make(map[string]int64)
 	rekapDaerahMap := make(map[string]int64)
@@ -83,6 +80,51 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	globalPerJenis := NewZeroPerJenisFromList(visibleJenisList)
 	globalPerLK := NewZeroPerLK()
 	var totalGlobal int64
+
+	// Pre-load members (ordered by id ASC) so Cross-LK transactions resolve deterministically to at most ONE owner (BUG-06)
+	type rawMemberRow struct {
+		id     int64
+		target int64
+		idOrg  string
+		nama   string
+		noWa   string
+		lbg    string
+		idDuta string
+		daerah string
+	}
+	rawMembers := make([]rawMemberRow, 0)
+	lkOwnerByIdDuta := make(map[string]string)
+	lkOwnerByIdDutaDaerah := make(map[string]string)
+
+	mRows, err := s.Pool.Query(ctx, `
+		SELECT id, id_organisasi, nama_lengkap, no_wa, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi
+		FROM data_member
+		ORDER BY id ASC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	for mRows.Next() {
+		var rm rawMemberRow
+		if err := mRows.Scan(&rm.id, &rm.idOrg, &rm.nama, &rm.noWa, &rm.lbg, &rm.idDuta, &rm.daerah, &rm.target); err != nil {
+			continue
+		}
+		rawMembers = append(rawMembers, rm)
+		idDutaLower := strings.ToLower(strings.TrimSpace(rm.idDuta))
+		memberKey := strings.ToLower(strings.TrimSpace(rm.lbg)) + "|" + idDutaLower
+		if idDutaLower != "" {
+			if _, exists := lkOwnerByIdDuta[idDutaLower]; !exists {
+				lkOwnerByIdDuta[idDutaLower] = memberKey
+			}
+			if canonD := strings.ToLower(CanonicalDaerah(rm.daerah)); canonD != "" {
+				dKey := idDutaLower + "|" + canonD
+				if _, exists := lkOwnerByIdDutaDaerah[dKey]; !exists {
+					lkOwnerByIdDutaDaerah[dKey] = memberKey
+				}
+			}
+		}
+	}
+	mRows.Close()
 
 	// 1. Active Rekap_Penghimpunan
 	rRows, err := s.Pool.Query(ctx, `
@@ -152,32 +194,26 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 			globalPerLK[lkCanon] += nom
 		}
 
+		key := lbg + "|" + idDuta
 		if IsLKName(lbgRaw) {
-			// Transaksi LK lintas-lembaga (SPM / ADARA / MDR): diatribusikan ke Duta lewat id_duta_lembaga
-			rekapCrossLKByIdDuta[idDuta] += nom
-			if _, ok := rekapCrossLKJenisByIdDuta[idDuta]; !ok {
-				rekapCrossLKJenisByIdDuta[idDuta] = NewZeroPerJenisFromList(visibleJenisList)
+			// Transaksi LK lintas-lembaga (SPM / ADARA / MDR): diatribusikan ke tepat 1 pemilik (prioritas daerah cocok, lalu member terdaftar pertama)
+			canonRowDLower := strings.ToLower(CanonicalDaerah(rowDaerah))
+			if ownerKey, ok := lkOwnerByIdDutaDaerah[idDuta+"|"+canonRowDLower]; ok && canonRowDLower != "" {
+				key = ownerKey
+			} else if ownerKey, ok := lkOwnerByIdDuta[idDuta]; ok {
+				key = ownerKey
 			}
-			rekapCrossLKJenisByIdDuta[idDuta][jenis] += nom
-			if lkCanon != "" {
-				if _, ok := rekapCrossLKLkByIdDuta[idDuta]; !ok {
-					rekapCrossLKLkByIdDuta[idDuta] = NewZeroPerLK()
-				}
-				rekapCrossLKLkByIdDuta[idDuta][lkCanon] += nom
+		}
+		rekapMap[key] += nom
+		if _, ok := rekapMemberJenisMap[key]; !ok {
+			rekapMemberJenisMap[key] = NewZeroPerJenisFromList(visibleJenisList)
+		}
+		rekapMemberJenisMap[key][jenis] += nom
+		if lkCanon != "" {
+			if _, ok := rekapMemberLKMap[key]; !ok {
+				rekapMemberLKMap[key] = NewZeroPerLK()
 			}
-		} else {
-			key := lbg + "|" + idDuta
-			rekapMap[key] += nom
-			if _, ok := rekapMemberJenisMap[key]; !ok {
-				rekapMemberJenisMap[key] = NewZeroPerJenisFromList(visibleJenisList)
-			}
-			rekapMemberJenisMap[key][jenis] += nom
-			if lkCanon != "" {
-				if _, ok := rekapMemberLKMap[key]; !ok {
-					rekapMemberLKMap[key] = NewZeroPerLK()
-				}
-				rekapMemberLKMap[key][lkCanon] += nom
-			}
+			rekapMemberLKMap[key][lkCanon] += nom
 		}
 
 		rekapLembagaMap[lbg] += nom
@@ -244,27 +280,16 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
 	pembagianHasil := CalculatePembagianPerJenisList(visibleJenisList, globalPerJenis, rewardSplitCfg.PembagianAkad)
 
-	// 3. Members
-	members := make([]model.AdminMemberItem, 0)
+	// 3. Members (from pre-loaded rawMembers)
+	members := make([]model.AdminMemberItem, 0, len(rawMembers))
 	memberCountByLembaga := make(map[string]int)
 	memberCountByLembagaDaerah := make(map[string]int)
 	memberCountByDaerah := make(map[string]int)
 	var totalEstimasiReward int64
 
-	mRows, err := s.Pool.Query(ctx, `
-		SELECT id, id_organisasi, nama_lengkap, no_wa, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi
-		FROM data_member
-		ORDER BY id ASC
-	`)
-	if err != nil {
-		return nil, err
-	}
-	for mRows.Next() {
-		var id, target int64
-		var idOrg, nama, noWa, lbg, idDuta, daerah string
-		if err := mRows.Scan(&id, &idOrg, &nama, &noWa, &lbg, &idDuta, &daerah, &target); err != nil {
-			continue
-		}
+	for _, rm := range rawMembers {
+		id, target := rm.id, rm.target
+		idOrg, nama, noWa, lbg, idDuta, daerah := rm.idOrg, rm.nama, rm.noWa, rm.lbg, rm.idDuta, rm.daerah
 		if isFiltered && !strings.EqualFold(CanonicalDaerahOrWilayah(daerah), scopeDaerah) {
 			continue
 		}
@@ -272,7 +297,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 		idDutaTrim := strings.TrimSpace(idDuta)
 		idDutaLower := strings.ToLower(idDutaTrim)
 		key := strings.ToLower(lbgTrim) + "|" + idDutaLower
-		terkumpul := rekapMap[key] + rekapCrossLKByIdDuta[idDutaLower]
+		terkumpul := rekapMap[key]
 
 		perJenis := NewZeroPerJenisFromList(visibleJenisList)
 		if baseJenis := rekapMemberJenisMap[key]; baseJenis != nil {
@@ -280,20 +305,10 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 				perJenis[k] += v
 			}
 		}
-		if crossJenis := rekapCrossLKJenisByIdDuta[idDutaLower]; crossJenis != nil {
-			for k, v := range crossJenis {
-				perJenis[k] += v
-			}
-		}
 
 		perLK := NewZeroPerLK()
 		if baseLK := rekapMemberLKMap[key]; baseLK != nil {
 			for k, v := range baseLK {
-				perLK[k] += v
-			}
-		}
-		if crossLK := rekapCrossLKLkByIdDuta[idDutaLower]; crossLK != nil {
-			for k, v := range crossLK {
 				perLK[k] += v
 			}
 		}
@@ -324,7 +339,6 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 			PerLK:          perLK,
 		})
 	}
-	mRows.Close()
 
 	// 4. Lembaga (Global + Per-Daerah)
 	lembagaList := make([]string, 0)
@@ -667,13 +681,25 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 	rincianAktif := make([]model.MemberRiwayatItem, 0)
 	capaiMap := make(map[string]int64)
 	memberKeyByIdDuta := make(map[string]string, len(allMembers))
+	memberKeyByIdDutaDaerah := make(map[string]string, len(allMembers))
 	for _, m := range allMembers {
-		memberKeyByIdDuta[strings.ToLower(m.idDuta)] = strings.ToLower(m.lembaga) + "|" + strings.ToLower(m.idDuta)
+		idLower := strings.ToLower(m.idDuta)
+		mKey := strings.ToLower(m.lembaga) + "|" + idLower
+		if _, exists := memberKeyByIdDuta[idLower]; !exists {
+			memberKeyByIdDuta[idLower] = mKey
+		}
+		if canonD := strings.ToLower(CanonicalDaerah(m.daerah)); canonD != "" {
+			dk := idLower + "|" + canonD
+			if _, exists := memberKeyByIdDutaDaerah[dk]; !exists {
+				memberKeyByIdDutaDaerah[dk] = mKey
+			}
+		}
 	}
+	currentMemberKey := strings.ToLower(current.lembaga) + "|" + strings.ToLower(current.idDuta)
 	var activeBatchId, activeTanggal string
 
 	rRows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, COALESCE(lk, '')
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, COALESCE(daerah, ''), COALESCE(lk, '')
 		FROM rekap_penghimpunan
 		ORDER BY id ASC
 	`)
@@ -681,9 +707,9 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		return nil, err
 	}
 	for rRows.Next() {
-		var tglRaw, lbg, idDuta, jenis, donatur, batchId, rowLK string
+		var tglRaw, lbg, idDuta, jenis, donatur, batchId, rowDaerah, rowLK string
 		var nom int64
-		if err := rRows.Scan(&tglRaw, &lbg, &idDuta, &jenis, &donatur, &nom, &batchId, &rowLK); err != nil {
+		if err := rRows.Scan(&tglRaw, &lbg, &idDuta, &jenis, &donatur, &nom, &batchId, &rowDaerah, &rowLK); err != nil {
 			continue
 		}
 		if nom <= 0 {
@@ -726,13 +752,17 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 
 		mapKey := strings.ToLower(lbg) + "|" + strings.ToLower(idDuta)
 		if IsLKName(lbg) {
-			if ownerKey, ok := memberKeyByIdDuta[strings.ToLower(idDuta)]; ok {
+			idLower := strings.ToLower(idDuta)
+			canonRowDLower := strings.ToLower(CanonicalDaerah(rowDaerah))
+			if ownerKey, ok := memberKeyByIdDutaDaerah[idLower+"|"+canonRowDLower]; ok && canonRowDLower != "" {
+				mapKey = ownerKey
+			} else if ownerKey, ok := memberKeyByIdDuta[idLower]; ok {
 				mapKey = ownerKey
 			}
 		}
 		capaiMap[mapKey] += nom
 
-		isCurrentOwner := (strings.EqualFold(lbg, current.lembaga) || IsLKName(lbg)) && strings.EqualFold(idDuta, current.idDuta)
+		isCurrentOwner := mapKey == currentMemberKey
 		if isCurrentOwner {
 			totalTerkumpulPribadi += nom
 			kategoriPribadi[jenis] += nom

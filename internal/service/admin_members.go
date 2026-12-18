@@ -69,6 +69,18 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 		return map[string]any{"success": false, "message": "Nomor WhatsApp ini sudah terdaftar pada member lain."}, nil
 	}
 
+	// Ensure (lembaga_zakat, id_duta_lembaga) is unique (BUG-04)
+	var dupDuta int
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM data_member
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
+	`, lembaga, idDuta).Scan(&dupDuta); err != nil {
+		return nil, err
+	}
+	if dupDuta > 0 {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`ID Duta "%s" pada lembaga "%s" sudah terdaftar pada member lain.`, idDuta, lembaga)}, nil
+	}
+
 	_, err = s.Pool.Exec(ctx, `
 		INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -245,8 +257,11 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 		return map[string]any{"success": false, "message": "PIN baru wajib terdiri dari 6 digit angka."}, nil
 	}
 
-	var existingPinHash, existingDaerah string
-	err = s.Pool.QueryRow(ctx, `SELECT pin_hash, COALESCE(daerah, '') FROM data_member WHERE id = $1`, form.RowIndex).Scan(&existingPinHash, &existingDaerah)
+	var existingPinHash, existingDaerah, existingLembaga, existingIdDuta, existingWaNorm string
+	err = s.Pool.QueryRow(ctx, `
+		SELECT pin_hash, COALESCE(daerah, ''), lembaga_zakat, id_duta_lembaga, no_wa_norm
+		FROM data_member WHERE id = $1
+	`, form.RowIndex).Scan(&existingPinHash, &existingDaerah, &existingLembaga, &existingIdDuta, &existingWaNorm)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return map[string]any{"success": false, "message": "Baris data tidak valid."}, nil
@@ -266,16 +281,37 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 		return map[string]any{"success": false, "message": "Nomor WhatsApp ini sudah terdaftar pada member lain."}, nil
 	}
 
+	// Ensure no duplicate (lembaga_zakat, id_duta_lembaga) on another member (BUG-04)
+	var dupDuta int
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM data_member
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2) AND id <> $3
+	`, lembaga, idDuta, form.RowIndex).Scan(&dupDuta); err != nil {
+		return nil, err
+	}
+	if dupDuta > 0 {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`ID Duta "%s" pada lembaga "%s" sudah terdaftar pada member lain.`, idDuta, lembaga)}, nil
+	}
+
 	finalPinHash := existingPinHash
+	pinChanged := false
 	if pin != "" && !strings.Contains(pin, "••••") {
 		finalPinHash = security.HashPin(pin)
+		pinChanged = true
 	}
 
 	daerah := CanonicalDaerah(form.Daerah)
 	if scopeDaerah != "" {
 		daerah = scopeDaerah
 	}
-	_, err = s.Pool.Exec(ctx, `
+
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	_, err = tx.Exec(ctx, `
 		UPDATE data_member
 		SET id_organisasi = $1, nama_lengkap = $2, no_wa = $3, no_wa_norm = $4, pin_hash = $5,
 		    lembaga_zakat = $6, id_duta_lembaga = $7, daerah = $8, target_pribadi = $9
@@ -283,6 +319,43 @@ func (s *Service) UpdateMember(ctx context.Context, sessionToken string, form Me
 	`, idOrg, nama, rawWa, cleanWa, finalPinHash, lembaga, idDuta, daerah, target, form.RowIndex)
 	if err != nil {
 		return nil, err
+	}
+
+	// Cascade lembaga_zakat / id_duta_lembaga rename to historical transactions so funds aren't orphaned (BUG-05)
+	if !strings.EqualFold(strings.TrimSpace(existingLembaga), lembaga) || !strings.EqualFold(strings.TrimSpace(existingIdDuta), idDuta) {
+		if _, err := tx.Exec(ctx, `
+			UPDATE rekap_penghimpunan
+			SET lembaga_zakat = $1, id_duta_lembaga = $2
+			WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(id_duta_lembaga) = LOWER($4)
+		`, lembaga, idDuta, existingLembaga, existingIdDuta); err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE riwayat_arsip
+			SET lembaga_zakat = $1, id_duta_lembaga = $2
+			WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(id_duta_lembaga) = LOWER($4)
+		`, lembaga, idDuta, existingLembaga, existingIdDuta); err != nil {
+			return nil, err
+		}
+		// Also cascade LK rows referencing the old id_duta_lembaga if id_duta changed
+		if !strings.EqualFold(strings.TrimSpace(existingIdDuta), idDuta) {
+			if _, err := tx.Exec(ctx, `
+				UPDATE rekap_penghimpunan
+				SET id_duta_lembaga = $1
+				WHERE LOWER(id_duta_lembaga) = LOWER($2) AND UPPER(TRIM(COALESCE(lk, ''))) IN ('SPM', 'ADARA', 'MDR')
+			`, idDuta, existingIdDuta); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+
+	// Revoke active member sessions if WA or PIN was changed by admin (BUG-03)
+	if pinChanged || existingWaNorm != cleanWa {
+		_ = s.Sessions.DestroyByUser(ctx, "member", int64(form.RowIndex), existingWaNorm)
 	}
 
 	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
@@ -298,17 +371,15 @@ func (s *Service) DeleteMember(ctx context.Context, sessionToken string, rowInde
 		return nil, err
 	}
 	scopeDaerah := sess.ScopedDaerah()
-	if scopeDaerah != "" {
-		var targetDaerah string
-		if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(daerah, '') FROM data_member WHERE id = $1`, rowIndex).Scan(&targetDaerah); err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
-			}
-			return nil, err
+	var targetDaerah, targetWaNorm string
+	if err := s.Pool.QueryRow(ctx, `SELECT COALESCE(daerah, ''), no_wa_norm FROM data_member WHERE id = $1`, rowIndex).Scan(&targetDaerah, &targetWaNorm); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
 		}
-		if !strings.EqualFold(CanonicalDaerah(targetDaerah), scopeDaerah) {
-			return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
-		}
+		return nil, err
+	}
+	if scopeDaerah != "" && !strings.EqualFold(CanonicalDaerah(targetDaerah), scopeDaerah) {
+		return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
 	}
 
 	tag, err := s.Pool.Exec(ctx, `DELETE FROM data_member WHERE id = $1`, rowIndex)
@@ -318,6 +389,8 @@ func (s *Service) DeleteMember(ctx context.Context, sessionToken string, rowInde
 	if tag.RowsAffected() == 0 {
 		return map[string]any{"success": false, "message": "Baris member tidak valid."}, nil
 	}
+	// Revoke all active sessions of the deleted member (BUG-03)
+	_ = s.Sessions.DestroyByUser(ctx, "member", rowIndex, targetWaNorm)
 
 	adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, scopeDaerah)
 	if err != nil {
@@ -412,11 +485,25 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 	tglUpdate := FormatTanggalShort(time.Now().In(s.Timezone))
 	rincianAkad := BuildRincianAkadTextForList(adminData.JenisList, targetMember.PerJenis)
 
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
+	tplCapaian := cfg.TplCapaian
+	rewardMin := adminData.Settings.RewardMinNominal
+	rewardPersen := adminData.Settings.RewardPersen
+	if canonD := CanonicalDaerahOrWilayah(targetMember.Daerah); canonD != "" {
+		if ds, ok := daerahSettingsMap[canonD]; ok {
+			if strings.TrimSpace(ds.WaTplCapaian) != "" {
+				tplCapaian = ds.WaTplCapaian
+			}
+			rewardMin = ds.RewardMinNominal
+			rewardPersen = ds.RewardPersen
+		}
+	}
+
 	var rewardLine string
 	if targetMember.RewardEligible {
-		rewardLine = fmt.Sprintf("🎁 *Estimasi Reward Duta:* *%s* (%g%%)\n", FormatRupiah(targetMember.EstimasiReward), adminData.Settings.RewardPersen)
+		rewardLine = fmt.Sprintf("🎁 *Estimasi Reward Duta:* *%s* (%g%%)\n", FormatRupiah(targetMember.EstimasiReward), rewardPersen)
 	} else {
-		rewardLine = fmt.Sprintf("🎁 *Reward Duta:* Belum mencapai syarat minimum (%s)\n", FormatRupiah(adminData.Settings.RewardMinNominal))
+		rewardLine = fmt.Sprintf("🎁 *Reward Duta:* Belum mencapai syarat minimum (%s)\n", FormatRupiah(rewardMin))
 	}
 
 	urlPortal := cfg.UrlPortal
@@ -424,7 +511,7 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 		urlPortal = "-"
 	}
 
-	pesan := RenderWaTemplate(cfg.TplCapaian, map[string]string{
+	pesan := RenderWaTemplate(tplCapaian, map[string]string{
 		"nama":            targetMember.Nama,
 		"tanggal":         tglUpdate,
 		"lembaga":         targetMember.Lembaga,
@@ -520,7 +607,7 @@ func (s *Service) SendManualBlastToAll(ctx context.Context, sessionToken string)
 	if err != nil {
 		return nil, err
 	}
-	waReport := BroadcastCapaianToMembers(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, adminData.Members, adminData.TotalGlobal)
+	waReport := BroadcastCapaianToMembersWithDaerahTpl(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadDaerahSettingsMap(ctx), s.ReadRewardAndSplitConfig(ctx), s.Timezone, adminData.Members, adminData.TotalGlobal)
 	return map[string]any{
 		"success":  true,
 		"waReport": waReport,

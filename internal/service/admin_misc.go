@@ -71,7 +71,7 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 	}
 
 	pinHash := strings.TrimSpace(storedPin)
-	if !strings.HasPrefix(pinHash, "SHA256$") {
+	if !security.IsStrongPinHash(pinHash) && !strings.HasPrefix(pinHash, "SHA256$") {
 		pinHash = security.HashPin(pinHash)
 	}
 
@@ -82,6 +82,18 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 	}
 	if dup > 0 {
 		return map[string]any{"success": false, "message": "Nomor WhatsApp pendaftar sudah terdaftar sebagai member aktif."}, nil
+	}
+
+	// Ensure (lembaga_zakat, id_duta_lembaga) is unique (BUG-04)
+	var dupDuta int
+	if err := tx.QueryRow(ctx, `
+		SELECT COUNT(*) FROM data_member
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
+	`, lembaga, idDuta).Scan(&dupDuta); err != nil {
+		return nil, err
+	}
+	if dupDuta > 0 {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`ID Duta "%s" pada lembaga "%s" sudah terdaftar pada member lain.`, idDuta, lembaga)}, nil
 	}
 
 	if _, err := tx.Exec(ctx, `
@@ -274,7 +286,8 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 			return nil, errors.New("Akses ditolak: Anda hanya dapat mengubah Mitra Lembaga milik daerah " + scopeDaerah + ".")
 		}
 		daerahTarget = scopeDaerah
-	} else if form.Daerah != "" || strings.EqualFold(strings.TrimSpace(form.Daerah), "GLOBAL") {
+	} else {
+		// Consistent with AddLembaga: empty, "ALL", or "GLOBAL" means Global (BUG-13)
 		reqD := strings.TrimSpace(form.Daerah)
 		if reqD == "" || strings.EqualFold(reqD, "ALL") || strings.EqualFold(reqD, "GLOBAL") {
 			daerahTarget = ""
@@ -323,17 +336,32 @@ func (s *Service) UpdateLembaga(ctx context.Context, sessionToken string, form L
 
 	if namaLama != "" && namaLama != namaBaru {
 		if daerahTarget != "" {
-			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2 AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2) AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
 				return nil, err
 			}
-			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2 AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2) AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE riwayat_arsip SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2) AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE pendaftaran_duta SET lembaga_pilihan = $1 WHERE LOWER(lembaga_pilihan) = LOWER($2) AND LOWER(COALESCE(daerah, '')) = LOWER($3)`, namaBaru, namaLama, daerahTarget); err != nil {
 				return nil, err
 			}
 		} else {
-			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE data_member SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2)`, namaBaru, namaLama); err != nil {
 				return nil, err
 			}
-			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE lembaga_zakat = $2`, namaBaru, namaLama); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE rekap_penghimpunan SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2)`, namaBaru, namaLama); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE riwayat_arsip SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2)`, namaBaru, namaLama); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE pendaftaran_duta SET lembaga_pilihan = $1 WHERE LOWER(lembaga_pilihan) = LOWER($2)`, namaBaru, namaLama); err != nil {
+				return nil, err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE whitelist_duta_khusus SET lembaga_zakat = $1 WHERE LOWER(lembaga_zakat) = LOWER($2)`, namaBaru, namaLama); err != nil {
 				return nil, err
 			}
 		}
@@ -384,6 +412,23 @@ func (s *Service) DeleteLembaga(ctx context.Context, sessionToken string, rowInd
 		return map[string]any{
 			"success": false,
 			"message": fmt.Sprintf(`Tidak dapat menghapus "%s" karena masih terdapat %d member aktif yang terdaftar di lembaga ini.`, namaLbg, usedCount),
+		}, nil
+	}
+
+	var rekapCount int
+	if strings.TrimSpace(rowDaerah) != "" {
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(COALESCE(daerah, '')) = LOWER($2)`, namaLbg, rowDaerah).Scan(&rekapCount); err != nil {
+			return nil, err
+		}
+	} else {
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, namaLbg).Scan(&rekapCount); err != nil {
+			return nil, err
+		}
+	}
+	if rekapCount > 0 {
+		return map[string]any{
+			"success": false,
+			"message": fmt.Sprintf(`Tidak dapat menghapus "%s" karena masih terdapat %d baris transaksi penghimpunan aktif pada lembaga ini.`, namaLbg, rekapCount),
 		}, nil
 	}
 
@@ -595,7 +640,7 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		SendSingleWa(cfg, rawWa, pesanNotif)
 	}
 
-	// Update active session if editing self
+	// Update active session if editing self; otherwise revoke target admin's sessions if role/daerah/PIN/WA changed (BUG-03)
 	if sess.NoWa == oldNoWaNorm {
 		sess.NoWa = cleanWa
 		sess.RawWa = rawWa
@@ -603,6 +648,8 @@ func (s *Service) UpdateAdmin(ctx context.Context, sessionToken string, form Adm
 		sess.AdminRole = adminRole
 		sess.Daerah = adminDaerah
 		_ = s.Sessions.Update(ctx, sessionToken, *sess)
+	} else if pin != "" || oldNoWaNorm != cleanWa || !strings.EqualFold(oldRole, adminRole) || !strings.EqualFold(oldDaerah, adminDaerah) {
+		_ = s.Sessions.DestroyByUser(ctx, "admin", int64(form.RowIndex), oldNoWaNorm)
 	}
 
 	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
@@ -653,6 +700,8 @@ func (s *Service) DeleteAdmin(ctx context.Context, sessionToken string, rowIndex
 	if _, err := s.Pool.Exec(ctx, `DELETE FROM data_admin WHERE id = $1`, rowIndex); err != nil {
 		return nil, err
 	}
+	// Revoke all active sessions of the deleted admin (BUG-03)
+	_ = s.Sessions.DestroyByUser(ctx, "admin", rowIndex, targetWaNorm)
 
 	adminData, err := s.BuildAdminDashboardDataForScope(ctx, sess, scopeDaerah)
 	if err != nil {

@@ -12,9 +12,10 @@ import (
 	"time"
 
 	"kitadutazakat/internal/model"
+	"kitadutazakat/internal/security"
 )
 
-var outboundHTTPClient = &http.Client{Timeout: 15 * time.Second}
+var outboundHTTPClient = security.NewSafeHTTPClient(15 * time.Second)
 
 type HakDaerahTxItem struct {
 	Tanggal          string  `json:"tanggal"`
@@ -145,6 +146,13 @@ func (s *Service) PushHakDaerahOutbound(ctx context.Context, daerah string, deta
 			Message:   fmt.Sprintf("URL Outbound API untuk %s belum diatur.", canon),
 		}
 	}
+	if err := security.ValidateExternalURL(outUrl); err != nil {
+		return model.OutboundSyncResult{
+			Attempted: false,
+			Success:   false,
+			Message:   "URL Outbound ditolak: " + err.Error(),
+		}
+	}
 	if !force && !autoPush {
 		return model.OutboundSyncResult{
 			Attempted: false,
@@ -256,6 +264,12 @@ func (s *Service) TestOutboundApi(ctx context.Context, sessionToken, daerah stri
 		return map[string]any{
 			"success": false,
 			"message": fmt.Sprintf("URL Outbound API untuk %s belum diisi. Simpan pengaturan terlebih dahulu.", canon),
+		}, nil
+	}
+	if err := security.ValidateExternalURL(outUrl); err != nil {
+		return map[string]any{
+			"success": false,
+			"message": "URL Outbound ditolak: " + err.Error(),
 		}, nil
 	}
 

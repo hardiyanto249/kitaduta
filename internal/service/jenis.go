@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"regexp"
 	"strings"
 
@@ -206,6 +208,12 @@ func (s *Service) AddJenisPenghimpunan(ctx context.Context, sessionToken string,
 	if pLaz == 0 && pDaerah == 0 && pWilayah == 0 {
 		pLaz, pDaerah, pWilayah = 15, 50, 35
 	}
+	if sum := pLaz + pDaerah + pWilayah; math.Abs(sum-100.0) > 0.01 {
+		return map[string]any{
+			"success": false,
+			"message": fmt.Sprintf("Total persentase pembagian (LAZ + Daerah + Wilayah) harus tepat 100%% (saat ini %.2f%%).", sum),
+		}, nil
+	}
 
 	var exists int
 	if err := s.Pool.QueryRow(ctx, `
@@ -259,6 +267,12 @@ func (s *Service) UpdateJenisPenghimpunan(ctx context.Context, sessionToken stri
 	pLaz := clampPct(float64(form.PersenLaz))
 	pDaerah := clampPct(float64(form.PersenDaerah))
 	pWilayah := clampPct(float64(form.PersenWilayah))
+	if sum := pLaz + pDaerah + pWilayah; math.Abs(sum-100.0) > 0.01 {
+		return map[string]any{
+			"success": false,
+			"message": fmt.Sprintf("Total persentase pembagian (LAZ + Daerah + Wilayah) harus tepat 100%% (saat ini %.2f%%).", sum),
+		}, nil
+	}
 	aliases := security.SanitizeText(form.Aliases, 250)
 
 	if isDefault {

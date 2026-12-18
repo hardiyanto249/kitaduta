@@ -59,7 +59,15 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 	}
 
 	cfg := s.ReadWaConfig(ctx)
-	if strings.TrimSpace(cfg.ApiKey) == "" {
+	waDaerahMap := s.ReadWaGatewayDaerahMap(ctx)
+	hasAnyDaerahKey := false
+	for _, dg := range waDaerahMap {
+		if dg.Aktif && strings.TrimSpace(dg.ApiKey) != "" {
+			hasAnyDaerahKey = true
+			break
+		}
+	}
+	if strings.TrimSpace(cfg.ApiKey) == "" && !hasAnyDaerahKey {
 		return map[string]any{
 			"success": false,
 			"message": "Layanan WhatsApp Gateway belum aktif. Silakan hubungi Administrator untuk bantuan pemulihan PIN.",
@@ -81,8 +89,8 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 			"Assalamu'alaikum *%s*,\n\nKami menerima permintaan pemulihan akses akun Portal Duta Zakat Anda.\n\n🔑 *PIN Sementara Anda:* *%s*\n\nGunakan PIN di atas untuk masuk, lalu segera perbarui PIN Anda melalui tombol *Ganti PIN* di bagian atas dashboard:\n%s\n\n_Abaikan pesan ini jika Anda tidak merasa meminta reset PIN._",
 			security.SanitizeText(memberNama, 80), tempPin, urlPortal,
 		)
-		memberCfg := ResolveWaConfigForDaerah(cfg, s.ReadWaGatewayDaerahMap(ctx), memberDaerah)
-		if SendSingleWa(memberCfg, cleanWa, pesan) {
+		memberCfg := ResolveWaConfigForDaerah(cfg, waDaerahMap, memberDaerah)
+		if strings.TrimSpace(memberCfg.ApiKey) != "" && SendSingleWa(memberCfg, cleanWa, pesan) {
 			_, _ = s.Pool.Exec(ctx, `UPDATE data_member SET pin_hash = $1 WHERE id = $2`, security.HashPin(tempPin), memberID)
 		} else {
 			log.Printf("[ForgotPin] Gagal kirim WA reset PIN member ke: %s", cleanWa)
@@ -92,8 +100,8 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 
 	// Check admin
 	var adminID int64
-	var adminNama string
-	err = s.Pool.QueryRow(ctx, `SELECT id, nama_admin FROM data_admin WHERE no_wa_norm = $1 LIMIT 1`, cleanWa).Scan(&adminID, &adminNama)
+	var adminNama, adminDaerah string
+	err = s.Pool.QueryRow(ctx, `SELECT id, nama_admin, COALESCE(daerah, '') FROM data_admin WHERE no_wa_norm = $1 LIMIT 1`, cleanWa).Scan(&adminID, &adminNama, &adminDaerah)
 	if err == nil {
 		if strings.TrimSpace(adminNama) == "" {
 			adminNama = "Administrator"
@@ -103,7 +111,8 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 			"Assalamu'alaikum *%s*,\n\nBerikut PIN sementara untuk akses *Portal Admin Duta Zakat*:\n\n🔑 *PIN Baru:* *%s*\n\nSilakan login kembali melalui:\n%s",
 			security.SanitizeText(adminNama, 80), tempPin, urlPortal,
 		)
-		if SendSingleWa(cfg, cleanWa, pesanAdmin) {
+		adminCfg := ResolveWaConfigForDaerah(cfg, waDaerahMap, adminDaerah)
+		if strings.TrimSpace(adminCfg.ApiKey) != "" && SendSingleWa(adminCfg, cleanWa, pesanAdmin) {
 			_, _ = s.Pool.Exec(ctx, `UPDATE data_admin SET pin_hash = $1 WHERE id = $2`, security.HashPin(tempPin), adminID)
 		} else {
 			log.Printf("[ForgotPin] Gagal kirim WA reset PIN admin ke: %s", cleanWa)
@@ -233,8 +242,8 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 	if err == nil && security.VerifyPinMatch(adminPinHash, cleanPin) {
 		s.RateLimiter.Reset("LOGIN_FAIL", cleanWa)
 
-		// Auto-migrate plaintext PIN if needed
-		if !strings.HasPrefix(strings.TrimSpace(adminPinHash), "SHA256$") {
+		// Auto-migrate legacy plaintext or SHA256 PIN to strong PBKDF2 hash
+		if !security.IsStrongPinHash(adminPinHash) {
 			_, _ = s.Pool.Exec(ctx, `UPDATE data_admin SET pin_hash = $1 WHERE id = $2`, security.HashPin(cleanPin), adminID)
 		}
 
@@ -293,7 +302,7 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 	if err == nil && security.VerifyPinMatch(memberPinHash, cleanPin) {
 		s.RateLimiter.Reset("LOGIN_FAIL", cleanWa)
 
-		if !strings.HasPrefix(strings.TrimSpace(memberPinHash), "SHA256$") {
+		if !security.IsStrongPinHash(memberPinHash) {
 			_, _ = s.Pool.Exec(ctx, `UPDATE data_member SET pin_hash = $1 WHERE id = $2`, security.HashPin(cleanPin), memberID)
 		}
 

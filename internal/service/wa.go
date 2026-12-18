@@ -15,7 +15,7 @@ import (
 	"kitadutazakat/internal/security"
 )
 
-var waHTTPClient = &http.Client{Timeout: 15 * time.Second}
+var waHTTPClient = security.NewSafeHTTPClient(15 * time.Second)
 
 func SendSingleWa(cfg model.WaConfig, targetWa, message string) bool {
 	cleanPhone := security.NormalizeWa(targetWa)
@@ -24,6 +24,12 @@ func SendSingleWa(cfg model.WaConfig, targetWa, message string) bool {
 	}
 
 	customURL := strings.TrimSpace(cfg.CustomEndpoint)
+	if customURL != "" {
+		if err := security.ValidateExternalURL(customURL); err != nil {
+			log.Printf("[WA] Custom endpoint ditolak (SSRF): %v", err)
+			return false
+		}
+	}
 	provider := strings.ToLower(strings.TrimSpace(cfg.Provider))
 
 	var req *http.Request

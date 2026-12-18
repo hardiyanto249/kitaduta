@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -175,6 +177,15 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 	if len(pembagianMap) == 0 {
 		pembagianMap = DefaultPembagianAkad()
 	}
+	for nama, sp := range pembagianMap {
+		sum := clampPct(float64(sp.Laz)) + clampPct(float64(sp.Daerah)) + clampPct(float64(sp.Wilayah))
+		if math.Abs(sum-100.0) > 0.01 {
+			return map[string]any{
+				"success": false,
+				"message": fmt.Sprintf(`Total persentase pembagian untuk "%s" harus tepat 100%% (saat ini %.2f%%).`, nama, sum),
+			}, nil
+		}
+	}
 	pembagianBytes, _ := json.Marshal(pembagianMap)
 
 	tplCapaian := strings.TrimSpace(form.TplCapaian)
@@ -212,13 +223,26 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		provider = "starsender"
 	}
 
+	outboundApiUrl := security.SanitizeText(form.OutboundApiUrl, 300)
+	if outboundApiUrl != "" {
+		if err := security.ValidateExternalURL(outboundApiUrl); err != nil {
+			return map[string]any{"success": false, "message": "URL Outbound API ditolak: " + err.Error()}, nil
+		}
+	}
+	customEndpoint := security.SanitizeText(form.CustomEndpoint, 250)
+	if customEndpoint != "" {
+		if err := security.ValidateExternalURL(customEndpoint); err != nil {
+			return map[string]any{"success": false, "message": "Custom Endpoint WA ditolak: " + err.Error()}, nil
+		}
+	}
+
 	pairs := map[string]string{
 		"PROVIDER":            provider,
 		"API_KEY":             finalApiKey,
 		"REST_API_KEY":        finalRestKey,
-		"OUTBOUND_API_URL":    security.SanitizeText(form.OutboundApiUrl, 300),
+		"OUTBOUND_API_URL":    outboundApiUrl,
 		"OUTBOUND_API_KEY":    finalOutboundKey,
-		"CUSTOM_ENDPOINT":     security.SanitizeText(form.CustomEndpoint, 250),
+		"CUSTOM_ENDPOINT":     customEndpoint,
 		"URL_PORTAL":          security.SanitizeText(form.UrlPortal, 250),
 		"NAMA_ORGANISASI":     security.SanitizeText(form.NamaOrganisasi, 120),
 		"NAMA_KETUA":          security.SanitizeText(form.NamaKetua, 100),
@@ -392,6 +416,11 @@ func (s *Service) SaveWaGatewayDaerah(ctx context.Context, sessionToken string, 
 		provider = "starsender"
 	}
 	endpoint := security.SanitizeText(form.CustomEndpoint, 250)
+	if endpoint != "" {
+		if err := security.ValidateExternalURL(endpoint); err != nil {
+			return map[string]any{"success": false, "message": "Custom Endpoint WA ditolak: " + err.Error()}, nil
+		}
+	}
 
 	_, err = s.Pool.Exec(ctx, `
 		INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)

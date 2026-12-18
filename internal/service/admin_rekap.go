@@ -254,9 +254,15 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
 	affectedIds := make(map[string]bool)
 	insertedByDaerah := make(map[string][]HakDaerahTxItem)
+	importedCount := 0
+	skippedCount := 0
 	for _, r := range rows {
 		cleanId := security.SanitizeText(r.IdDuta, 40)
-		affectedIds[strings.ToLower(cleanId)] = true
+		nom := int64(r.Nominal)
+		if cleanId == "" || nom <= 0 {
+			skippedCount++
+			continue
+		}
 
 		tgl := security.SanitizeText(r.Tanggal, 30)
 		if tgl == "" {
@@ -271,10 +277,6 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		donatur := security.SanitizeText(r.Donatur, 100)
 		if donatur == "" {
 			donatur = "Akumulasi Lembaga"
-		}
-		nom := int64(r.Nominal)
-		if nom < 0 {
-			nom = 0
 		}
 
 		lkCanon := CanonicalLK(r.Lk)
@@ -299,6 +301,7 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		if scopeDaerah != "" {
 			if daerahFinal != "" && !strings.EqualFold(daerahFinal, scopeDaerah) {
 				// Skip rows belonging to another daerah when imported by admin_daerah
+				skippedCount++
 				continue
 			}
 			daerahFinal = scopeDaerah
@@ -316,6 +319,8 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		if err != nil {
 			return nil, err
 		}
+		affectedIds[strings.ToLower(cleanId)] = true
+		importedCount++
 		if canonOut := CanonicalDaerahOrWilayah(daerahFinal); canonOut != "" && nom > 0 {
 			porsi := rewardSplitCfg.PembagianAkad[jenis]
 			hakNom := int64(math.Round((float64(nom) * float64(porsi.Daerah)) / 100.0))
@@ -366,7 +371,8 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		"success":         true,
 		"batchId":         batchId,
 		"importMode":      importMode,
-		"importedCount":   len(rows),
+		"importedCount":   importedCount,
+		"skippedCount":    skippedCount,
 		"archivedCount":   archivedCount,
 		"waReport":        waReport,
 		"outboundReports": outboundReports,
@@ -419,10 +425,12 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 		deletedCount = delTag.RowsAffected()
 	}
 
-	// Find latest archived batch for targetLembaga (skip restoring archives if rolling back an APPEND batch)
+	// Find latest archived batch for targetLembaga ONLY when rolling back a Replace batch (prefix "BATCH-").
+	// Batches created by Append ("APPEND-"), single manual input ("MANUAL-"), or REST API ("API-" / "APIBATCH-")
+	// never archived previous active rows, so restoring archives on rollback would duplicate active funds.
 	var latestArsipBatch string
 	var restoredCount int64
-	if !strings.HasPrefix(strings.ToUpper(cleanBatch), "APPEND-") {
+	if strings.HasPrefix(strings.ToUpper(cleanBatch), "BATCH-") {
 		if scopeDaerah != "" {
 			err = tx.QueryRow(ctx, `
 				SELECT batch_id FROM riwayat_arsip
@@ -439,7 +447,7 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 			`, targetLembaga).Scan(&latestArsipBatch)
 		}
 	} else {
-		err = fmt.Errorf("skip restore for append batch")
+		err = fmt.Errorf("skip restore for non-replace batch")
 	}
 
 	if err == nil && strings.TrimSpace(latestArsipBatch) != "" {
