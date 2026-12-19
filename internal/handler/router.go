@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"kitadutazakat/internal/service"
@@ -47,9 +48,19 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("POST /exec", h.handleAPIPost)
 	mux.HandleFunc("POST /", h.handleAPIPost)
 
-	// Local uploaded files (berkas pendaftaran)
-	fileServer := http.FileServer(http.Dir(h.UploadDir))
-	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", fileServer))
+	// Local uploaded files (berkas pendaftaran) with sandbox CSP & extension blocklist (AW-37)
+	fileServer := http.StripPrefix("/uploads/", http.FileServer(http.Dir(h.UploadDir)))
+	mux.HandleFunc("GET /uploads/", func(w http.ResponseWriter, r *http.Request) {
+		ext := strings.ToLower(filepath.Ext(r.URL.Path))
+		switch ext {
+		case ".html", ".htm", ".svg", ".js", ".mjs", ".xml", ".xhtml":
+			http.Error(w, "Tipe file tidak diizinkan.", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		fileServer.ServeHTTP(w, r)
+	})
 
 	// Root: if ?action= is provided, serve REST API GET; otherwise serve SPA index.html
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {

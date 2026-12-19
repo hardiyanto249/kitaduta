@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -35,15 +36,43 @@ func (s *LocalStorage) SaveDataURI(subDir, prefix, fileName, dataURI string) (st
 	if err != nil {
 		return "", fmt.Errorf("gagal decode base64: %w", err)
 	}
+	if len(decoded) == 0 {
+		return "", fmt.Errorf("file kosong tidak dapat diunggah")
+	}
 	if len(decoded) > 5*1024*1024 {
 		return "", fmt.Errorf("ukuran file melebihi batas 5 MB")
 	}
 
+	// Validate actual file content via magic bytes (AW-37: prevent unrestricted file upload / Stored XSS)
+	detectedMime := strings.ToLower(strings.TrimSpace(strings.Split(http.DetectContentType(decoded), ";")[0]))
+	var safeExt string
+	switch detectedMime {
+	case "image/png":
+		safeExt = ".png"
+	case "image/jpeg":
+		safeExt = ".jpg"
+	case "image/webp":
+		safeExt = ".webp"
+	case "application/pdf":
+		if strings.EqualFold(strings.TrimSpace(subDir), "template_piagam") {
+			return "", fmt.Errorf("format file piagam tidak didukung (hanya gambar PNG, JPG, atau WebP yang diizinkan)")
+		}
+		safeExt = ".pdf"
+	default:
+		if strings.EqualFold(strings.TrimSpace(subDir), "template_piagam") {
+			return "", fmt.Errorf("format file piagam tidak didukung (%s; hanya gambar PNG, JPG, atau WebP yang diizinkan)", detectedMime)
+		}
+		return "", fmt.Errorf("format berkas tidak didukung (%s; hanya gambar PNG/JPG/WebP atau PDF yang diizinkan)", detectedMime)
+	}
+
 	safePrefix := reUnsafeFilename.ReplaceAllString(strings.ReplaceAll(prefix, " ", "_"), "_")
 	safeFile := reUnsafeFilename.ReplaceAllString(security.SanitizeText(fileName, 50), "_")
-	if safeFile == "" {
-		safeFile = "file.bin"
+	baseNoExt := strings.TrimSuffix(safeFile, filepath.Ext(safeFile))
+	baseNoExt = strings.Trim(baseNoExt, "._-")
+	if baseNoExt == "" {
+		baseNoExt = "file"
 	}
+	safeFile = baseNoExt + safeExt
 
 	finalName := fmt.Sprintf("%s_%d_%s", safePrefix, time.Now().UnixMilli(), safeFile)
 	dir := filepath.Join(s.BaseDir, subDir)
