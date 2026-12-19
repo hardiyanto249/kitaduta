@@ -1037,9 +1037,14 @@
                   <h3 class="text-base sm:text-lg font-bold">📥 Unggah Laporan Akumulasi Lembaga</h3>
                   <p class="text-xs text-emerald-100 mt-0.5">Data pekan sebelumnya untuk lembaga yang dipilih otomatis diarsipkan ke Riwayat Arsip.</p>
                 </div>
-                <button type="button" onclick="downloadTemplateCSV()" class="text-xs font-semibold text-emerald-900 bg-white hover:bg-emerald-50 px-3.5 py-2 rounded-xl transition self-start shadow-xs">
-                  Unduh Contoh Format CSV
-                </button>
+                <div class="flex flex-wrap items-center gap-2 self-start">
+                  <button type="button" onclick="downloadTemplateExcel()" class="text-xs font-semibold text-white bg-[#0F9D94] hover:bg-[#0D8A82] px-3.5 py-2 rounded-xl transition shadow-xs">
+                    📊 Unduh Excel (.xlsx)
+                  </button>
+                  <button type="button" onclick="downloadTemplateCSV()" class="text-xs font-semibold text-emerald-900 bg-white hover:bg-emerald-50 border border-slate-200 px-3.5 py-2 rounded-xl transition shadow-xs">
+                    📄 Unduh CSV (.csv)
+                  </button>
+                </div>
               </div>
 
               <div class="p-6 space-y-6">
@@ -1197,10 +1202,16 @@
                   <h3 class="text-base sm:text-lg font-bold">📋 Impor Duta Zakat Massal (File Lembaga Mitra)</h3>
                   <p class="text-xs text-indigo-100 mt-0.5">Unggah file Excel/CSV daftar duta yang disiapkan lembaga mitra untuk menambahkan banyak duta sekaligus.</p>
                 </div>
-                <button type="button" onclick="downloadMemberTemplateCSV()"
-                  class="text-xs font-semibold text-indigo-900 bg-white hover:bg-indigo-50 px-3.5 py-2 rounded-xl transition self-start shadow-xs">
-                  Unduh Template CSV Duta
-                </button>
+                <div class="flex flex-wrap items-center gap-2 self-start">
+                  <button type="button" onclick="downloadMemberTemplateExcel()"
+                    class="text-xs font-semibold text-white bg-[#0F9D94] hover:bg-[#0D8A82] px-3.5 py-2 rounded-xl transition shadow-xs">
+                    📊 Unduh Excel (.xlsx)
+                  </button>
+                  <button type="button" onclick="downloadMemberTemplateCSV()"
+                    class="text-xs font-semibold text-indigo-900 bg-white hover:bg-indigo-50 border border-slate-200 px-3.5 py-2 rounded-xl transition shadow-xs">
+                    📄 Unduh CSV (.csv)
+                  </button>
+                </div>
               </div>
 
               <div class="p-6 space-y-5">
@@ -6102,6 +6113,38 @@
         .importMembersBatch(currentSessionToken, defaultLembaga, parsedMemberImportRows, defaultDaerah);
     }
 
+    function downloadMemberTemplateExcel() {
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel (SheetJS) belum siap. Silakan gunakan tombol Unduh CSV.');
+        return;
+      }
+      const defaultLembaga = (document.getElementById('import-member-lembaga') && document.getElementById('import-member-lembaga').value)
+        ? document.getElementById('import-member-lembaga').value
+        : 'BAZNAS';
+      const defaultDaerah = (document.getElementById('import-member-kabKota') && document.getElementById('import-member-kabKota').value)
+        ? document.getElementById('import-member-kabKota').value
+        : 'Kota Tangerang';
+      const rows = [
+        ['Nama', 'No_WA', 'ID_Duta', 'Target', 'PIN', 'Lembaga', 'Daerah'],
+        ['Ahmad Fauzi', '081234567891', 'BZ-201', 10000000, '123456', defaultLembaga, defaultDaerah],
+        ['Siti Nurhaliza', '081234567892', 'BZ-202', 15000000, '123456', defaultLembaga, defaultDaerah]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 15 }, { wch: 10 }, { wch: 16 }, { wch: 20 }
+      ];
+      // Paksa format teks pada kolom No_WA (B) dan PIN (E) agar angka 0 di depan tidak hilang di Excel
+      for (let r = 1; r < rows.length; r++) {
+        ['B', 'E'].forEach(col => {
+          const ref = col + (r + 1);
+          if (ws[ref]) { ws[ref].t = 's'; ws[ref].z = '@'; }
+        });
+      }
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Duta');
+      XLSX.writeFile(wb, 'Template_Daftar_Duta_Zakat.xlsx');
+    }
+
     function downloadMemberTemplateCSV() {
       const defaultLembaga = (document.getElementById('import-member-lembaga') && document.getElementById('import-member-lembaga').value)
         ? document.getElementById('import-member-lembaga').value
@@ -6118,6 +6161,34 @@
       link.href = URL.createObjectURL(blob);
       link.download = "Template_Daftar_Duta_Zakat.csv";
       link.click();
+    }
+
+    function downloadTemplateExcel() {
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel (SheetJS) belum siap. Silakan gunakan tombol Unduh CSV.');
+        return;
+      }
+      const rows = [
+        ['Tanggal', 'ID_Duta', 'Jenis', 'Donatur', 'Nominal'],
+        ['2026-11-27', 'BZ-101', 'Zakat Fitrah', 'Keluarga Ahmad', 180000],
+        ['2026-11-27', 'BZ-101', 'Zakat Maal/Zakat Profesi', 'Hamba Allah', 2500000],
+        ['2026-11-27', 'BZ-101', 'Fidyah', 'Ibu Siti', 300000],
+        ['2026-11-27', 'BZ-105', 'Infak Sedekah', 'Budi Santoso', 500000],
+        ['2026-11-27', 'BZ-105', 'Infak Terikat Daerah', 'Komunitas Tangerang', 1500000],
+        ['2026-11-27', 'BZ-105', 'Infak Palestina', 'Hamba Allah', 2000000]
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 15 }, { wch: 14 }, { wch: 26 }, { wch: 24 }, { wch: 16 }
+      ];
+      // Paksa format teks pada kolom Tanggal (A) agar tidak berubah menjadi #### di Excel HP/Desktop
+      for (let r = 1; r < rows.length; r++) {
+        const ref = 'A' + (r + 1);
+        if (ws[ref]) { ws[ref].t = 's'; ws[ref].z = '@'; }
+      }
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Rekap_6_Akad');
+      XLSX.writeFile(wb, 'Template_Rekap_6_Akad_Duta_Zakat_Banten.xlsx');
     }
 
     function downloadTemplateCSV() {
