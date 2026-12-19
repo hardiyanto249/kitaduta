@@ -11,12 +11,14 @@
  * - `trx_hash` LAZMitra dikirim sebagai kunci idempotensi.
  */
 
+import { getKitadutaPool } from "./kitaduta-pg";
 import { getPgPool } from "./pg";
 import { logTxEvent } from "./tx-logger";
 import { Relawan, Transaksi } from "./types";
 
-/** Padanan program_id LAZMitra -> 6 akad kanonik KitaDuta. */
+/** Padanan program_id LAZMitra (baik format singkat maupun kanonik KitaDuta) -> nama akad KitaDuta. */
 export const KITADUTA_JENIS_BY_PROGRAM: Record<string, string> = {
+  // Format singkat legacy LAZMitra
   fitrah: "Zakat Fitrah",
   maal: "Zakat Maal/Zakat Profesi",
   profesi: "Zakat Maal/Zakat Profesi",
@@ -24,6 +26,12 @@ export const KITADUTA_JENIS_BY_PROGRAM: Record<string, string> = {
   sedekah: "Infak Sedekah",
   infak_terikat: "Infak Terikat Daerah",
   dunia_islam: "Infak Palestina",
+  // Format kanonik KitaDuta (dari tabel jenis_penghimpunan)
+  zakat_fitrah: "Zakat Fitrah",
+  zakat_maal: "Zakat Maal/Zakat Profesi",
+  infak_sedekah: "Infak Sedekah",
+  infak_terikat_daerah: "Infak Terikat Daerah",
+  infak_palestina: "Infak Palestina",
 };
 
 export type KitaDutaSyncStatus = "SYNCED" | "FAILED" | "SKIPPED" | "PENDING";
@@ -74,7 +82,8 @@ export async function resolveKitaDutaConfig(): Promise<{
 
   let { baseUrl, apiKey } = getKitaDutaConfig();
   if (!apiKey) {
-    const pool = getPgPool();
+    // Prioritaskan pool DB kitadutazakat (tempat tabel pengaturan_sistem berada), fallback ke pool lokal
+    const pool = getKitadutaPool() || getPgPool();
     if (pool) {
       try {
         const res = await pool.query<{ nilai: string }>(
@@ -100,19 +109,39 @@ export async function resolveKitaDutaConfig(): Promise<{
   };
 }
 
-/** Program yang tidak punya padanan akad di KitaDuta (mis. qurban). */
-export function mapProgramToJenis(programId: string): string | null {
-  return KITADUTA_JENIS_BY_PROGRAM[String(programId || "").trim()] || null;
+/**
+ * Memetakan program_id LAZMitra ke nama jenis/akad KitaDuta.
+ * Mendukung 6 akad bawaan (format singkat maupun kanonik) serta program custom
+ * yang ditambahkan di Tab 5 KitaDuta (mis. wakaf_tunai -> Wakaf Tunai).
+ */
+export function mapProgramToJenis(
+  programId: string,
+  fallbackJenisRaw?: string
+): string | null {
+  const key = String(programId || "").trim().toLowerCase();
+  if (key && KITADUTA_JENIS_BY_PROGRAM[key]) {
+    return KITADUTA_JENIS_BY_PROGRAM[key];
+  }
+  if (key) {
+    // Program custom dari Tab 5 KitaDuta (mis. "wakaf_tunai"): kirim program_id langsung
+    // agar KitaDuta ResolveJenisFromConfigs mencocokkan terhadap kolom program_id
+    // (tidak terganggu oleh jenis_raw deskriptif seperti "Konfirmasi Manual via Bio Link").
+    return key;
+  }
+  const raw = String(fallbackJenisRaw || "").trim();
+  return raw || null;
 }
 
 export interface KitaDutaPayload {
   id_kode: string;
   lembaga: string;
   daerah?: string;
+  program_id?: string;
   jenis: string;
   nominal: number;
   nama_donatur: string;
   tanggal: string;
+  lk?: string;
   catatan?: string;
   status: "VERIFIED";
   trx_hash: string;
@@ -123,7 +152,7 @@ export function buildKitaDutaPayload(
   tx: Transaksi,
   relawan?: Relawan | null
 ): KitaDutaPayload | null {
-  const jenis = mapProgramToJenis(tx.program_id);
+  const jenis = mapProgramToJenis(tx.program_id, tx.jenis_raw);
   if (!jenis) return null;
 
   const idKode = String(
@@ -135,15 +164,19 @@ export function buildKitaDutaPayload(
   const daerah =
     String(tx.daerah || relawan?.daerah || "Wilayah Banten").trim() ||
     "Wilayah Banten";
+  const lk = String(tx.lk || "").trim().toUpperCase();
+  const programId = String(tx.program_id || "").trim();
 
   return {
     id_kode: idKode,
     lembaga: String(tx.laz_id || "").trim().toUpperCase(),
     daerah,
+    program_id: programId || undefined,
     jenis,
     nominal: Math.round(Number(tx.nominal || 0)),
     nama_donatur: (tx.nama_donatur || "").trim() || "Hamba Allah",
     tanggal: tx.tanggal,
+    lk: lk || undefined,
     catatan: (tx.catatan || "").slice(0, 250) || undefined,
     status: "VERIFIED",
     trx_hash: tx.trx_hash,
@@ -163,11 +196,11 @@ export async function pushTransaksiToKitaDuta(
     };
   }
 
-  const jenis = mapProgramToJenis(tx.program_id);
+  const jenis = mapProgramToJenis(tx.program_id, tx.jenis_raw);
   if (!jenis) {
     return {
       status: "SKIPPED",
-      message: `Program '${tx.program_id}' tidak punya padanan 6 akad di KitaDuta.`,
+      message: `Program '${tx.program_id}' tidak memiliki jenis penghimpunan yang valid.`,
     };
   }
 
