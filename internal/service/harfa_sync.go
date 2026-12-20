@@ -719,6 +719,7 @@ func (s *Service) fetchAllHarfaTransaksi(ctx context.Context, apiURL, apiKey, da
 		q.Set("sampai", sampai)
 		q.Set("page", strconv.Itoa(page))
 		q.Set("per_page", "500")
+		q.Set("_t", strconv.FormatInt(time.Now().UnixNano(), 10))
 
 		endpoint := apiURL + "/transaksi?" + q.Encode()
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -727,6 +728,7 @@ func (s *Service) fetchAllHarfaTransaksi(ctx context.Context, apiURL, apiKey, da
 		}
 		req.Header.Set("X-API-Key", apiKey)
 		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Cache-Control", "no-cache")
 		req.Header.Set("User-Agent", "KitaDutaPortal/1.0 (+https://kitaduta.lazmitra.my.id)")
 
 		resp, err := client.Do(req)
