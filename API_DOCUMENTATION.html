@@ -285,7 +285,7 @@
         <div class="brand-badge">API</div>
         <div>
           <h2>Portal Duta Zakat</h2>
-          <span>REST API Docs v2.2</span>
+          <span>REST API Docs v2.3</span>
         </div>
       </div>
 
@@ -293,7 +293,7 @@
       <a href="#overview">Ringkasan &amp; Base URL</a>
       <a href="#auth">Autentikasi &amp; Rate Limit</a>
       <a href="#routing">Aturan Smart Routing</a>
-      <a href="#reference">Daftar 6 Akad, 9 Wilayah &amp; LAZ</a>
+      <a href="#reference">Daftar Akad, 9 Wilayah &amp; LAZ</a>
 
       <div class="nav-group">Endpoint Utama (Terpadu)</div>
       <a href="#ep-transaksi-single"><span class="m-tag m-post">POST</span> /api/transaksi (Single)</a>
@@ -302,6 +302,7 @@
       <div class="nav-group">Endpoint Query &amp; Statistik</div>
       <a href="#ep-stats"><span class="m-tag m-get">GET</span> getStats</a>
       <a href="#ep-member"><span class="m-tag m-get">GET</span> getMember</a>
+      <a href="#ep-hak-daerah"><span class="m-tag m-get">GET</span> getHakDaerah</a>
       <a href="#ep-health"><span class="m-tag m-get">GET</span> /health</a>
 
       <div class="nav-group">Endpoint Kompatibilitas</div>
@@ -313,7 +314,7 @@
 
     <main class="main">
       <div class="hero">
-        <div class="pill">Third-Party Integration Guide &bull; REST API v2.2</div>
+        <div class="pill">Third-Party Integration Guide &bull; REST API v2.3</div>
         <h1>Dokumentasi REST API — Portal Duta Zakat</h1>
         <p>Panduan integrasi lengkap untuk sistem pihak ketiga (CRM, website donasi, payment gateway, atau otomasi internal) dalam mengirim transaksi penghimpunan zakat/infak serta menarik statistik capaian duta secara real-time.</p>
         <div class="base-url-box">
@@ -349,7 +350,7 @@
         </ol>
         <h3>Rate Limit</h3>
         <ul>
-          <li>Maksimum <strong>60 request POST per menit</strong> per API Key.</li>
+          <li>Maksimum <strong>60 request POST per menit</strong> dan <strong>120 request GET per menit</strong> per API Key.</li>
           <li>Jika melebihi batas, server mengembalikan <code>HTTP 429 Too Many Requests</code>. Untuk volume besar, gunakan endpoint <strong>Batch</strong> (hingga <strong>500 record</strong> dalam 1 request).</li>
         </ul>
       </section>
@@ -372,8 +373,8 @@
 
       <!-- 4. REFERENCE VALUES -->
       <section id="reference">
-        <h2>4. Daftar Nilai Referensi (6 Akad, 9 Wilayah &amp; Lembaga)</h2>
-        <h3>4.1. Daftar 6 Jenis Penghimpunan Kanonik &amp; Alias Diterima</h3>
+        <h2>4. Daftar Nilai Referensi (Akad Penghimpunan, 9 Wilayah &amp; Lembaga)</h2>
+        <h3>4.1. Daftar Jenis Penghimpunan Kanonik &amp; Alias Diterima</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -386,8 +387,12 @@
               <tr><td><code>Infak Sedekah</code></td><td><code>sedekah</code>, <code>infak_sedekah</code>, <code>infak</code></td></tr>
               <tr><td><code>Infak Terikat Daerah</code></td><td><code>infak_terikat</code>, <code>infak_terikat_daerah</code>, <code>infak terikat</code></td></tr>
               <tr><td><code>Infak Palestina</code></td><td><code>infak_palestina</code>, <code>palestina</code>, <code>dunia_islam</code>, <code>bantuan dunia islam</code></td></tr>
+              <tr><td><code>Wakaf Tunai</code> <em>(Custom Aktif)</em></td><td><code>wakaf_tunai</code>, <code>wakaf</code>, <code>wakaf tunai</code></td></tr>
             </tbody>
           </table>
+        </div>
+        <div class="callout info">
+          <strong>Jenis Dinamis:</strong> Selain 6 akad bawaan di atas, jenis penghimpunan custom yang ditambahkan Super Admin di <strong>Tab 5 Portal Admin</strong> (seperti <code>Wakaf Tunai</code>) otomatis dikenali oleh API melalui nama, <code>program_id</code>, maupun alias-nya.
         </div>
 
         <div class="grid-2">
@@ -421,9 +426,10 @@
             <tbody>
               <tr><td><code>id_kode</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Kode unik Duta Zakat (alias: <code>id_duta</code> atau <code>kode_wilayah</code>). Menentukan routing Khusus vs Non-Khusus.</td></tr>
               <tr><td><code>lembaga</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Nama/kode Mitra Lembaga (alias: <code>laz_id</code>), misal <code>HARFA</code>, <code>IZI</code>, <code>YAKESMA</code>, <code>BAZNAS</code>.</td></tr>
-              <tr><td><code>jenis</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Salah satu dari 6 akad kanonik atau alias <code>program_id</code> (alias: <code>program_id</code>).</td></tr>
-              <tr><td><code>nominal</code></td><td>number</td><td><span class="req-badge">Wajib</span></td><td>Nominal donasi dalam Rupiah (bilangan bulat &gt; 0, tanpa titik/koma).</td></tr>
+              <tr><td><code>jenis</code></td><td>string</td><td><span class="req-badge">Wajib</span></td><td>Nama akad kanonik atau alias <code>program_id</code> yang aktif di server (6 akad bawaan + program custom seperti <code>wakaf_tunai</code>; alias field: <code>program_id</code>).</td></tr>
+              <tr><td><code>nominal</code></td><td>number</td><td><span class="req-badge">Wajib</span></td><td>Nominal donasi dalam Rupiah (bilangan bulat &gt; 0 hingga batas wajar Rp 100 Miliar, tanpa titik/koma).</td></tr>
               <tr><td><code>nama_donatur</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Nama muzaki/donatur (alias: <code>donatur</code>). Default: <code>"Hamba Allah"</code>.</td></tr>
+              <tr><td><code>lk</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Kode Lembaga Kemanusiaan tujuan non-LAZ jika ada: <code>SPM</code>, <code>ADARA</code>, atau <code>MANDIRI</code>.</td></tr>
               <tr><td><code>daerah</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Asal Kota/Kabupaten (alias: <code>kota_kab</code>). Untuk <strong>Non-Khusus</strong>: salah satu dari 8 kokab resmi (jika kosong otomatis ambil dari <code>data_member.daerah</code>, atau <code>BELUM_DIPETAKAN</code> bila belum terdaftar). Untuk <strong>Khusus</strong>: otomatis dikunci ke <code>Wilayah Banten</code> (input lain di-override + mengembalikan <code>warning</code>).</td></tr>
               <tr><td><code>tanggal</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Tanggal transaksi format <code>YYYY-MM-DD</code>. Default: tanggal hari ini (WIB).</td></tr>
               <tr><td><code>catatan</code></td><td>string</td><td><span class="opt-badge">Opsional</span></td><td>Keterangan tambahan / referensi bank (maks 250 karakter).</td></tr>
@@ -522,10 +528,13 @@ print_r($result);</code></pre></div>
             <div class="code-head"><span style="color:#c4b5fd;font-size:12px;font-weight:700;">Jika Duta Khusus (<code>is_khusus: true</code>)</span></div>
             <pre><code>{
   "success": true,
+  "inserted": true,
+  "duplicate": false,
   "message": "Transaksi Duta Khusus berhasil disimpan ke tabel khusus.",
   "is_khusus": true,
   "target_table": "transaksi_khusus",
   "trx_hash": "TRX-8b4d1f0a9c...",
+  "lazmitra_forward": { "status": "FORWARDED", "http_status": 200, "inserted": 1 },
   "data": {
     "id_kode": "BNTN01",
     "lembaga": "HARFA",
@@ -609,11 +618,11 @@ print_r($result);</code></pre></div>
 
       <!-- 7. GET STATS -->
       <section id="ep-stats">
-        <h2><span class="m-tag m-get">GET</span> 7. Statistik Penghimpunan Global (<code>getStats</code>)</h2>
-        <p>Mengambil total penghimpunan global <code>kitaduta.lazmitra.my.id</code>, jumlah member, jumlah lembaga, serta rincian nominal per 6 akad.</p>
+        <h2><span class="m-tag m-get">GET</span> 7. Statistik Penghimpunan Global / Per Daerah (<code>getStats</code>)</h2>
+        <p>Mengambil total penghimpunan <code>kitaduta.lazmitra.my.id</code>, jumlah member, jumlah lembaga, rincian nominal per akad, serta ringkasan <code>pembagianHasil</code>. Tambahkan parameter opsional <code>&amp;daerah=Kota%20Tangerang</code> (atau <code>kab_kota</code>) untuk memfilter satu daerah.</p>
         <div class="endpoint-bar">
           <span class="m-tag m-get">GET</span>
-          <span>https://kitaduta.lazmitra.my.id/api?action=getStats</span>
+          <span>https://kitaduta.lazmitra.my.id/api?action=getStats&amp;daerah=Cilegon</span>
         </div>
         <div class="code-card">
           <div class="code-head">
@@ -675,6 +684,24 @@ print_r($result);</code></pre></div>
         </div>
       </section>
 
+      <!-- 8B. GET HAK DAERAH -->
+      <section id="ep-hak-daerah">
+        <h2><span class="m-tag m-get">GET</span> 8b. Rekap Pembagian Hak Daerah (<code>getHakDaerah</code>)</h2>
+        <p>Mengambil rincian perhitungan porsi <strong>LAZ Mitra</strong>, <strong>Hak Daerah</strong>, dan <strong>Bagian Wilayah</strong> per jenis akad. Dapat difilter per daerah dengan parameter opsional <code>daerah</code> (atau <code>kab_kota</code>).</p>
+        <div class="endpoint-bar">
+          <span class="m-tag m-get">GET</span>
+          <span>https://kitaduta.lazmitra.my.id/api?action=getHakDaerah&amp;kab_kota=Cilegon</span>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span style="color:#cbd5e1;font-size:12px;font-weight:700;">cURL</span>
+            <button class="copy-btn" onclick="copyActiveCode(this)">Salin Kode</button>
+          </div>
+          <div class="code-pane active"><pre><code>curl -H "X-API-Key: REST_API_KEY_ANDA" \
+  "https://kitaduta.lazmitra.my.id/api?action=getHakDaerah&amp;kab_kota=Cilegon"</code></pre></div>
+        </div>
+      </section>
+
       <!-- 9. HEALTH -->
       <section id="ep-health">
         <h2><span class="m-tag m-get">GET</span> 9. Health Check (<code>/health</code>)</h2>
@@ -691,7 +718,7 @@ print_r($result);</code></pre></div>
       <!-- 10. LEGACY COMPAT -->
       <section id="ep-legacy">
         <h2><span class="m-tag m-post">POST</span> 10. Endpoint Kompatibilitas Lama (<code>addPenghimpunan</code>)</h2>
-        <p>Untuk klien lama yang sebelumnya terhubung ke Google Apps Script (<code>/exec</code>), action <code>addPenghimpunan</code> dan <code>addPenghimpunanBatch</code> pada <code>POST /api</code> atau <code>POST /exec</code> tetap didukung penuh (menulis langsung ke <code>rekap_penghimpunan</code>). Untuk integrasi baru, sangat disarankan menggunakan <strong><code>POST /api/transaksi</code></strong> agar mendapatkan fitur smart routing otomatis.</p>
+        <p>Untuk klien lama yang sebelumnya terhubung ke Google Apps Script (<code>/exec</code>), action <code>addPenghimpunan</code> dan <code>addPenghimpunanBatch</code> pada <code>POST /api</code> atau <code>POST /exec</code> tetap didukung penuh (menulis langsung ke <code>rekap_penghimpunan</code>; sejak <strong>v2.1</strong>, <code>lembaga</code> dan <code>id_duta</code> wajib sudah terdaftar di master portal dan <code>nominal &le; Rp 100 Miliar</code>). Untuk integrasi baru, sangat disarankan menggunakan <strong><code>POST /api/transaksi</code></strong> agar mendapatkan fitur smart routing otomatis dan sinkronisasi langsung ke <code>lazmitra.my.id/live</code>.</p>
       </section>
 
       <!-- 11. ERRORS -->
