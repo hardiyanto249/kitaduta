@@ -1,11 +1,14 @@
 import { logTxEvent, getClientActor } from "@/lib/tx-logger";
 import { NextRequest, NextResponse } from "next/server";
+import { parsePositiveNominal, requireAdminAuth } from "@/lib/admin-auth";
 import { buildTrxHash } from "@/lib/etl";
+import { pushTransaksiToKitaDuta } from "@/lib/kitaduta";
 import { publishRealtimeEvent } from "@/lib/realtime";
 import {
   commitImportedTransactions,
   getDb,
   getRelawanBySlug,
+  setTransaksiKitaDutaSync,
   verifyOrAssignTransaction,
 } from "@/lib/store";
 import { Transaksi } from "@/lib/types";
@@ -20,7 +23,7 @@ export async function POST(req: NextRequest) {
     const slug = String(body.slug || "").trim();
     const namaDonatur = String(body.nama_donatur || "").trim() || "Hamba Allah";
     const programId = String(body.program_id || "sedekah").trim();
-    const nominal = Number(String(body.nominal || "0").replace(/[^\d]/g, ""));
+    const nominal = parsePositiveNominal(body.nominal);
     const rawLk = String(body.lk || "").trim().toUpperCase();
     const allowedLk = ["", "SPM", "ADARA", "MANDIRI"];
     if (!allowedLk.includes(rawLk)) {
@@ -115,6 +118,8 @@ export async function POST(req: NextRequest) {
  * PATCH: Admin memverifikasi transaksi konfirmasi manual atau menetapkan relawan untuk No Name.
  */
 export async function PATCH(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const trxHash = String(body.trx_hash || "").trim();
@@ -140,7 +145,24 @@ export async function PATCH(req: NextRequest) {
       );
     }
     const db = await getDb();
-    const rel = db.relawan.find((r) => r.kode_wilayah === updated.kode_wilayah);
+    const rel = db.relawan.find((r) => r.kode_wilayah === updated.kode_wilayah) || null;
+
+    // Auto-push ke KitaDuta saat transaksi Bio Link diverifikasi menjadi VERIFIED
+    let kitaduta = null;
+    if (updated.status === "VERIFIED") {
+      try {
+        kitaduta = await pushTransaksiToKitaDuta(updated, rel);
+        await setTransaksiKitaDutaSync(updated.trx_hash, {
+          status: kitaduta.status,
+          target_table: kitaduta.target_table || null,
+          ref: kitaduta.ref || null,
+          error: kitaduta.error || kitaduta.message || null,
+        });
+      } catch {
+        // Jangan gagalkan verifikasi lokal bila pencatatan sync bermasalah
+      }
+    }
+
     publishRealtimeEvent({
       type: "VERIFY",
       timestamp: new Date().toISOString(),
@@ -154,7 +176,7 @@ export async function PATCH(req: NextRequest) {
         sumber: updated.sumber_data,
       },
     });
-    return NextResponse.json({ ok: true, transaksi: updated });
+    return NextResponse.json({ ok: true, transaksi: updated, kitaduta });
   } catch (err) {
     await logTxEvent({
       app: "LAZMITRA",

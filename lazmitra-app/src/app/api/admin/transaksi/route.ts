@@ -1,5 +1,6 @@
 import { logTxEvent, getClientActor } from "@/lib/tx-logger";
 import { NextRequest, NextResponse } from "next/server";
+import { parsePositiveNominal, requireAdminAuth } from "@/lib/admin-auth";
 import { buildTrxHash } from "@/lib/etl";
 import { publishRealtimeEvent } from "@/lib/realtime";
 import {
@@ -52,10 +53,12 @@ async function syncKitaDuta(
  * Default status: VERIFIED, dan langsung broadcast ke /live via SSE.
  */
 export async function POST(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const kodeWilayah = String(body.kode_wilayah || "").trim();
-    const nominal = Number(String(body.nominal || "0").replace(/[^\d]/g, ""));
+    const nominal = parsePositiveNominal(body.nominal);
     const programId = String(body.program_id || "sedekah").trim();
     const namaDonatur =
       String(body.nama_donatur || "").trim() || "Hamba Allah";
@@ -199,6 +202,8 @@ export async function POST(req: NextRequest) {
  * Koreksi / Edit transaksi user oleh Admin.
  */
 export async function PATCH(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const trxHash = String(body.trx_hash || "").trim();
@@ -262,7 +267,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (body.nominal !== undefined) {
-      const nominal = Number(String(body.nominal).replace(/[^\d]/g, ""));
+      const nominal = parsePositiveNominal(body.nominal);
       if (!nominal || nominal <= 0) {
         return NextResponse.json(
           { error: "Nominal harus lebih dari 0" },
@@ -371,6 +376,8 @@ export async function PATCH(req: NextRequest) {
  * Hapus transaksi oleh Admin.
  */
 export async function DELETE(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     let trxHash = String(searchParams.get("trx_hash") || "").trim();

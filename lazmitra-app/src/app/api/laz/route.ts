@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/admin-auth";
 import { publishRealtimeEvent } from "@/lib/realtime";
 import { createLaz, deleteLaz, listLaz, updateLaz } from "@/lib/store";
 
@@ -17,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const res = await createLaz({
@@ -55,6 +58,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const lazId = String(body.laz_id || "").trim();
@@ -103,6 +108,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     let lazId = String(searchParams.get("laz_id") || "").trim();

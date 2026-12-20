@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/admin-auth";
 import { parseLazSpreadsheet, SAMPLE_CSV_BY_LAZ } from "@/lib/etl";
 import { publishRealtimeEvent } from "@/lib/realtime";
 import { commitImportedTransactions, getDb } from "@/lib/store";
 import { LazId, ParsedImportRow, Transaksi } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const contentType = req.headers.get("content-type") || "";
     const db = await getDb();

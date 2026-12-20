@@ -227,8 +227,28 @@ func (s *Service) APIAddPenghimpunan(ctx context.Context, req APIAddPenghimpunan
 	if jenis == "" {
 		return map[string]any{"success": false, "error": "Field jenis wajib diisi."}, nil
 	}
-	if nominal <= 0 {
-		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0."}, nil
+	if nominal <= 0 || nominal > maxReasonableNominal {
+		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0 dan dalam batas wajar."}, nil
+	}
+
+	if !IsLKName(lembaga) {
+		var lbgCount int
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM target_lembaga WHERE LOWER(lembaga_zakat) = LOWER($1)`, lembaga).Scan(&lbgCount); err != nil {
+			return nil, err
+		}
+		if lbgCount == 0 {
+			return map[string]any{"success": false, "error": "Lembaga tidak terdaftar: " + lembaga}, nil
+		}
+	}
+	var memberCount int
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM data_member
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
+	`, lembaga, idDuta).Scan(&memberCount); err != nil {
+		return nil, err
+	}
+	if memberCount == 0 {
+		return map[string]any{"success": false, "error": fmt.Sprintf("ID Duta %s tidak terdaftar pada lembaga %s.", idDuta, lembaga)}, nil
 	}
 
 	jenisConfigs := s.ReadJenisConfigs(ctx)
@@ -656,8 +676,8 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 	if rawJenis == "" {
 		return map[string]any{"success": false, "error": "Field jenis (atau program_id) wajib diisi."}, nil
 	}
-	if nominal <= 0 {
-		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0."}, nil
+	if nominal <= 0 || nominal > maxReasonableNominal {
+		return map[string]any{"success": false, "error": "Field nominal harus lebih dari 0 dan dalam batas wajar."}, nil
 	}
 
 	jenisConfigs := s.ReadJenisConfigs(ctx)

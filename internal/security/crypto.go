@@ -25,6 +25,7 @@ var (
 	reIndoWa     = regexp.MustCompile(`^628\d{8,12}$`)
 	rePin6       = regexp.MustCompile(`^\d{6}$`)
 	reWhitespace = regexp.MustCompile(`[\r\n\t]+`)
+	reHTMLTags   = regexp.MustCompile(`<[^>]*>`)
 )
 
 func NormalizeWa(wa string) string {
@@ -44,7 +45,8 @@ func IsValidPin(pin string) bool {
 }
 
 func SanitizeText(s string, maxLen int) string {
-	clean := strings.TrimSpace(reWhitespace.ReplaceAllString(s, " "))
+	clean := reHTMLTags.ReplaceAllString(s, "")
+	clean = strings.TrimSpace(reWhitespace.ReplaceAllString(clean, " "))
 	if maxLen > 0 {
 		runes := []rune(clean)
 		if len(runes) > maxLen {

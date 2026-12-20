@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminAuth } from "@/lib/admin-auth";
 import { publishRealtimeEvent } from "@/lib/realtime";
 import {
   setActivePeriode,
@@ -9,6 +10,8 @@ import {
 import { LazId } from "@/lib/types";
 
 export async function PATCH(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
 
@@ -62,6 +65,8 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied = requireAdminAuth(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const programId = String(body.program_id || "").trim();

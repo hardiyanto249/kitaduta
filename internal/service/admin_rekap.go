@@ -25,6 +25,8 @@ type SinglePenghimpunanForm struct {
 	ActiveScope string          `json:"activeScope"`
 }
 
+const maxReasonableNominal int64 = 100_000_000_000 // Rp 100 Miliar per transaksi
+
 func (s *Service) AddSinglePenghimpunan(ctx context.Context, sessionToken string, form SinglePenghimpunanForm) (map[string]any, error) {
 	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
@@ -38,10 +40,50 @@ func (s *Service) AddSinglePenghimpunan(ctx context.Context, sessionToken string
 	if cleanLembaga == "" || cleanIdDuta == "" || nom <= 0 {
 		return map[string]any{"success": false, "message": "Lembaga, ID Duta, dan Nominal (> 0) wajib diisi."}, nil
 	}
+	if nom > maxReasonableNominal {
+		return map[string]any{"success": false, "message": "Nominal melebihi batas maksimum wajar (Rp 100 Miliar per transaksi)."}, nil
+	}
 
-	lkCanon := CanonicalLK(form.Lk)
+	rawLk := strings.TrimSpace(form.Lk)
+	lkCanon := CanonicalLK(rawLk)
+	if rawLk != "" && lkCanon == "" {
+		return map[string]any{"success": false, "message": "Pilihan Lembaga Kemanusiaan (LK) tidak valid. Gunakan SPM, ADARA, atau MANDIRI."}, nil
+	}
 	if lkCanon == "" && IsLKName(cleanLembaga) {
 		lkCanon = CanonicalLK(cleanLembaga)
+	}
+
+	// Validasi lembaga terdaftar (kecuali nama LK resmi)
+	if !IsLKName(cleanLembaga) {
+		var lbgCount int
+		if err := s.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM target_lembaga WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga).Scan(&lbgCount); err != nil {
+			return nil, err
+		}
+		if lbgCount == 0 {
+			return map[string]any{"success": false, "message": fmt.Sprintf(`Lembaga "%s" tidak terdaftar di Master Lembaga.`, cleanLembaga)}, nil
+		}
+	}
+
+	// Validasi ID Duta terdaftar pada data_member & ambil daerah resmi duta
+	var memberDaerah string
+	memberFound := false
+	if err := s.Pool.QueryRow(ctx, `
+		SELECT daerah FROM data_member
+		WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
+		LIMIT 1
+	`, cleanLembaga, cleanIdDuta).Scan(&memberDaerah); err == nil {
+		memberFound = true
+	} else if lkCanon != "" || IsLKName(cleanLembaga) {
+		if err2 := s.Pool.QueryRow(ctx, `
+			SELECT daerah FROM data_member
+			WHERE LOWER(id_duta_lembaga) = LOWER($1)
+			LIMIT 1
+		`, cleanIdDuta).Scan(&memberDaerah); err2 == nil {
+			memberFound = true
+		}
+	}
+	if !memberFound {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`ID Duta "%s" pada lembaga "%s" tidak terdaftar di Data Duta.`, cleanIdDuta, cleanLembaga)}, nil
 	}
 
 	rawDaerah := strings.TrimSpace(form.Daerah)
@@ -50,24 +92,14 @@ func (s *Service) AddSinglePenghimpunan(ctx context.Context, sessionToken string
 	}
 	daerahFinal := CanonicalDaerahOrWilayah(rawDaerah)
 	if daerahFinal == "" {
-		var memberDaerah string
-		_ = s.Pool.QueryRow(ctx, `
-			SELECT daerah FROM data_member
-			WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
-			LIMIT 1
-		`, cleanLembaga, cleanIdDuta).Scan(&memberDaerah)
-		if strings.TrimSpace(memberDaerah) == "" && (lkCanon != "" || IsLKName(cleanLembaga)) {
-			_ = s.Pool.QueryRow(ctx, `
-				SELECT daerah FROM data_member
-				WHERE LOWER(id_duta_lembaga) = LOWER($1)
-				LIMIT 1
-			`, cleanIdDuta).Scan(&memberDaerah)
-		}
 		daerahFinal = CanonicalDaerahOrWilayah(memberDaerah)
 	}
 	if lockedDaerah != "" {
 		if daerahFinal != "" && !strings.EqualFold(daerahFinal, lockedDaerah) {
 			return nil, fmt.Errorf("Akses ditolak: Admin Daerah hanya dapat menginput untuk wilayah %s.", lockedDaerah)
+		}
+		if memberCanon := CanonicalDaerahOrWilayah(memberDaerah); memberCanon != "" && !strings.EqualFold(memberCanon, lockedDaerah) {
+			return nil, fmt.Errorf("Akses ditolak: Duta %s terdaftar di wilayah %s, bukan %s.", cleanIdDuta, memberCanon, lockedDaerah)
 		}
 		daerahFinal = lockedDaerah
 	}
@@ -79,6 +111,8 @@ func (s *Service) AddSinglePenghimpunan(ctx context.Context, sessionToken string
 	tgl := security.SanitizeText(form.Tanggal, 30)
 	if tgl == "" {
 		tgl = now.Format("2006-01-02")
+	} else if !isValidISODate(tgl) {
+		return map[string]any{"success": false, "message": "Format tanggal tidak valid. Gunakan YYYY-MM-DD yang benar (contoh: 2026-12-20)."}, nil
 	}
 	jenisConfigs := s.ReadJenisConfigs(ctx)
 	jenis := security.SanitizeText(form.Jenis, 60)
@@ -86,6 +120,8 @@ func (s *Service) AddSinglePenghimpunan(ctx context.Context, sessionToken string
 		jenis = "Infak Sedekah"
 	} else if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis); ok {
 		jenis = canon
+	} else {
+		return map[string]any{"success": false, "message": fmt.Sprintf(`Jenis penghimpunan "%s" tidak valid.`, jenis)}, nil
 	}
 	donatur := security.SanitizeText(form.Donatur, 100)
 	if donatur == "" {
@@ -256,52 +292,79 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	insertedByDaerah := make(map[string][]HakDaerahTxItem)
 	importedCount := 0
 	skippedCount := 0
-	for _, r := range rows {
+	rowErrors := make([]string, 0)
+	for idx, r := range rows {
+		rowNum := idx + 1
 		cleanId := security.SanitizeText(r.IdDuta, 40)
 		nom := int64(r.Nominal)
-		if cleanId == "" || nom <= 0 {
+		if cleanId == "" || nom <= 0 || nom > maxReasonableNominal {
 			skippedCount++
+			rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: ID Duta kosong atau nominal tidak valid (%d).", rowNum, nom))
 			continue
 		}
 
 		tgl := security.SanitizeText(r.Tanggal, 30)
 		if tgl == "" {
 			tgl = today
+		} else if !isValidISODate(tgl) {
+			skippedCount++
+			rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: Format tanggal tidak valid (%s).", rowNum, tgl))
+			continue
 		}
 		jenis := security.SanitizeText(r.Jenis, 60)
 		if jenis == "" {
 			jenis = "Infak Sedekah"
 		} else if _, canon, _, ok := ResolveJenisFromConfigs(jenisConfigs, jenis); ok {
 			jenis = canon
+		} else {
+			skippedCount++
+			rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: Jenis penghimpunan tidak dikenal (%s).", rowNum, jenis))
+			continue
 		}
 		donatur := security.SanitizeText(r.Donatur, 100)
 		if donatur == "" {
 			donatur = "Akumulasi Lembaga"
 		}
 
-		lkCanon := CanonicalLK(r.Lk)
+		rawLk := strings.TrimSpace(r.Lk)
+		lkCanon := CanonicalLK(rawLk)
+		if rawLk != "" && lkCanon == "" {
+			skippedCount++
+			rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: Nilai LK tidak valid (%s).", rowNum, rawLk))
+			continue
+		}
 		if lkCanon == "" && IsLKName(cleanLembaga) {
 			lkCanon = CanonicalLK(cleanLembaga)
 		}
 
 		var memberDaerah string
-		_ = tx.QueryRow(ctx, `
+		memberFound := false
+		if err := tx.QueryRow(ctx, `
 			SELECT daerah FROM data_member
 			WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(id_duta_lembaga) = LOWER($2)
 			LIMIT 1
-		`, cleanLembaga, cleanId).Scan(&memberDaerah)
-		if strings.TrimSpace(memberDaerah) == "" && (lkCanon != "" || IsLKName(cleanLembaga)) {
-			_ = tx.QueryRow(ctx, `
+		`, cleanLembaga, cleanId).Scan(&memberDaerah); err == nil {
+			memberFound = true
+		} else if lkCanon != "" || IsLKName(cleanLembaga) {
+			if err2 := tx.QueryRow(ctx, `
 				SELECT daerah FROM data_member
 				WHERE LOWER(id_duta_lembaga) = LOWER($1)
 				LIMIT 1
-			`, cleanId).Scan(&memberDaerah)
+			`, cleanId).Scan(&memberDaerah); err2 == nil {
+				memberFound = true
+			}
+		}
+		if !memberFound {
+			skippedCount++
+			rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: ID Duta %s tidak terdaftar pada lembaga %s.", rowNum, cleanId, cleanLembaga))
+			continue
 		}
 		daerahFinal := CanonicalDaerah(memberDaerah)
 		if scopeDaerah != "" {
 			if daerahFinal != "" && !strings.EqualFold(daerahFinal, scopeDaerah) {
 				// Skip rows belonging to another daerah when imported by admin_daerah
 				skippedCount++
+				rowErrors = append(rowErrors, fmt.Sprintf("Baris %d: Duta %s berada di luar wilayah %s.", rowNum, cleanId, scopeDaerah))
 				continue
 			}
 			daerahFinal = scopeDaerah
@@ -373,6 +436,8 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 		"importMode":      importMode,
 		"importedCount":   importedCount,
 		"skippedCount":    skippedCount,
+		"errorCount":      len(rowErrors),
+		"errors":          rowErrors,
 		"archivedCount":   archivedCount,
 		"waReport":        waReport,
 		"outboundReports": outboundReports,
@@ -401,6 +466,12 @@ func (s *Service) RollbackImportBatch(ctx context.Context, sessionToken, batchId
 	// Find target lembaga for this active batch
 	var targetLembaga string
 	if scopeDaerah != "" {
+		// Tolak jika batch ini mencakup baris dari daerah lain (batch lintas-daerah hanya boleh di-rollback Super Admin)
+		var otherDaerahCount int
+		_ = tx.QueryRow(ctx, `SELECT COUNT(*) FROM rekap_penghimpunan WHERE batch_id = $1 AND LOWER(daerah) <> LOWER($2)`, cleanBatch, scopeDaerah).Scan(&otherDaerahCount)
+		if otherDaerahCount > 0 {
+			return map[string]any{"success": false, "message": "Akses ditolak: Batch ini mencakup wilayah di luar " + scopeDaerah + " sehingga hanya dapat dibatalkan oleh Super Admin."}, nil
+		}
 		err = tx.QueryRow(ctx, `SELECT lembaga_zakat FROM rekap_penghimpunan WHERE batch_id = $1 AND LOWER(daerah) = LOWER($2) LIMIT 1`, cleanBatch, scopeDaerah).Scan(&targetLembaga)
 	} else {
 		err = tx.QueryRow(ctx, `SELECT lembaga_zakat FROM rekap_penghimpunan WHERE batch_id = $1 LIMIT 1`, cleanBatch).Scan(&targetLembaga)
