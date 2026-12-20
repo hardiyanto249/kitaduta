@@ -213,6 +213,63 @@ function saveLocalJsonDb(state: DatabaseState): void {
 // ==================== POSTGRESQL INITIALIZATION & SEEDING ====================
 
 let pgInitPromise: Promise<void> | null = null;
+const ensuredProgramIds = new Set<string>();
+
+/**
+ * Memastikan program_id (termasuk program kanonik KitaDuta seperti zakat_fitrah
+ * dan program custom seperti wakaf_tunai) selalu terdaftar di tabel `program` lokal
+ * agar foreign key `transaksi_program_id_fkey`, `click_log`, dan `link_program_laz`
+ * tidak pernah gagal.
+ */
+async function ensureProgramExistsInPg(
+  pool: Pool,
+  programId: string,
+  meta?: {
+    nama?: string;
+    deskripsi?: string;
+    ikon?: string;
+    periode_id?: string;
+    pct_mitra?: number;
+    pct_wilayah?: number;
+    urutan?: number;
+  }
+): Promise<void> {
+  const id = String(programId || "").trim();
+  if (!id || ensuredProgramIds.has(id)) return;
+
+  const fallbackNama =
+    String(meta?.nama || "").trim() ||
+    id
+      .split(/[_\s]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+
+  const periodeId = String(meta?.periode_id || "RAMADHAN_1448H").trim() || "RAMADHAN_1448H";
+  const pctMitra = typeof meta?.pct_mitra === "number" ? meta.pct_mitra : 0.2;
+  const pctWilayah = typeof meta?.pct_wilayah === "number" ? meta.pct_wilayah : 0.8;
+  const urutan = typeof meta?.urutan === "number" && meta.urutan > 0 ? meta.urutan : 99;
+
+  await pool.query(
+    `INSERT INTO program (
+       program_id, periode_id, nama, deskripsi, ikon, template_wa, template_ig,
+       pct_mitra, pct_wilayah, hanya_ramadhan, aktif, urutan
+     )
+     VALUES ($1, $2, $3, $4, $5, '', '', $6, $7, FALSE, TRUE, $8)
+     ON CONFLICT (program_id) DO NOTHING`,
+    [
+      id,
+      periodeId,
+      fallbackNama,
+      String(meta?.deskripsi || `Program ${fallbackNama}`),
+      String(meta?.ikon || "heart"),
+      pctMitra,
+      pctWilayah,
+      urutan,
+    ]
+  );
+  ensuredProgramIds.add(id);
+}
 
 async function ensurePgReady(pool: Pool): Promise<void> {
   if (!pgInitPromise) {
@@ -622,6 +679,17 @@ export async function getDb(): Promise<DatabaseState> {
         kdPool,
         cfgMap.get("active_periode_id") || "RAMADHAN_1448H"
       );
+      for (const p of finalProgram) {
+        await ensureProgramExistsInPg(pool, p.program_id, {
+          nama: p.nama,
+          deskripsi: p.deskripsi,
+          ikon: p.ikon,
+          periode_id: p.periode_id,
+          pct_mitra: p.pct_mitra,
+          pct_wilayah: p.pct_wilayah,
+          urutan: p.urutan,
+        });
+      }
     } catch {
       // keep pg program fallback
     }
@@ -1110,6 +1178,9 @@ export async function recordClick(
   const pool = getPgPool();
   if (pool) {
     await ensurePgReady(pool);
+    if (item.program_id) {
+      await ensureProgramExistsInPg(pool, item.program_id);
+    }
     await pool.query(
       `INSERT INTO click_log (id, kode_wilayah, laz_id, program_id, channel, created_at)
        VALUES ($1,$2,$3,$4,$5,$6)`,
@@ -1248,6 +1319,7 @@ export async function upsertLinkTemplate(
   const pool = getPgPool();
   if (pool) {
     await ensurePgReady(pool);
+    await ensureProgramExistsInPg(pool, entry.program_id);
     await pool.query(
       `INSERT INTO link_program_laz (id, program_id, laz_id, url_template)
        VALUES ($1,$2,$3,$4)
@@ -1275,6 +1347,10 @@ export async function commitImportedTransactions(
     let inserted = 0;
     let skipped = 0;
     for (const tx of items) {
+      await ensureProgramExistsInPg(pool, tx.program_id, {
+        nama: tx.jenis_raw || undefined,
+        periode_id: tx.periode_id || undefined,
+      });
       const res = await pool.query(
         `INSERT INTO transaksi (
            trx_hash, laz_id, periode_id, kode_wilayah, kode_mitra_raw, program_id,
@@ -1333,6 +1409,9 @@ export async function verifyOrAssignTransaction(
   const pool = getPgPool();
   if (pool) {
     await ensurePgReady(pool);
+    if (programId) {
+      await ensureProgramExistsInPg(pool, programId);
+    }
     const { rows } = await pool.query(
       `UPDATE transaksi
        SET kode_wilayah = $2,
@@ -1437,6 +1516,9 @@ export async function updateTransaction(
         ? patch.status
         : (curr.status as Transaksi["status"]);
 
+    await ensureProgramExistsInPg(pool, nextProgramId, {
+      nama: nextJenisRaw || undefined,
+    });
     const { rows } = await pool.query(
       `UPDATE transaksi
        SET laz_id = $2,
