@@ -294,6 +294,27 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteAdmin(ctx, token, rowIndex)
 
+	case "getHarfaSyncConfig":
+		token, _ := decodeArg[string](args, 0)
+		res, err = h.Svc.GetHarfaSyncConfig(ctx, token)
+
+	case "saveHarfaSyncConfig":
+		token, _ := decodeArg[string](args, 0)
+		var form service.HarfaSyncConfigForm
+		if form, err = decodeArg[service.HarfaSyncConfigForm](args, 1); err == nil {
+			res, err = h.Svc.SaveHarfaSyncConfig(ctx, token, form)
+		}
+
+	case "testHarfaPing":
+		token, _ := decodeArg[string](args, 0)
+		res, err = h.Svc.TestHarfaPing(ctx, token)
+
+	case "runHarfaSyncNow":
+		token, _ := decodeArg[string](args, 0)
+		dari, _ := decodeArg[string](args, 1)
+		sampai, _ := decodeArg[string](args, 2)
+		res, err = h.Svc.RunHarfaSyncNow(ctx, token, dari, sampai)
+
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Fungsi RPC tidak dikenal: " + method})
 		return

@@ -10,6 +10,7 @@ bin/
 .env.local
 .env.*.local
 userpass.txt
+API-HARFA/
 
 # Local uploads (keep directory structure only)
 uploads/berkas_pendaftaran/*

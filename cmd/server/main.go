@@ -39,6 +39,12 @@ func main() {
 	storage := service.NewLocalStorage(cfg.UploadDir)
 	svc := service.New(pool, sessions, rateLimiter, storage, cfg.Timezone)
 	svc.ConfigureLazmitraSync(cfg.LazmitraSyncEnabled, cfg.LazmitraWebhookURL, cfg.LazmitraWebhookSecret)
+	svc.ConfigureHarfaSync(cfg.HarfaSyncEnabled, cfg.HarfaAPIURL, cfg.HarfaAPIKey, cfg.HarfaSyncIntervalMin)
+
+	schedCtx, schedCancel := context.WithCancel(context.Background())
+	defer schedCancel()
+	svc.StartHarfaScheduler(schedCtx)
+
 	h := handler.New(svc, "./web", cfg.UploadDir)
 
 	srv := &http.Server{

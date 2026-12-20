@@ -3,6 +3,7 @@ package config
 import (
 	"bufio"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -15,6 +16,10 @@ type Config struct {
 	LazmitraSyncEnabled   bool
 	LazmitraWebhookURL    string
 	LazmitraWebhookSecret string
+	HarfaAPIURL           string
+	HarfaAPIKey           string
+	HarfaSyncEnabled      bool
+	HarfaSyncIntervalMin  int
 }
 
 func Load() *Config {
@@ -30,6 +35,17 @@ func Load() *Config {
 	lazmitraEnabled := syncFlag != "false" && syncFlag != "0" && syncFlag != "off" &&
 		strings.ToLower(lazmitraURL) != "off" && lazmitraURL != ""
 
+	harfaURL := getEnv("HARFA_API_URL", "https://lazharfa.org/wp-json/harfa-kawan/v1/portal")
+	harfaKey := strings.TrimSpace(os.Getenv("HARFA_API_KEY"))
+	harfaFlag := strings.ToLower(strings.TrimSpace(os.Getenv("HARFA_SYNC_ENABLED")))
+	harfaEnabled := harfaFlag != "false" && harfaFlag != "0" && harfaFlag != "off"
+	harfaInterval := 60
+	if rawInt := strings.TrimSpace(os.Getenv("HARFA_SYNC_INTERVAL_MIN")); rawInt != "" {
+		if n, err := strconv.Atoi(rawInt); err == nil && n >= 15 && n <= 1440 {
+			harfaInterval = n
+		}
+	}
+
 	loc, err := time.LoadLocation(tzName)
 	if err != nil {
 		// Fallback to UTC+7 (WIB) when tzdata is not present on Windows
@@ -44,6 +60,10 @@ func Load() *Config {
 		LazmitraSyncEnabled:   lazmitraEnabled,
 		LazmitraWebhookURL:    lazmitraURL,
 		LazmitraWebhookSecret: lazmitraSecret,
+		HarfaAPIURL:           strings.TrimRight(harfaURL, "/"),
+		HarfaAPIKey:           harfaKey,
+		HarfaSyncEnabled:      harfaEnabled,
+		HarfaSyncIntervalMin:  harfaInterval,
 	}
 }
 

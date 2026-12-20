@@ -1881,6 +1881,77 @@
               </div>
             </div>
 
+            <!-- INTEGRASI PULL API LAZ HARFA (SUPER ADMIN ONLY) -->
+            <div id="harfa-sync-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+              <div class="px-6 py-4 bg-gradient-to-r from-emerald-700 via-green-700 to-teal-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-bold">🌿 Integrasi Pull API LAZ Harfa (Kawan Zakat)</h3>
+                  <p class="text-xs text-emerald-100 mt-0.5">Tarik &amp; rekonsiliasi otomatis transaksi LAZ Harfa (Wilayah Banten → <code>transaksi_khusus</code> + live <code>lazmitra.my.id</code>; Daerah → <code>rekap_penghimpunan</code>).</p>
+                </div>
+                <span id="harfa-key-badge" class="text-[11px] font-bold bg-white/15 border border-white/30 px-3 py-1 rounded-full self-start sm:self-center">Memuat status...</span>
+              </div>
+
+              <div class="p-6 space-y-5">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                  <div class="lg:col-span-5">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Base URL API LAZ Harfa</label>
+                    <input type="url" id="harfa-api-url" placeholder="https://lazharfa.org/wp-json/harfa-kawan/v1/portal"
+                      class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                  </div>
+                  <div class="lg:col-span-4">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">API Key (X-API-Key) <span class="font-normal text-gray-400">(Kosongkan jika tidak diubah)</span></label>
+                    <input type="password" id="harfa-api-key" autocomplete="new-password" placeholder="Tersimpan aman di .env / DB..."
+                      class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                  </div>
+                  <div class="lg:col-span-3">
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Interval Auto-Sync (Menit)</label>
+                    <input type="number" id="harfa-interval-min" min="15" max="1440" value="60"
+                      class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-semibold">
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label class="inline-flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" id="harfa-sync-enabled" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span class="text-xs font-semibold text-gray-700">Aktifkan Sinkronisasi Otomatis Berkala (Disarankan setiap 60 menit)</span>
+                  </label>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btn-harfa-save" onclick="handleSaveHarfaSyncConfig()"
+                      class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition">
+                      💾 Simpan Konfigurasi
+                    </button>
+                    <button type="button" id="btn-harfa-ping" onclick="handleTestHarfaPing()"
+                      class="px-4 py-2 text-xs font-bold bg-white hover:bg-gray-50 text-emerald-800 border border-emerald-300 rounded-xl transition">
+                      🔌 Tes Koneksi (/ping)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
+                  <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                      <div>
+                        <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Dari Tanggal <span class="font-normal text-gray-500">(Opsional, default bulan berjalan)</span></label>
+                        <input type="date" id="harfa-sync-dari" min="2026-12-01"
+                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-emerald-300 outline-none focus:border-emerald-600">
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Sampai Tanggal <span class="font-normal text-gray-500">(Opsional, default hari ini)</span></label>
+                        <input type="date" id="harfa-sync-sampai" min="2026-12-01"
+                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-emerald-300 outline-none focus:border-emerald-600">
+                      </div>
+                    </div>
+                    <button type="button" id="btn-harfa-sync-now" onclick="handleRunHarfaSyncNow()"
+                      class="px-5 py-2.5 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl shadow-sm transition whitespace-nowrap">
+                      🔄 Tarik &amp; Sinkron Sekarang
+                    </button>
+                  </div>
+                  <div id="harfa-sync-feedback" class="hidden text-xs p-3 rounded-lg border"></div>
+                  <div id="harfa-last-sync-box" class="text-[11px] text-gray-600">Belum ada riwayat sinkronisasi.</div>
+                </div>
+              </div>
+            </div>
+
             <!-- MANAJEMEN AKUN ADMINISTRATOR -->
             <div id="admin-management-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
               <div class="px-6 py-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
@@ -3346,10 +3417,13 @@
       const tabLembagaBtn = document.getElementById('tab-btn-lembaga');
       const settingsFormEl = document.getElementById('settings-form');
       const targetDaerahCard = document.getElementById('target-daerah-config-card');
+      const harfaSyncCard = document.getElementById('harfa-sync-card');
       const adminMgmtCard = document.getElementById('admin-management-card');
       if (tabLembagaBtn) tabLembagaBtn.classList.remove('hidden');
       if (settingsFormEl) settingsFormEl.classList.toggle('hidden', isAdminDaerah);
       if (targetDaerahCard) targetDaerahCard.classList.toggle('hidden', isAdminDaerah);
+      if (harfaSyncCard) harfaSyncCard.classList.toggle('hidden', isAdminDaerah);
+      if (!isAdminDaerah) loadHarfaSyncConfig();
       if (adminMgmtCard) adminMgmtCard.classList.remove('hidden');
 
       // Kunci form Tambah Lembaga & Tambah Admin untuk Admin Daerah
@@ -6205,6 +6279,135 @@
       link.href = URL.createObjectURL(blob);
       link.download = "Template_Rekap_6_Akad_Lembaga.csv";
       link.click();
+    }
+
+    function renderHarfaLastSync(s) {
+      const box = document.getElementById('harfa-last-sync-box');
+      if (!box) return;
+      if (!s || !s.ran_at) {
+        box.textContent = 'Belum ada riwayat sinkronisasi LAZ Harfa.';
+        return;
+      }
+      const badge = s.success
+        ? '<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">SUKSES</span>'
+        : '<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">GAGAL</span>';
+      box.innerHTML = `${badge} <strong>${escapeHtml(s.ran_at)}</strong> (${escapeHtml(s.dari || '-')} s.d. ${escapeHtml(s.sampai || '-')}) — ` +
+        `Ditarik: <b>${s.fetched || 0}</b> | Wilayah: <b>+${s.special_inserted || 0}</b> / <b>~${s.special_updated || 0}</b> / <b>-${s.special_deleted || 0}</b> ` +
+        `(Forward LAZMitra: <b>${s.lazmitra_forwarded || 0}</b>) | Daerah: <b>${s.regular_synced || 0}</b> | Lewati: <b>${s.skipped || 0}</b>` +
+        (s.error ? ` <span class="text-rose-700 font-semibold">(${escapeHtml(s.error)})</span>` : '');
+    }
+
+    function applyHarfaConfigToUI(cfg) {
+      if (!cfg) return;
+      const urlEl = document.getElementById('harfa-api-url');
+      const keyEl = document.getElementById('harfa-api-key');
+      const intEl = document.getElementById('harfa-interval-min');
+      const enEl = document.getElementById('harfa-sync-enabled');
+      const badgeEl = document.getElementById('harfa-key-badge');
+      if (urlEl) urlEl.value = cfg.api_url || '';
+      if (keyEl) {
+        keyEl.value = '';
+        keyEl.placeholder = cfg.has_key
+          ? `Tersimpan (${cfg.api_key_masked}) — kosongkan jika tidak diubah`
+          : 'Masukkan API Key dari LAZ Harfa...';
+      }
+      if (intEl) intEl.value = cfg.interval_min || 60;
+      if (enEl) enEl.checked = cfg.enabled !== false;
+      if (badgeEl) {
+        if (cfg.has_key) {
+          const src = cfg.key_source === 'env' ? 'ENV Server' : 'Database';
+          badgeEl.textContent = `🔑 Key Aktif (${src}: ${cfg.api_key_masked})`;
+        } else {
+          badgeEl.textContent = '⚠️ API Key Belum Diatur';
+        }
+      }
+    }
+
+    function showHarfaFeedback(ok, msg) {
+      const fb = document.getElementById('harfa-sync-feedback');
+      if (!fb) return;
+      fb.className = 'text-xs p-3 rounded-lg border ' + (ok
+        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+        : 'bg-rose-50 border-rose-300 text-rose-900');
+      fb.textContent = msg;
+      fb.classList.remove('hidden');
+    }
+
+    function loadHarfaSyncConfig() {
+      if (!currentSessionToken) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            applyHarfaConfigToUI(res.config);
+            renderHarfaLastSync(res.last_sync);
+          }
+        })
+        .withFailureHandler(function() {})
+        .getHarfaSyncConfig(currentSessionToken);
+    }
+
+    function handleSaveHarfaSyncConfig() {
+      const btn = document.getElementById('btn-harfa-save');
+      const form = {
+        enabled: !!document.getElementById('harfa-sync-enabled')?.checked,
+        api_url: (document.getElementById('harfa-api-url')?.value || '').trim(),
+        api_key: (document.getElementById('harfa-api-key')?.value || '').trim(),
+        interval_min: parseInt(document.getElementById('harfa-interval-min')?.value || '60', 10) || 60
+      };
+      if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = '💾 Simpan Konfigurasi'; }
+          if (res && res.success) {
+            applyHarfaConfigToUI(res.config);
+            showHarfaFeedback(true, res.message || 'Konfigurasi LAZ Harfa tersimpan.');
+          } else {
+            showHarfaFeedback(false, (res && res.message) || 'Gagal menyimpan konfigurasi.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '💾 Simpan Konfigurasi'; }
+          showHarfaFeedback(false, err && err.message ? err.message : 'Gagal menghubungi server.');
+        })
+        .saveHarfaSyncConfig(currentSessionToken, form);
+    }
+
+    function handleTestHarfaPing() {
+      const btn = document.getElementById('btn-harfa-ping');
+      if (btn) { btn.disabled = true; btn.textContent = 'Menghubungi...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔌 Tes Koneksi (/ping)'; }
+          showHarfaFeedback(!!(res && res.success), (res && res.message) || 'Respon tidak dikenal.');
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔌 Tes Koneksi (/ping)'; }
+          showHarfaFeedback(false, err && err.message ? err.message : 'Gagal tes koneksi.');
+        })
+        .testHarfaPing(currentSessionToken);
+    }
+
+    function handleRunHarfaSyncNow() {
+      const btn = document.getElementById('btn-harfa-sync-now');
+      const dari = (document.getElementById('harfa-sync-dari')?.value || '').trim();
+      const sampai = (document.getElementById('harfa-sync-sampai')?.value || '').trim();
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Menarik & Sinkron...'; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 Tarik & Sinkron Sekarang'; }
+          if (res && res.summary) renderHarfaLastSync(res.summary);
+          showHarfaFeedback(!!(res && res.success), (res && res.message) || 'Sinkronisasi selesai.');
+          if (res && res.success) {
+            if (typeof changeAdminScope === 'function') {
+              changeAdminScope(activeAdminScope || 'ALL');
+            }
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 Tarik & Sinkron Sekarang'; }
+          showHarfaFeedback(false, err && err.message ? err.message : 'Gagal sinkronisasi.');
+        })
+        .runHarfaSyncNow(currentSessionToken, dari, sampai);
     }
 
     function logout() {
