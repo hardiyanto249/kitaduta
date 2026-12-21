@@ -277,9 +277,39 @@ export function AdminInputClient({
       return;
     }
 
+    const isEdit = Boolean(editingTrxHash);
+    // Pengaman B1: deteksi potensi dobel (duta + LAZ + nominal sama dalam rentang ±1 hari)
+    if (!isEdit && typeof window !== "undefined") {
+      const targetTime = Date.parse(manualTanggal);
+      const similar = db.transaksi.filter((t) => {
+        if (t.kode_wilayah !== manualKodeWilayah) return false;
+        if (t.laz_id !== manualLazId) return false;
+        if (Number(t.nominal) !== cleanNominal) return false;
+        const txTime = Date.parse(t.tanggal);
+        if (Number.isFinite(targetTime) && Number.isFinite(txTime)) {
+          return Math.abs(targetTime - txTime) <= 86400000; // ±1 hari
+        }
+        return t.tanggal === manualTanggal;
+      });
+      if (similar.length > 0) {
+        const preview = similar
+          .slice(0, 3)
+          .map(
+            (s) =>
+              `• ${s.tanggal} | ${s.laz_id} | ${formatRupiah(s.nominal)} (${s.sumber_data}${
+                s.nama_donatur ? ` — ${s.nama_donatur}` : ""
+              })`
+          )
+          .join("\n");
+        const okProceed = window.confirm(
+          `⚠️ POTENSI DATA DOBEL TERDETEKSI!\n\nSudah ada ${similar.length} transaksi serupa untuk duta ini:\n${preview}\n\n• Jika transaksi ini sama (mis. sudah masuk otomatis via API LAZ), klik BATAL agar tidak terhitung ganda.\n• Jika memang 2 transaksi/donatur berbeda dengan nominal sama, klik OK untuk tetap menyimpan.`
+        );
+        if (!okProceed) return;
+      }
+    }
+
     setManualSaving(true);
     try {
-      const isEdit = Boolean(editingTrxHash);
       const res = await fetch("/api/admin/transaksi", {
         method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -799,8 +829,16 @@ export function AdminInputClient({
                         )}
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-semibold text-slate-800">
-                          {progMap.get(t.program_id)?.nama || t.jenis_raw}
+                        <div className="font-semibold text-slate-800 flex flex-wrap items-center gap-1.5">
+                          <span>{progMap.get(t.program_id)?.nama || t.jenis_raw}</span>
+                          {(t.catatan || "").includes("[POTENSI-DOBEL]") && (
+                            <span
+                              title="Terdeteksi transaksi manual lain dengan duta, lembaga, nominal, dan tanggal (±1 hari) yang sama. Mohon periksa agar tidak terhitung ganda."
+                              className="inline-flex rounded bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[10px] font-bold text-amber-900"
+                            >
+                              ⚠️ Cek Dobel
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-slate-400">
                           {t.nama_donatur}

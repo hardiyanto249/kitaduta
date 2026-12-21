@@ -334,6 +334,14 @@ func isValidISODate(v string) bool {
 	return err == nil
 }
 
+func harfaDateWindow1Day(isoDate string) (string, string) {
+	t, err := time.Parse("2006-01-02", isoDate)
+	if err != nil {
+		return isoDate, isoDate
+	}
+	return t.AddDate(0, 0, -1).Format("2006-01-02"), t.AddDate(0, 0, 1).Format("2006-01-02")
+}
+
 // SyncHarfaTransactions pulls all pages of /transaksi for [dari, sampai] and atomically reconciles:
 // - Special Duta (Wilayah Banten) -> transaksi_khusus (sumber_data='API_HARFA') + forward new rows to lazmitra.my.id/live
 // - Regular Duta (Daerah) -> rekap_penghimpunan (batch_id='HARFA-SYNC') with Tangerang daerah lookup from data_member
@@ -553,6 +561,23 @@ func (s *Service) SyncHarfaTransactions(ctx context.Context, dari, sampai string
 
 	for _, hash := range specialOrder {
 		sr := specialByHash[hash]
+		// Pengaman B2: tandai [POTENSI-DOBEL] bila ada transaksi non-API_HARFA (mis. input manual)
+		// dengan duta + nominal + tanggal (±1 hari) yang sama, tanpa memblokir data resmi Harfa.
+		winStart, winEnd := harfaDateWindow1Day(sr.tanggal)
+		var manualMatchCount int
+		if err := tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM transaksi_khusus
+			WHERE sumber_data <> $1
+			  AND LOWER(laz_id) = 'harfa'
+			  AND LOWER(kode_wilayah) = LOWER($2)
+			  AND nominal = $3
+			  AND tanggal >= $4 AND tanggal <= $5
+		`, harfaSumberData, sr.kodeWilayah, sr.nominal, winStart, winEnd).Scan(&manualMatchCount); err == nil && manualMatchCount > 0 {
+			if !strings.HasPrefix(sr.catatan, "[POTENSI-DOBEL]") {
+				sr.catatan = security.SanitizeText("[POTENSI-DOBEL] "+sr.catatan, 250)
+			}
+		}
+
 		ex, exists := existingMap[hash]
 		if !exists {
 			tag, err := tx.Exec(ctx, `
@@ -631,6 +656,23 @@ func (s *Service) SyncHarfaTransactions(ctx context.Context, dari, sampai string
 	}
 
 	for _, rr := range regularRows {
+		// Pengaman B2 (Duta Daerah): tandai [POTENSI-DOBEL] bila ada transaksi non-HARFA-SYNC
+		// (mis. input manual / impor CSV) untuk duta + nominal + tanggal (±1 hari) yang sama.
+		winStart, winEnd := harfaDateWindow1Day(rr.tanggal)
+		var manualRekapCount int
+		if err := tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM rekap_penghimpunan
+			WHERE batch_id <> $1
+			  AND LOWER(lembaga_zakat) = 'harfa'
+			  AND LOWER(id_duta_lembaga) = LOWER($2)
+			  AND nominal_terkumpul = $3
+			  AND tanggal_update >= $4 AND tanggal_update <= $5
+		`, harfaRekapBatchID, rr.idDuta, rr.nominal, winStart, winEnd).Scan(&manualRekapCount); err == nil && manualRekapCount > 0 {
+			if !strings.HasPrefix(rr.donatur, "[POTENSI-DOBEL]") {
+				rr.donatur = security.SanitizeText("[POTENSI-DOBEL] "+rr.donatur, 100)
+			}
+		}
+
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO rekap_penghimpunan (
 				tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan,
