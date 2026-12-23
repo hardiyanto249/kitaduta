@@ -21,6 +21,7 @@ func (s *Service) ReadWaConfig(ctx context.Context) model.WaConfig {
 		TplCapaian:        DefaultTplCapaian,
 		TplAktivasi:       DefaultTplAktivasi,
 		TplAkun:           DefaultTplAkun,
+		MasterLembaga:     DefaultMasterLembaga(),
 	}
 
 	rows, err := s.Pool.Query(ctx, `SELECT parameter, nilai FROM pengaturan_sistem`)
@@ -76,6 +77,10 @@ func (s *Service) ReadWaConfig(ctx context.Context) model.WaConfig {
 		case "TPL_WA_AKUN":
 			if val != "" {
 				cfg.TplAkun = val
+			}
+		case "MASTER_LEMBAGA_JSON":
+			if val != "" {
+				cfg.MasterLembaga = NormalizeMasterLembagaList(val)
 			}
 		}
 	}
@@ -145,6 +150,7 @@ type SaveSettingsForm struct {
 	TplCapaian        string                     `json:"tplCapaian"`
 	TplAktivasi       string                     `json:"tplAktivasi"`
 	TplAkun           string                     `json:"tplAkun"`
+	MasterLembaga     *[]model.MasterLembagaItem `json:"masterLembaga,omitempty"`
 }
 
 func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, form SaveSettingsForm) (map[string]any, error) {
@@ -236,6 +242,12 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		}
 	}
 
+	masterLembagaList := NormalizeMasterLembagaList(existing.MasterLembaga)
+	if form.MasterLembaga != nil {
+		masterLembagaList = NormalizeMasterLembagaList(*form.MasterLembaga)
+	}
+	masterLembagaBytes, _ := json.Marshal(masterLembagaList)
+
 	pairs := map[string]string{
 		"PROVIDER":            provider,
 		"API_KEY":             finalApiKey,
@@ -250,6 +262,7 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		"REWARD_MIN_NOMINAL":  strconv.FormatInt(rewardMin, 10),
 		"REWARD_PERSEN":       strconv.FormatFloat(rewardPersen, 'f', -1, 64),
 		"PEMBAGIAN_AKAD_JSON": string(pembagianBytes),
+		"MASTER_LEMBAGA_JSON": string(masterLembagaBytes),
 		"TPL_WA_CAPAIAN":      tplCapaian,
 		"TPL_WA_AKTIVASI":     tplAktivasi,
 		"TPL_WA_AKUN":         tplAkun,

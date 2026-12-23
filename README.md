@@ -37,3 +37,6 @@ Implementasi lokal **Portal Duta Zakat & Admin** (v2.0) yang dimigrasi dari Goog
    - Web Portal: `http://localhost:8080`
    - Health Check: `http://localhost:8080/health`
    - REST API: `http://localhost:8080/api`
+
+## Deployment & Operasional VPS
+Lihat panduan lengkap setup PostgreSQL, build binary, konfigurasi `systemd`/`nginx`, backup harian (`pg_dump` + `uploads/`), serta troubleshooting pada [PANDUAN_DEPLOY_VPS_GO.md](PANDUAN_DEPLOY_VPS_GO.md).

@@ -241,6 +241,7 @@ type SaveDaerahSettingsForm struct {
 	WaProvider       string          `json:"waProvider"`
 	WaApiKey         string          `json:"waApiKey"`
 	WaCustomEndpoint string          `json:"waCustomEndpoint"`
+	WaAktif          *bool           `json:"waAktif,omitempty"`
 	WaTplCapaian     string          `json:"waTplCapaian"`
 	WaTplAkun        string          `json:"waTplAkun"`
 }
@@ -359,16 +360,29 @@ func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, f
 		return nil, err
 	}
 
-	// Also sync WA Gateway table so both views stay unified without overwriting existing aktif toggle (BUG-10)
-	_, err = tx.Exec(ctx, `
-		INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)
-		VALUES ($1, $2, $3, $4, TRUE, NOW())
-		ON CONFLICT (daerah) DO UPDATE SET
-			provider = EXCLUDED.provider,
-			api_key = EXCLUDED.api_key,
-			custom_endpoint = EXCLUDED.custom_endpoint,
-			updated_at = NOW()
-	`, canon, waProv, finalWaKey, waEp)
+	// Sync WA Gateway table; update aktif only when explicitly sent (preserves existing toggle for legacy callers, BUG-10)
+	if form.WaAktif != nil {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)
+			VALUES ($1, $2, $3, $4, $5, NOW())
+			ON CONFLICT (daerah) DO UPDATE SET
+				provider = EXCLUDED.provider,
+				api_key = EXCLUDED.api_key,
+				custom_endpoint = EXCLUDED.custom_endpoint,
+				aktif = EXCLUDED.aktif,
+				updated_at = NOW()
+		`, canon, waProv, finalWaKey, waEp, *form.WaAktif)
+	} else {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO wa_gateway_daerah (daerah, provider, api_key, custom_endpoint, aktif, updated_at)
+			VALUES ($1, $2, $3, $4, TRUE, NOW())
+			ON CONFLICT (daerah) DO UPDATE SET
+				provider = EXCLUDED.provider,
+				api_key = EXCLUDED.api_key,
+				custom_endpoint = EXCLUDED.custom_endpoint,
+				updated_at = NOW()
+		`, canon, waProv, finalWaKey, waEp)
+	}
 	if err != nil {
 		return nil, err
 	}

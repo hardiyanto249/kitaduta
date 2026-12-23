@@ -104,20 +104,26 @@ type PembagianHasil struct {
 	Ringkasan PembagianRingkasan            `json:"ringkasan"`
 }
 
+type MasterLembagaItem struct {
+	Nama     string `json:"nama"`
+	Kategori string `json:"kategori"`
+}
+
 type WaConfig struct {
-	Provider          string `json:"provider"`
-	ApiKey            string `json:"apiKey"`
-	RestApiKey        string `json:"restApiKey"`
-	OutboundApiUrl    string `json:"outboundApiUrl"`
-	OutboundApiKey    string `json:"outboundApiKey"`
-	CustomEndpoint    string `json:"customEndpoint"`
-	UrlPortal         string `json:"urlPortal"`
-	NamaOrganisasi    string `json:"namaOrganisasi"`
-	NamaKetua         string `json:"namaKetua"`
-	IdOrganisasiTetap string `json:"idOrganisasiTetap"`
-	TplCapaian        string `json:"tplCapaian"`
-	TplAktivasi       string `json:"tplAktivasi"`
-	TplAkun           string `json:"tplAkun"`
+	Provider          string              `json:"provider"`
+	ApiKey            string              `json:"apiKey"`
+	RestApiKey        string              `json:"restApiKey"`
+	OutboundApiUrl    string              `json:"outboundApiUrl"`
+	OutboundApiKey    string              `json:"outboundApiKey"`
+	CustomEndpoint    string              `json:"customEndpoint"`
+	UrlPortal         string              `json:"urlPortal"`
+	NamaOrganisasi    string              `json:"namaOrganisasi"`
+	NamaKetua         string              `json:"namaKetua"`
+	IdOrganisasiTetap string              `json:"idOrganisasiTetap"`
+	TplCapaian        string              `json:"tplCapaian"`
+	TplAktivasi       string              `json:"tplAktivasi"`
+	TplAkun           string              `json:"tplAkun"`
+	MasterLembaga     []MasterLembagaItem `json:"masterLembaga"`
 }
 
 type RewardSplitConfig struct {
@@ -146,6 +152,7 @@ type ClientSettings struct {
 	RewardMinNominal  int64                `json:"rewardMinNominal"`
 	RewardPersen      float64              `json:"rewardPersen"`
 	PembagianAkad     map[string]SplitAkad `json:"pembagianAkad"`
+	MasterLembaga     []MasterLembagaItem  `json:"masterLembaga"`
 }
 
 type DaerahSettingInternal struct {
@@ -272,6 +279,7 @@ type AdminDashboardData struct {
 	ActiveScope         string                        `json:"activeScope"`
 	LembagaList         []string                      `json:"lembagaList"`
 	LembagaDetails      []LembagaDetail               `json:"lembagaDetails"`
+	MasterLembaga       []MasterLembagaItem           `json:"masterLembaga"`
 	DaerahList          []string                      `json:"daerahList"`
 	DaerahConfigs       map[string]DaerahConfigClient `json:"daerahConfigs"`
 	TargetDaerahList    []TargetDaerahItem            `json:"targetDaerahList"`

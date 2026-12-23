@@ -545,6 +545,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 		ActiveScope:         activeScope,
 		LembagaList:         lembagaList,
 		LembagaDetails:      lembagaDetails,
+		MasterLembaga:       baseSettings.MasterLembaga,
 		DaerahList:          outDaerahList,
 		DaerahConfigs:       daerahConfigsClient,
 		TargetDaerahList:    targetDaerahList,
@@ -579,6 +580,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 			RewardMinNominal:  rewardSplitCfg.RewardMinNominal,
 			RewardPersen:      rewardSplitCfg.RewardPersen,
 			PembagianAkad:     rewardSplitCfg.PembagianAkad,
+			MasterLembaga:     baseSettings.MasterLembaga,
 		},
 	}, nil
 }

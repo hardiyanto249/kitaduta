@@ -1,12 +1,14 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
 	"time"
 
 	"kitadutazakat/internal/model"
+	"kitadutazakat/internal/security"
 )
 
 const (
@@ -320,6 +322,67 @@ func FormatDateDisplay(raw string) string {
 		return FormatTanggalShort(t)
 	}
 	return s
+}
+
+func DefaultMasterLembaga() []model.MasterLembagaItem {
+	return []model.MasterLembagaItem{
+		{Nama: "BAZNAS", Kategori: "Lembaga Zakat"},
+		{Nama: "LAZ Harfa", Kategori: "Lembaga Zakat"},
+		{Nama: "Dompet Dhuafa Banten", Kategori: "Lembaga Zakat"},
+		{Nama: "Yatim Mandiri", Kategori: "Lembaga Zakat"},
+		{Nama: "Human Initiative", Kategori: "Lembaga Kemanusiaan"},
+	}
+}
+
+func NormalizeMasterLembagaList(raw any) []model.MasterLembagaItem {
+	var arr []any
+	switch v := raw.(type) {
+	case []model.MasterLembagaItem:
+		arr = make([]any, 0, len(v))
+		for _, it := range v {
+			arr = append(arr, map[string]any{"nama": it.Nama, "kategori": it.Kategori})
+		}
+	case []any:
+		arr = v
+	case string:
+		trimmed := strings.TrimSpace(v)
+		if trimmed == "" {
+			return DefaultMasterLembaga()
+		}
+		if err := json.Unmarshal([]byte(trimmed), &arr); err != nil {
+			return DefaultMasterLembaga()
+		}
+	default:
+		return DefaultMasterLembaga()
+	}
+
+	seen := make(map[string]bool)
+	result := make([]model.MasterLembagaItem, 0, len(arr))
+	for _, el := range arr {
+		nama := ""
+		kategori := "Lembaga Zakat"
+		switch item := el.(type) {
+		case string:
+			nama = security.SanitizeText(item, 100)
+		case map[string]any:
+			if n, ok := item["nama"].(string); ok {
+				nama = security.SanitizeText(n, 100)
+			}
+			if k, ok := item["kategori"].(string); ok && strings.Contains(strings.ToLower(k), "kemanusiaan") {
+				kategori = "Lembaga Kemanusiaan"
+			}
+		}
+		if nama == "" {
+			continue
+		}
+		low := strings.ToLower(nama)
+		if seen[low] {
+			continue
+		}
+		seen[low] = true
+		result = append(result, model.MasterLembagaItem{Nama: nama, Kategori: kategori})
+	}
+	return result
 }
 
 func BuildRincianAkadText(pj map[string]int64) string {

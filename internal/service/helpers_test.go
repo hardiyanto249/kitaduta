@@ -68,3 +68,27 @@ func TestJenisConfigsAndVisibility(t *testing.T) {
 		t.Fatalf("unexpected slug: %s", got)
 	}
 }
+
+func TestNormalizeMasterLembagaList(t *testing.T) {
+	// Empty/invalid falls back to defaults
+	def := NormalizeMasterLembagaList("")
+	if len(def) < 5 {
+		t.Fatalf("expected default master lembaga list, got %d", len(def))
+	}
+
+	// Deduplicates case-insensitively and normalizes kategori
+	rawJSON := `[{"nama":"BAZNAS","kategori":"Lembaga Zakat"},{"nama":"baznas","kategori":"Lembaga Kemanusiaan"},{"nama":"Human Initiative","kategori":"lembaga kemanusiaan"},{"nama":"  "},{"nama":"LAZ Harfa","kategori":"lainnya"}]`
+	got := NormalizeMasterLembagaList(rawJSON)
+	if len(got) != 3 {
+		t.Fatalf("expected 3 deduplicated items, got %d: %+v", len(got), got)
+	}
+	if got[0].Nama != "BAZNAS" || got[0].Kategori != "Lembaga Zakat" {
+		t.Fatalf("unexpected item 0: %+v", got[0])
+	}
+	if got[1].Nama != "Human Initiative" || got[1].Kategori != "Lembaga Kemanusiaan" {
+		t.Fatalf("unexpected item 1: %+v", got[1])
+	}
+	if got[2].Nama != "LAZ Harfa" || got[2].Kategori != "Lembaga Zakat" {
+		t.Fatalf("unexpected item 2: %+v", got[2])
+	}
+}

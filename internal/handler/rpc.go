@@ -136,7 +136,13 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		var rows []service.MemberForm
 		if rows, err = decodeArg[[]service.MemberForm](args, 2); err == nil {
 			defaultDaerah, _ := decodeArg[string](args, 3)
-			res, err = h.Svc.ImportMembersBatch(ctx, token, defaultLembaga, rows, defaultDaerah)
+			autoCalcTarget := true
+			if len(args) > 4 && len(args[4]) > 0 && string(args[4]) != "null" {
+				if parsedBool, bErr := decodeArg[bool](args, 4); bErr == nil {
+					autoCalcTarget = parsedBool
+				}
+			}
+			res, err = h.Svc.ImportMembersBatch(ctx, token, defaultLembaga, rows, defaultDaerah, autoCalcTarget)
 		}
 
 	case "updateMember":

@@ -96,15 +96,16 @@ func (s *Service) AddMember(ctx context.Context, sessionToken string, form Membe
 	return map[string]any{"success": true, "adminData": adminData}, nil
 }
 
-func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultLembaga string, rows []MemberForm, optionalDaerah ...string) (map[string]any, error) {
+func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultLembaga string, rows []MemberForm, defaultDaerah string, autoCalcTargetOpt ...bool) (map[string]any, error) {
 	sess, err := s.Sessions.RequireAdmin(ctx, sessionToken)
 	if err != nil {
 		return nil, err
 	}
 	scopeDaerah := sess.ScopedDaerah()
-	reqDaerah := ""
-	if len(optionalDaerah) > 0 {
-		reqDaerah = strings.TrimSpace(optionalDaerah[0])
+	reqDaerah := strings.TrimSpace(defaultDaerah)
+	autoCalcTarget := true
+	if len(autoCalcTargetOpt) > 0 {
+		autoCalcTarget = autoCalcTargetOpt[0]
 	}
 	fallbackDaerah := ""
 	if scopeDaerah != "" {
@@ -121,6 +122,7 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 	}
 
 	sysCfg := s.ReadWaConfig(ctx)
+	_, targetDaerahMap := s.ReadTargetDaerahConfigs(ctx)
 	fixedOrgId := sysCfg.IdOrganisasiTetap
 	if fixedOrgId == "" {
 		fixedOrgId = "ORG-ZAKAT"
@@ -129,19 +131,26 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 
 	existingWa := make(map[string]bool)
 	existingDutaKey := make(map[string]bool)
+	memberCountByPair := make(map[string]int64)
 
-	mRows, err := s.Pool.Query(ctx, `SELECT no_wa_norm, lembaga_zakat, id_duta_lembaga FROM data_member`)
+	mRows, err := s.Pool.Query(ctx, `SELECT no_wa_norm, lembaga_zakat, id_duta_lembaga, COALESCE(daerah, '') FROM data_member`)
 	if err != nil {
 		return nil, err
 	}
 	for mRows.Next() {
-		var wa, lbg, idDuta string
-		if err := mRows.Scan(&wa, &lbg, &idDuta); err == nil {
+		var wa, lbg, idDuta, rawDaerah string
+		if err := mRows.Scan(&wa, &lbg, &idDuta, &rawDaerah); err == nil {
 			if wa != "" {
 				existingWa[wa] = true
 			}
-			if lbg != "" && idDuta != "" {
-				existingDutaKey[strings.ToLower(strings.TrimSpace(lbg))+"|"+strings.ToLower(strings.TrimSpace(idDuta))] = true
+			lbgKey := strings.ToLower(strings.TrimSpace(lbg))
+			if lbgKey != "" && idDuta != "" {
+				existingDutaKey[lbgKey+"|"+strings.ToLower(strings.TrimSpace(idDuta))] = true
+			}
+			if lbgKey != "" {
+				canonD := CanonicalDaerah(rawDaerah)
+				pairKey := strings.ToLower(canonD) + "|" + lbgKey
+				memberCountByPair[pairKey]++
 			}
 		}
 	}
@@ -153,6 +162,12 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 	}
 	defer tx.Rollback(ctx)
 
+	type pairInfo struct {
+		daerah  string
+		lembaga string
+	}
+	affectedPairs := make(map[string]pairInfo)
+	updatedTargets := make([]map[string]any, 0)
 	importedCount := 0
 	skippedDuplicate := 0
 
@@ -174,10 +189,6 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 		if idOrg == "" {
 			idOrg = fixedOrgId
 		}
-		target := int64(r.Target)
-		if target < 0 {
-			target = 0
-		}
 
 		if nama == "" || !security.IsValidIndoWa(cleanWa) || lembaga == "" || idDuta == "" {
 			continue
@@ -198,6 +209,11 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 			daerah = fallbackDaerah
 		}
 
+		target := int64(r.Target)
+		if target <= 0 {
+			target = ResolveMemberTarget(targetDaerahMap, daerah, 7000000)
+		}
+
 		_, err := tx.Exec(ctx, `
 			INSERT INTO data_member (id_organisasi, nama_lengkap, no_wa, no_wa_norm, pin_hash, lembaga_zakat, id_duta_lembaga, daerah, target_pribadi)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -206,6 +222,48 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 			return nil, err
 		}
 		importedCount++
+
+		pairKey := strings.ToLower(daerah) + "|" + strings.ToLower(lembaga)
+		memberCountByPair[pairKey]++
+		affectedPairs[pairKey] = pairInfo{daerah: daerah, lembaga: lembaga}
+	}
+
+	if autoCalcTarget && len(affectedPairs) > 0 {
+		for pairKey, info := range affectedPairs {
+			memberCount := memberCountByPair[pairKey]
+			targetPerDuta := ResolveMemberTarget(targetDaerahMap, info.daerah, 7000000)
+			targetKolektif := memberCount * targetPerDuta
+
+			var existingID int64
+			err := tx.QueryRow(ctx, `
+				SELECT id FROM target_lembaga
+				WHERE LOWER(COALESCE(daerah, '')) = LOWER($1) AND LOWER(lembaga_zakat) = LOWER($2)
+				LIMIT 1
+			`, info.daerah, info.lembaga).Scan(&existingID)
+			if err == nil && existingID > 0 {
+				if _, err := tx.Exec(ctx, `UPDATE target_lembaga SET target_kolektif = $1 WHERE id = $2`, targetKolektif, existingID); err != nil {
+					return nil, err
+				}
+			} else {
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO target_lembaga (lembaga_zakat, daerah, target_kolektif, template_piagam_path)
+					VALUES ($1, $2, $3, $4)
+				`, info.lembaga, info.daerah, targetKolektif, "-"); err != nil {
+					return nil, err
+				}
+			}
+			scopeLabel := info.daerah
+			if scopeLabel == "" {
+				scopeLabel = "Global"
+			}
+			updatedTargets = append(updatedTargets, map[string]any{
+				"daerah":         scopeLabel,
+				"lembaga":        info.lembaga,
+				"memberCount":    memberCount,
+				"targetPerDuta":  targetPerDuta,
+				"targetKolektif": targetKolektif,
+			})
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -220,6 +278,7 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 		"success":          true,
 		"importedCount":    importedCount,
 		"skippedDuplicate": skippedDuplicate,
+		"updatedTargets":   updatedTargets,
 		"adminData":        adminData,
 	}, nil
 }
