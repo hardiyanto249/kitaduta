@@ -1424,76 +1424,76 @@
           <!-- TAB 5: PENGATURAN SISTEM, REWARD, PEMBAGIAN AKAD, WHATSAPP & MULTI-ADMIN -->
           <div id="admin-tab-settings" class="hidden space-y-6">
             <!-- PENGATURAN GRANULAR PER DAERAH: REWARD, CEKLIS AKAD, OUTBOUND API HAK DAERAH, WA GATEWAY & TEMPLATE -->
-            <form id="daerah-settings-form" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <form id="daerah-settings-form" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-base font-bold">🏛️ Pengaturan Daerah: Reward, Outbound API &amp; WhatsApp Gateway</h3>
-                  <p class="text-xs text-indigo-100 mt-0.5">Masing-masing Kabupaten/Kota mengatur syarat &amp; ceklis akad reward, Outbound REST API Hak Daerah, serta WA Gateway &amp; Template pesan sendiri.</p>
+                  <h3 class="text-sm font-bold text-slate-900">Pengaturan Daerah: Reward, Outbound API &amp; WhatsApp Gateway</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Konfigurasi syarat reward, Outbound REST API Hak Daerah, serta API Key &amp; template pesan WhatsApp per Kabupaten/Kota.</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <select id="daerah-cfg-selector" onchange="loadDaerahConfigIntoForm(this.value)"
-                    class="text-xs font-semibold bg-white text-indigo-950 px-3 py-2 rounded-xl outline-none shadow-xs">
+                    class="text-xs font-semibold bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 rounded-lg outline-none focus:border-emerald-500">
                   </select>
                 </div>
               </div>
 
-              <div class="p-6 space-y-6">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="p-4 sm:p-6 space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                   <!-- 1. Syarat & Checklist Reward Duta -->
-                  <div class="space-y-4 bg-indigo-50/40 p-5 rounded-xl border border-indigo-100">
-                    <h4 class="text-sm font-bold text-indigo-950">1. Syarat &amp; Ketentuan Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
-                    <div class="grid grid-cols-2 gap-3">
+                  <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Syarat Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Minimum Penghimpunan (Rp)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Minimum Penghimpunan (Rp)</label>
                         <input type="number" id="daerah-rewardMin" min="0" step="100000" required
-                          class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold">
+                          class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-semibold">
                       </div>
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Persentase Reward (%)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Persentase Reward (%)</label>
                         <input type="number" id="daerah-rewardPersen" min="0" max="100" step="0.5" required
-                          class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold text-indigo-700">
+                          class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-semibold text-emerald-700">
                       </div>
                     </div>
                     <div>
                       <div class="flex items-center justify-between mb-2">
-                        <label class="block text-xs font-semibold text-gray-700">Cakupan Jenis Penghimpunan yang Dihitung Reward:</label>
-                        <button type="button" onclick="toggleAllRewardJenis(true)" class="text-[11px] font-semibold text-indigo-600 hover:underline">Pilih Semua</button>
+                        <label class="block text-xs font-semibold text-slate-700">Akad yang Dihitung Reward</label>
+                        <button type="button" onclick="toggleAllRewardJenis(true)" class="text-[11px] font-semibold text-emerald-700 hover:underline">Pilih Semua</button>
                       </div>
                       <div id="daerah-reward-jenis-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-                      <p class="text-[11px] text-gray-500 mt-2">
-                        Reward diberikan hanya jika total akumulasi dari <strong>jenis yang dicentang</strong> mencapai nominal minimum di atas.
+                      <p class="text-[11px] text-slate-500 mt-2">
+                        Reward aktif jika akumulasi dari akad yang dicentang mencapai batas minimum.
                       </p>
                     </div>
                   </div>
 
                   <!-- 2. REST API Outbound — Kirim Dana Hak Daerah -->
-                  <div class="space-y-4 bg-sky-50/50 p-5 rounded-xl border border-sky-200/80">
-                    <h4 class="text-sm font-bold text-sky-950">2. REST API Outbound — Kirim Dana Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
+                  <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. REST API Outbound — Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">URL Endpoint Aplikasi Tujuan (HTTP POST JSON)</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">URL Endpoint Aplikasi Tujuan (HTTP POST JSON)</label>
                       <input type="url" id="daerah-outboundUrl" placeholder="https://aplikasi-lain.example.com/api/hak-daerah"
-                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-sky-500 font-mono">
-                      <p class="text-[11px] text-gray-500 mt-1">Setiap ada input/impor penghimpunan di wilayah ini, nominal <strong>Hak Daerah</strong> akan otomatis dikirim ke URL ini.</p>
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-slate-500 mt-1">Setiap ada input/impor penghimpunan di wilayah ini, nominal <strong>Hak Daerah</strong> akan otomatis dikirim ke URL ini.</p>
                     </div>
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">API Key / Bearer Token Aplikasi Tujuan <span class="font-normal text-gray-400">(Opsional)</span></label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">API Key / Bearer Token Aplikasi Tujuan <span class="font-normal text-slate-400">(Opsional)</span></label>
                       <input type="password" id="daerah-outboundKey" autocomplete="new-password"
                         placeholder="Kosongkan jika tidak ingin mengubah token..."
-                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-sky-500 font-mono">
-                      <p id="daerah-outbound-key-status" class="text-[11px] text-gray-500 mt-1"></p>
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p id="daerah-outbound-key-status" class="text-[11px] text-slate-500 mt-1"></p>
                     </div>
                     <label class="inline-flex items-center space-x-2 cursor-pointer">
-                      <input type="checkbox" id="daerah-outboundAuto" checked class="w-4 h-4 text-sky-600 rounded border-gray-300">
-                      <span class="text-xs font-semibold text-sky-900">Otomatis kirim data Hak Daerah saat ada penghimpunan baru</span>
+                      <input type="checkbox" id="daerah-outboundAuto" checked class="w-4 h-4 accent-emerald-600 rounded border-slate-300">
+                      <span class="text-xs font-semibold text-slate-700">Otomatis kirim data Hak Daerah saat ada penghimpunan baru</span>
                     </label>
                     <div class="pt-2 flex flex-wrap gap-2">
                       <button type="button" onclick="handleTestOutboundApi()" id="btn-test-outbound"
-                        class="px-3.5 py-2 text-xs font-semibold bg-white hover:bg-gray-50 text-sky-800 border border-sky-300 rounded-xl transition">
-                        🔌 Tes Koneksi API Tujuan
+                        class="px-3.5 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg transition">
+                        Tes Koneksi API
                       </button>
                       <button type="button" onclick="handleSyncHakDaerahNow()" id="btn-sync-outbound"
-                        class="px-3.5 py-2 text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white rounded-xl transition">
-                        🚀 Sinkronkan Hak Daerah Sekarang
+                        class="px-3.5 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
+                        Sinkronkan Hak Daerah Sekarang
                       </button>
                     </div>
                     <div id="outbound-sync-feedback" class="hidden text-xs p-2.5 rounded-lg border"></div>
@@ -1501,20 +1501,20 @@
                 </div>
 
                 <!-- 3 & 4. WA Gateway & Template Pesan WA Per Daerah -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-gray-200">
-                  <div class="lg:col-span-5 space-y-4 bg-emerald-50/40 p-5 rounded-xl border border-emerald-200/80">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+                  <div class="lg:col-span-5 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div>
-                      <h4 class="text-sm font-bold text-emerald-950">3. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
-                      <p class="text-[11px] text-emerald-800 mt-0.5">Notifikasi, blast, dan reset PIN member wilayah ini otomatis memakai WA Gateway ini (fallback ke WA Global bila kosong/nonaktif).</p>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
+                      <p class="text-[11px] text-slate-500 mt-0.5">Digunakan untuk notifikasi capaian, blast &amp; reset PIN duta di wilayah ini (fallback ke WA Global bila kosong/nonaktif).</p>
                     </div>
-                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-2 rounded-xl border border-emerald-200/80">
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-2 rounded-lg border border-slate-200">
                       <input type="checkbox" id="daerah-waAktif" checked class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
-                      <span class="text-xs font-semibold text-emerald-900">Aktifkan WA Gateway khusus wilayah ini</span>
+                      <span class="text-xs font-semibold text-slate-700">Aktifkan WA Gateway khusus wilayah ini</span>
                     </label>
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Provider WhatsApp Gateway</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Provider WhatsApp Gateway</label>
                       <select id="daerah-waProvider" onchange="updateDaerahWaEndpointPlaceholder()"
-                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-emerald-500">
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white outline-none focus:border-emerald-500">
                         <option value="starsender">StarSender (api.starsender.online)</option>
                         <option value="fonnte">Fonnte (api.fonnte.com)</option>
                         <option value="onesender">OneSender (sender.api-wa.my.id)</option>
@@ -1522,65 +1522,65 @@
                       </select>
                     </div>
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">API Key / Device Token WA Daerah</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">API Key / Device Token WA Daerah</label>
                       <input type="password" id="daerah-waApiKey" autocomplete="new-password"
                         placeholder="Masukkan API Key WA khusus wilayah ini..."
-                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
                       <p id="daerah-wa-key-status" class="text-[11px] mt-1 rounded-lg px-2.5 py-1.5 border"></p>
                     </div>
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Custom Endpoint URL WA <span class="font-normal text-gray-400">(Opsional)</span></label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Endpoint URL WA <span class="font-normal text-slate-400">(Opsional)</span></label>
                       <input type="url" id="daerah-waCustomEndpoint" placeholder="Kosongkan untuk memakai URL default provider"
-                        class="w-full px-3.5 py-2 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
-                      <p class="text-[11px] text-gray-500 mt-1" id="daerah-wa-endpoint-hint"></p>
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-slate-500 mt-1" id="daerah-wa-endpoint-hint"></p>
                     </div>
-                    <div class="pt-2 border-t border-emerald-200/70">
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Uji Coba Kirim WA Gateway Wilayah Ini</label>
-                      <div class="flex gap-2">
+                    <div class="pt-2 border-t border-slate-200">
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Uji Coba Kirim WA Gateway</label>
+                      <div class="flex flex-col sm:flex-row gap-2">
                         <input type="text" id="daerah-test-wa-number" placeholder="081234567890"
-                          class="flex-1 px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                          class="flex-1 px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                         <button type="button" onclick="handleTestDaerahWaFromForm()" id="btn-test-daerah-wa-form"
-                          class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition whitespace-nowrap">
+                          class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition whitespace-nowrap">
                           Kirim Tes WA
                         </button>
                       </div>
                     </div>
                   </div>
 
-                  <div class="lg:col-span-7 space-y-4 bg-teal-50/40 p-5 rounded-xl border border-teal-200/80">
+                  <div class="lg:col-span-7 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h4 class="text-sm font-bold text-teal-950">4. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
-                        <p class="text-[11px] text-teal-800">Sesuaikan redaksi pesan WhatsApp khusus untuk wilayah ini.</p>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
+                        <p class="text-[11px] text-slate-500">Sesuaikan redaksi pesan WhatsApp khusus untuk wilayah ini.</p>
                       </div>
                       <button type="button" onclick="resetDaerahWaTemplatesToDefault()"
-                        class="text-xs font-semibold text-teal-900 bg-white hover:bg-teal-50 border border-teal-300 px-3 py-1.5 rounded-xl transition self-start sm:self-center">
-                        ↺ Kembalikan Redaksi Bawaan
+                        class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-lg transition self-start sm:self-center">
+                        Reset Bawaan
                       </button>
                     </div>
-                    <div class="bg-white border border-teal-200 rounded-xl p-2.5 text-[11px] text-teal-900 leading-relaxed">
-                      <strong>Variabel:</strong>
+                    <div class="bg-white border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-600 leading-relaxed">
+                      <strong class="text-slate-800">Variabel:</strong>
                       <code>{nama}</code>, <code>{tanggal}</code>, <code>{kab_kota}</code>, <code>{daerah}</code>, <code>{lembaga}</code>, <code>{id_duta}</code>, <code>{id_org}</code>, <code>{no_wa}</code>, <code>{terkumpul}</code>, <code>{target}</code>, <code>{persen}</code>, <code>{sisa}</code>, <code>{info_reward}</code>, <code>{rincian_akad}</code>, <code>{total_global}</code>, <code>{url_portal}</code>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">1. Pesan Update Capaian Penghimpunan</label>
-                        <textarea id="daerah-tplCapaian" rows="8"
-                          class="w-full p-3 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500 font-mono leading-relaxed"></textarea>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">1. Update Capaian Penghimpunan</label>
+                        <textarea id="daerah-tplCapaian" rows="9"
+                          class="w-full p-3 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
                       </div>
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">2. Pesan Info Akun Login Member</label>
-                        <textarea id="daerah-tplAkun" rows="8"
-                          class="w-full p-3 text-xs bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500 font-mono leading-relaxed"></textarea>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">2. Info Akun Login Member</label>
+                        <textarea id="daerah-tplAkun" rows="9"
+                          class="w-full p-3 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div class="flex justify-end pt-2 border-t border-gray-100">
+                <div class="flex justify-end pt-4 border-t border-slate-200">
                   <button type="submit" id="btn-save-daerah-settings"
-                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-2.5 px-6 rounded-xl shadow-sm transition">
-                    Simpan Seluruh Pengaturan Daerah
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2.5 px-5 rounded-lg transition">
+                    Simpan Pengaturan Daerah
                   </button>
                 </div>
               </div>
@@ -1588,252 +1588,215 @@
 
             <form id="settings-form" class="space-y-6">
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Kartu Integrasi WhatsApp Gateway Global (Fallback Provinsi) -->
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                  <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-green-700 text-white">
-                    <h3 class="text-base font-bold">💬 WhatsApp Gateway Global (Fallback Provinsi)</h3>
-                    <p class="text-xs text-emerald-100 mt-0.5">Digunakan otomatis jika WA Gateway Daerah belum diisi/nonaktif, sekaligus menyimpan REST API Key. Mendukung StarSender, Fonnte, OneSender, dan Wablas.</p>
+                <!-- Kartu Integrasi REST API (Khusus Super Admin) -->
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+                  <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">Integrasi REST API (Khusus Super Admin)</h3>
+                      <p class="text-xs text-slate-500 mt-0.5">Kelola API Key Inbound &amp; fallback pengiriman Dana Hak Daerah (Outbound) tingkat provinsi.</p>
+                    </div>
+                    <button type="submit" id="btn-save-api-settings"
+                      class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                      Simpan Pengaturan API
+                    </button>
                   </div>
 
-                  <div class="p-6 space-y-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Provider WhatsApp Gateway</label>
-                      <select id="set-provider" onchange="updateEndpointPlaceholder()"
-                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 bg-white outline-none focus:border-emerald-500">
-                        <option value="starsender">StarSender (api.starsender.online)</option>
-                        <option value="fonnte">Fonnte (api.fonnte.com)</option>
-                        <option value="onesender">OneSender (sender.api-wa.my.id)</option>
-                        <option value="wablas">Wablas / Wablast (wablas.com)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <!-- [FIX K-03] Tombol "Lihat" dihapus. API Key WA Gateway tidak pernah dikirim ke DOM. -->
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">API Key / Device Token <span class="font-normal text-gray-400">(WhatsApp Gateway)</span></label>
-                      <div class="relative">
-                        <input type="password" id="set-apiKey"
-                          placeholder="Kosongkan jika tidak ingin mengubah API Key..."
-                          autocomplete="new-password"
-                          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
-                      </div>
-                      <p class="text-[11px] text-amber-700 mt-1 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                        🔒 API Key WA Gateway tersimpan aman di server. Isi <strong>hanya jika ingin mengganti</strong>. Kosongkan untuk mempertahankan.
-                      </p>
-                    </div>
-
-                    <!-- [PISAH KEY] REST API Key terpisah dari WA Gateway -->
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">REST API Key <span class="font-normal text-gray-400">(Integrasi Sistem Pihak Ketiga)</span></label>
-                      <div class="relative">
+                  <div class="p-4 sm:p-6 space-y-4 flex-1">
+                    <div class="space-y-2">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">1. Inbound — Terima Data Donasi Masuk</p>
+                      <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">REST API Key Inbound <span class="font-normal text-slate-400">(Integrasi Sistem Pihak Ketiga)</span></label>
                         <input type="password" id="set-restApiKey"
                           placeholder="Kosongkan jika tidak ingin mengubah REST API Key..."
                           autocomplete="new-password"
-                          class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                          class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                        <p id="rest-api-key-hint" class="text-[11px] mt-1.5 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 text-blue-700">
+                          Digunakan oleh sistem mitra untuk mengakses REST API portal. Berbeda dengan API Key WhatsApp Gateway.
+                        </p>
                       </div>
-                      <p id="rest-api-key-hint" class="text-[11px] mt-1 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 text-blue-700">
-                        🔌 Digunakan oleh sistem mitra untuk mengakses REST API portal. <strong>Berbeda</strong> dengan API Key WhatsApp Gateway di atas.
-                      </p>
                     </div>
 
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Custom Endpoint URL <span class="font-normal text-gray-400">(Opsional)</span></label>
-                      <input type="url" id="set-customEndpoint" placeholder="Kosongkan untuk memakai URL default provider"
-                        class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
-                      <p class="text-[11px] text-gray-400 mt-1" id="endpoint-hint">Wajib diisi jika menggunakan domain server Wablas/OneSender khusus.</p>
-                    </div>
-
-                    <div class="pt-2 border-t border-gray-100 space-y-3">
-                      <p class="text-xs font-bold text-slate-800">🔌 Fallback Outbound REST API Global (Provinsi)</p>
+                    <div class="pt-3 border-t border-slate-200 space-y-3">
+                      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">2. Outbound — Fallback Global Provinsi</p>
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">URL Outbound Default Provinsi <span class="font-normal text-gray-400">(Jika URL Daerah kosong)</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">URL Outbound Default Provinsi <span class="font-normal text-slate-400">(Jika URL Daerah kosong)</span></label>
                         <input type="url" id="set-outboundApiUrl" placeholder="https://aplikasi-pusat.example.com/api/hak-daerah"
-                          class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
+                          class="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
                       </div>
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Token Outbound Default Provinsi <span class="font-normal text-gray-400">(Opsional)</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Token Outbound Default Provinsi <span class="font-normal text-slate-400">(Opsional)</span></label>
                         <input type="password" id="set-outboundApiKey" autocomplete="new-password" placeholder="Kosongkan jika tidak ingin mengubah..."
-                          class="w-full px-3.5 py-2 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono">
-                      </div>
-                      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-1">
-                        <p class="font-bold text-slate-900">Ringkasan Endpoint REST API:</p>
-                        <p>• <strong>GET</strong> <code>/api?action=getHakDaerah&amp;api_key=...&amp;kab_kota=...</code></p>
-                        <p>• <strong>GET</strong> <code>/api?action=getStats&amp;api_key=...</code> &amp; <code>getMember</code></p>
-                        <p>• <strong>POST</strong> <code>/api</code> (<code>addPenghimpunan</code>, <code>addPenghimpunanBatch</code>, <code>inputTransaksi</code>)</p>
-                        <p>• <strong>Outbound POST</strong>: <code>action: "receiveHakDaerah"</code> ke URL aplikasi tujuan.</p>
+                          class="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
                       </div>
                     </div>
 
-                    <div class="pt-2 border-t border-gray-100">
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Uji Coba Pengiriman Pesan</label>
-                      <div class="flex gap-2">
-                        <input type="text" id="test-wa-number" placeholder="081234567890"
-                          class="flex-1 px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
-                        <button type="button" onclick="handleTestWa()" id="btn-test-wa"
-                          class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition whitespace-nowrap">
-                          Kirim Tes WA
-                        </button>
-                      </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-700 space-y-1">
+                      <p class="font-bold text-slate-900">Ringkasan Endpoint REST API:</p>
+                      <p>• <strong>GET</strong> <code>/api?action=getHakDaerah&amp;api_key=...&amp;kab_kota=...</code></p>
+                      <p>• <strong>GET</strong> <code>/api?action=getStats&amp;api_key=...</code> &amp; <code>getMember</code></p>
+                      <p>• <strong>POST</strong> <code>/api</code> (<code>addPenghimpunan</code>, <code>addPenghimpunanBatch</code>, <code>inputTransaksi</code>)</p>
+                      <p>• <strong>Outbound POST</strong>: <code>action: "receiveHakDaerah"</code> ke URL aplikasi tujuan.</p>
                     </div>
                   </div>
                 </div>
 
-                <!-- Kartu Identitas Organisasi & Aturan Reward -->
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
-                  <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-700 text-white">
-                    <h3 class="text-base font-bold">🏢 Identitas Organisasi & Aturan Reward Duta</h3>
-                    <p class="text-xs text-indigo-100 mt-0.5">Atur identitas kolaborasi, ID organisasi tetap, serta syarat minimum dan persentase reward duta.</p>
+                <!-- Kartu Identitas Organisasi -->
+                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
+                  <div class="px-4 sm:px-6 py-4 border-b border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-900">Identitas Organisasi</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Identitas E-Piagam, ID organisasi tetap, serta URL publik portal.</p>
                   </div>
 
-                  <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+                  <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Organisasi Mitra Kolaborasi</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Organisasi Mitra Kolaborasi</label>
                       <input type="text" id="set-namaOrganisasi" required placeholder="Contoh: YAYASAN SINERGI ZAKAT NUSANTARA"
-                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500">
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                     </div>
 
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Pimpinan / Koordinator</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pimpinan / Koordinator</label>
                       <input type="text" id="set-namaKetua" required placeholder="Contoh: H. Ahmad Syafi'i, Lc."
-                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500">
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                     </div>
 
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">ID Organisasi Tetap (Seragam Satu Organisasi)</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">ID Organisasi Tetap (Seragam Satu Organisasi)</label>
                       <input type="text" id="set-idOrganisasiTetap" required placeholder="Contoh: ORG-ZAKAT"
-                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-mono">
-                      <p class="text-[11px] text-gray-400 mt-1">Otomatis terisi pada kolom ID Organisasi saat menyetujui pendaftar duta baru.</p>
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-slate-400 mt-1">Otomatis terisi pada kolom ID Organisasi saat menyetujui pendaftar duta baru.</p>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-2 gap-3 hidden">
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Syarat Minimum Reward (Rp)</label>
-                        <input type="number" id="set-rewardMin" min="0" step="100000" required
-                          class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Syarat Minimum Reward (Rp)</label>
+                        <input type="number" id="set-rewardMin" min="0" step="100000" disabled
+                          class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-semibold">
                       </div>
                       <div>
-                        <label class="block text-xs font-semibold text-gray-700 mb-1">Persentase Reward (%)</label>
-                        <input type="number" id="set-rewardPersen" min="0" max="100" step="0.5" required
-                          class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-semibold text-indigo-700">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Persentase Reward (%)</label>
+                        <input type="number" id="set-rewardPersen" min="0" max="100" step="0.5" disabled
+                          class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-semibold text-emerald-700">
                       </div>
                     </div>
 
                     <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">URL Publik Web App Portal</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">URL Publik Web App Portal</label>
                       <input type="url" id="set-urlPortal" placeholder="https://script.google.com/macros/s/..."
-                        class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-indigo-500 font-mono text-xs">
+                        class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono text-xs">
                     </div>
                   </div>
                 </div>
               </div>
 
               <!-- MASTER DAFTAR LEMBAGA ZAKAT & KEMANUSIAAN (DROPDOWN MITRA LEMBAGA) -->
-              <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="px-6 py-4 bg-gradient-to-r from-teal-700 to-cyan-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 class="text-base font-bold">🏛️ Daftar Master Lembaga Zakat &amp; Kemanusiaan</h3>
-                    <p class="text-xs text-teal-100 mt-0.5">Kelola daftar master lembaga di sini agar otomatis tampil sebagai <strong>dropdown</strong> saat menambah/mengedit Mitra Lembaga di seluruh daerah (mencegah salah ketik/duplikasi).</p>
+                    <h3 class="text-sm font-bold text-slate-900">Daftar Master Lembaga Zakat &amp; Kemanusiaan</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Atur daftar master lembaga di sini agar otomatis tampil sebagai <strong>dropdown</strong> saat menambah/mengedit Mitra Lembaga di seluruh daerah.</p>
                   </div>
                   <button type="submit" id="btn-save-master-lembaga"
-                    class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold py-2 px-4 rounded-xl shadow-sm transition self-start sm:self-center whitespace-nowrap">
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2 px-4 rounded-lg transition self-start sm:self-center whitespace-nowrap">
                     Simpan Daftar Lembaga
                   </button>
                 </div>
-                <div class="p-6 space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div class="p-4 sm:p-6 space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-lg border border-slate-200">
                     <div class="sm:col-span-6">
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lembaga</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lembaga</label>
                       <input type="text" id="ml-nama" maxlength="100" placeholder="Contoh: BAZNAS, LAZ Harfa, Human Initiative"
                         onkeydown="if(event.key==='Enter'){event.preventDefault();addMasterLembagaItem();}"
-                        class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500">
+                        class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                     </div>
                     <div class="sm:col-span-4">
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">Kategori</label>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
                       <select id="ml-kategori"
-                        class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500">
+                        class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                         <option value="Lembaga Zakat">Lembaga Zakat</option>
                         <option value="Lembaga Kemanusiaan">Lembaga Kemanusiaan</option>
                       </select>
                     </div>
                     <div class="sm:col-span-2">
                       <button type="button" onclick="addMasterLembagaItem()"
-                        class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition whitespace-nowrap">
-                        + Tambah
+                        class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 px-4 rounded-lg transition whitespace-nowrap">
+                        Tambah
                       </button>
                     </div>
                   </div>
-                  <p id="master-lembaga-dirty-note" class="hidden text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2">
+                  <p id="master-lembaga-dirty-note" class="hidden text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2">
                     Ada perubahan yang belum disimpan. Klik tombol <strong>Simpan Daftar Lembaga</strong> agar pilihan dropdown di seluruh daerah diperbarui.
                   </p>
-                  <div id="master-lembaga-list" class="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
+                  <div id="master-lembaga-list" class="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden"></div>
                 </div>
               </div>
 
               <!-- PENGATURAN JENIS PENGHIMPUNAN, VISIBILITY TARGET & MATRIKS PEMBAGIAN HASIL -->
-              <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="px-6 py-4 bg-gradient-to-r from-sky-700 to-blue-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 class="text-base font-bold">📐 Pengaturan Jenis Penghimpunan & Matriks Pembagian</h3>
-                    <p class="text-xs text-sky-100 mt-0.5">Kelola jenis akad (sinkron ke <strong>KitaDuta</strong> &amp; <strong>lazmitra.my.id</strong>). Jenis yang dicentang <strong>Visible</strong> akan tampil &amp; dihitung dalam pencapaian target, reward, leaderboard, dan bagi hasil.</p>
+                    <h3 class="text-sm font-bold text-slate-900">Matriks Persentase Pembagian Hasil &amp; Jenis Penghimpunan</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Kelola jenis akad (sinkron ke <strong>KitaDuta</strong> &amp; <strong>lazmitra.my.id</strong>). Jenis yang dicentang <strong>Visible</strong> akan dihitung dalam target, reward, leaderboard, dan bagi hasil.</p>
                   </div>
                   <button type="submit" id="btn-save-settings"
-                    class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold py-2 px-5 rounded-xl shadow-sm transition self-start sm:self-center">
-                    Simpan Seluruh Pengaturan
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2 px-4 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                    Simpan Pengaturan Global
                   </button>
                 </div>
 
-                <div class="p-6 space-y-5">
-                  <div class="border border-gray-200 rounded-xl overflow-hidden md:overflow-x-auto">
+                <div class="p-4 sm:p-6 space-y-5">
+                  <div class="border border-slate-200 rounded-lg overflow-hidden md:overflow-x-auto">
                     <table class="block md:table w-full text-left border-collapse text-sm">
                       <thead class="hidden md:table-header-group">
-                        <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
                           <th class="py-3 px-4 text-center w-28">Visible / Target</th>
                           <th class="py-3 px-4">Jenis Penghimpunan &amp; Kode API</th>
                           <th class="py-3 px-3 text-center">LAZ Mitra (%)</th>
-                          <th class="py-3 px-3 text-center">Daerah (%)</th>
+                          <th class="py-3 px-3 text-center">Hak Daerah (%)</th>
                           <th class="py-3 px-3 text-center">Wilayah (%)</th>
                           <th class="py-3 px-3 text-center">Total %</th>
                           <th class="py-3 px-3 text-center w-24">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody id="settings-split-tbody" class="block md:table-row-group divide-y divide-gray-100"></tbody>
+                      <tbody id="settings-split-tbody" class="block md:table-row-group divide-y divide-slate-100"></tbody>
                     </table>
                   </div>
 
                   <!-- Form Tambah Jenis Penghimpunan Baru -->
-                  <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="text-xs font-bold uppercase tracking-wider text-sky-900">➕ Tambah Jenis Penghimpunan Baru</h4>
-                      <span class="text-[11px] text-sky-700">6 jenis bawaan tidak bisa dihapus (hanya bisa di-toggle Visible)</span>
+                  <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Tambah Jenis Penghimpunan Baru</h4>
+                      <span class="text-[11px] text-slate-500">6 jenis bawaan tidak bisa dihapus (hanya bisa di-toggle Visible)</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
                       <div class="lg:col-span-2">
-                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Nama Jenis</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Jenis</label>
                         <input type="text" id="new-jenis-nama" placeholder="Contoh: Wakaf Tunai" oninput="autoFillNewJenisProgramId()"
-                          class="w-full px-3 py-1.5 text-sm bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                          class="w-full px-3 py-1.5 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       </div>
                       <div>
-                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Kode API (program_id)</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kode API (program_id)</label>
                         <input type="text" id="new-jenis-program-id" placeholder="wakaf_tunai"
-                          class="w-full px-3 py-1.5 text-xs font-mono bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                          class="w-full px-3 py-1.5 text-xs font-mono bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       </div>
                       <div>
-                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">LAZ / Daerah / Wil (%)</label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">LAZ / Daerah / Wil (%)</label>
                         <div class="grid grid-cols-3 gap-1">
                           <input type="number" step="0.5" min="0" max="100" id="new-jenis-laz" value="15" title="LAZ %"
-                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                           <input type="number" step="0.5" min="0" max="100" id="new-jenis-daerah" value="50" title="Daerah %"
-                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                           <input type="number" step="0.5" min="0" max="100" id="new-jenis-wilayah" value="35" title="Wilayah %"
-                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-gray-300 outline-none focus:border-sky-500">
+                            class="w-full px-1.5 py-1.5 text-xs text-center bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                         </div>
                       </div>
                       <div class="flex items-center gap-2 pb-1.5">
                         <input type="checkbox" id="new-jenis-visible" checked class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
-                        <label for="new-jenis-visible" class="text-xs font-semibold text-gray-700 cursor-pointer">Visible &amp; Hitung Target</label>
+                        <label for="new-jenis-visible" class="text-xs font-semibold text-slate-700 cursor-pointer">Visible &amp; Hitung Target</label>
                       </div>
                       <div>
                         <button type="button" id="btn-add-jenis" onclick="handleAddJenisPenghimpunan()"
-                          class="w-full bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-xs transition">
+                          class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 px-3 rounded-lg transition">
                           + Tambah Jenis
                         </button>
                       </div>
@@ -1842,196 +1805,273 @@
                 </div>
               </div>
 
-              <!-- PENGATURAN TEMPLATE PESAN WHATSAPP NOTIFIKASI -->
-              <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-                <div class="px-6 py-4 bg-gradient-to-r from-teal-700 to-emerald-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <!-- BAGIAN LIPAT: PENGATURAN LANJUTAN PRODUKSI (WA GLOBAL, 3 TEMPLATE GLOBAL & TARGET WILAYAH) -->
+              <details id="advanced-prod-settings" class="group bg-white rounded-xl border border-slate-200 overflow-hidden">
+                <summary class="px-4 sm:px-6 py-4 cursor-pointer list-none flex items-center justify-between gap-3 hover:bg-slate-50 transition select-none">
                   <div>
-                    <h3 class="text-base font-bold">📝 Template Pesan WhatsApp Notifikasi</h3>
-                    <p class="text-xs text-teal-100 mt-0.5">Lihat & sesuaikan redaksi pesan otomatis yang dikirim ke WhatsApp member. Klik <strong>Simpan Seluruh Pengaturan</strong> setelah mengedit.</p>
+                    <h3 class="text-sm font-bold text-slate-900">Pengaturan Lanjutan Produksi (WA Global, Template Global &amp; Target Wilayah)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Klik untuk membuka pengaturan WhatsApp Gateway Global (Fallback Provinsi), 3 Template WA Global, dan Target Per Daerah &amp; Duta Wilayah.</p>
                   </div>
-                  <button type="button" onclick="resetWaTemplatesToDefault()"
-                    class="text-xs font-semibold text-teal-950 bg-white hover:bg-teal-50 px-3 py-1.5 rounded-xl transition self-start sm:self-center shadow-xs">
-                    ↺ Kembalikan Redaksi Bawaan
-                  </button>
-                </div>
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">3 Modul</span>
+                    <svg class="w-4 h-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                  </div>
+                </summary>
 
-                <div class="p-6 space-y-4">
-                  <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-[11px] text-emerald-900 leading-relaxed">
-                    <strong>Variabel Otomatis yang Tersedia:</strong>
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{nama}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{tanggal}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{lembaga}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{id_duta}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{id_org}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{no_wa}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{terkumpul}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{target}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{persen}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{sisa}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{info_reward}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{rincian_akad}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{total_global}</code>,
-                    <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-200">{url_portal}</code>
+                <div class="p-4 sm:p-6 space-y-6 border-t border-slate-200 bg-slate-50/50">
+                  <!-- 1. WhatsApp Gateway Global (Fallback Provinsi) -->
+                  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h4 class="text-sm font-bold text-slate-900">WhatsApp Gateway Global (Fallback Provinsi)</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Digunakan otomatis jika WA Gateway Daerah belum diisi/nonaktif. Mendukung StarSender, Fonnte, OneSender, dan Wablas.</p>
+                      </div>
+                      <button type="submit"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                        Simpan Pengaturan Global
+                      </button>
+                    </div>
+
+                    <div class="p-4 sm:p-6 space-y-4">
+                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">Provider WhatsApp Gateway</label>
+                          <select id="set-provider" onchange="updateEndpointPlaceholder()"
+                            class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 bg-white outline-none focus:border-emerald-500">
+                            <option value="starsender">StarSender (api.starsender.online)</option>
+                            <option value="fonnte">Fonnte (api.fonnte.com)</option>
+                            <option value="onesender">OneSender (sender.api-wa.my.id)</option>
+                            <option value="wablas">Wablas / Wablast (wablas.com)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Endpoint URL <span class="font-normal text-slate-400">(Opsional)</span></label>
+                          <input type="url" id="set-customEndpoint" placeholder="Kosongkan untuk memakai URL default provider"
+                            class="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                          <p class="text-[11px] text-slate-400 mt-1" id="endpoint-hint">Wajib diisi jika menggunakan domain server Wablas/OneSender khusus.</p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <!-- [FIX K-03] Tombol "Lihat" dihapus. API Key WA Gateway tidak pernah dikirim ke DOM. -->
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">API Key / Device Token <span class="font-normal text-slate-400">(WhatsApp Gateway Global)</span></label>
+                        <input type="password" id="set-apiKey"
+                          placeholder="Kosongkan jika tidak ingin mengubah API Key..."
+                          autocomplete="new-password"
+                          class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                        <p class="text-[11px] text-amber-700 mt-1.5 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                          API Key WA Gateway tersimpan aman di server. Isi <strong>hanya jika ingin mengganti</strong>. Kosongkan untuk mempertahankan.
+                        </p>
+                      </div>
+
+                      <div class="pt-3 border-t border-slate-200">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Uji Coba Pengiriman Pesan (WA Global)</label>
+                        <div class="flex flex-col sm:flex-row gap-2 max-w-md">
+                          <input type="text" id="test-wa-number" placeholder="081234567890"
+                            class="flex-1 px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
+                          <button type="button" onclick="handleTestWa()" id="btn-test-wa"
+                            class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition whitespace-nowrap">
+                            Kirim Tes WA
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">1. Pesan Update Capaian Penghimpunan</label>
-                      <textarea id="set-tplCapaian" rows="10"
-                        class="w-full p-3 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+                  <!-- 2. Template Pesan WhatsApp Notifikasi (Global) -->
+                  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h4 class="text-sm font-bold text-slate-900">Template Pesan WhatsApp Notifikasi (Global)</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Redaksi pesan otomatis global yang dikirim ke WhatsApp member. Klik <strong>Simpan Pengaturan Global</strong> setelah mengedit.</p>
+                      </div>
+                      <button type="button" onclick="resetWaTemplatesToDefault()"
+                        class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-1.5 rounded-lg transition self-start sm:self-center">
+                        Reset Bawaan
+                      </button>
                     </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">2. Pesan Aktivasi Pendaftaran Disetujui</label>
-                      <textarea id="set-tplAktivasi" rows="10"
-                        class="w-full p-3 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+
+                    <div class="p-4 sm:p-6 space-y-4">
+                      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600 leading-relaxed">
+                        <strong class="text-slate-800">Variabel Otomatis yang Tersedia:</strong>
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{nama}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{tanggal}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{lembaga}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{id_duta}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{id_org}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{no_wa}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{terkumpul}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{target}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{persen}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{sisa}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{info_reward}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{rincian_akad}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{total_global}</code>,
+                        <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">{url_portal}</code>
+                      </div>
+
+                      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">1. Pesan Update Capaian Penghimpunan</label>
+                          <textarea id="set-tplCapaian" rows="10"
+                            class="w-full p-3 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">2. Pesan Aktivasi Pendaftaran Disetujui</label>
+                          <textarea id="set-tplAktivasi" rows="10"
+                            class="w-full p-3 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-semibold text-slate-700 mb-1">3. Pesan Info Akun Login Member</label>
+                          <textarea id="set-tplAkun" rows="10"
+                            class="w-full p-3 text-xs rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-gray-700 mb-1">3. Pesan Info Akun Login Member</label>
-                      <textarea id="set-tplAkun" rows="10"
-                        class="w-full p-3 text-xs rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-mono leading-relaxed"></textarea>
+                  </div>
+
+                  <!-- 3. Pengaturan Target Per Daerah & Duta Wilayah (Khusus Super Admin) -->
+                  <div id="target-daerah-config-card" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h4 class="text-sm font-bold text-slate-900">Pengaturan Target Per Daerah &amp; Duta Wilayah</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Atur nominal target per duta untuk <strong>Wilayah Banten (sinkron otomatis ke lazmitra.my.id)</strong> dan masing-masing <strong>8 Daerah</strong>.</p>
+                      </div>
+                      <button type="button" id="btn-save-target-daerah" onclick="handleSaveTargetDaerahConfig()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold py-2 px-4 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                        Simpan Target Daerah
+                      </button>
+                    </div>
+                    <div class="p-4 sm:p-6">
+                      <div class="border border-slate-200 rounded-lg overflow-hidden md:overflow-x-auto">
+                        <table class="block md:table w-full text-left border-collapse text-sm">
+                          <thead class="hidden md:table-header-group">
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                              <th class="py-3 px-4">Daerah / Wilayah</th>
+                              <th class="py-3 px-4 text-center">Kategori</th>
+                              <th class="py-3 px-4 text-center">Duta Aktif</th>
+                              <th class="py-3 px-4 text-right">Target Per Duta (Rp)</th>
+                              <th class="py-3 px-4 text-right">Target Kolektif (Otomatis)</th>
+                            </tr>
+                          </thead>
+                          <tbody id="settings-target-daerah-tbody" class="block md:table-row-group divide-y divide-slate-100"></tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              </details>
             </form>
 
-            <!-- PENGATURAN TARGET PER DAERAH & WILAYAH (KHUSUS SUPER ADMIN) -->
-            <div id="target-daerah-config-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-indigo-700 to-blue-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 class="text-base font-bold">🎯 Pengaturan Target Per Daerah &amp; Duta Wilayah (Super Admin)</h3>
-                  <p class="text-xs text-indigo-100 mt-0.5">Atur nominal target per duta untuk <strong>Wilayah Banten (Duta Wilayah — sinkron otomatis ke lazmitra.my.id)</strong> dan masing-masing <strong>8 Daerah (Duta Daerah)</strong>. Perubahan langsung berlaku ke seluruh duta di daerah terkait.</p>
-                </div>
-                <button type="button" id="btn-save-target-daerah" onclick="handleSaveTargetDaerahConfig()"
-                  class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold py-2 px-5 rounded-xl shadow-sm transition self-start sm:self-center whitespace-nowrap">
-                  Simpan Target Daerah
-                </button>
-              </div>
-              <div class="p-6">
-                <div class="border border-gray-200 rounded-xl overflow-hidden md:overflow-x-auto">
-                  <table class="block md:table w-full text-left border-collapse text-sm">
-                    <thead class="hidden md:table-header-group">
-                      <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                        <th class="py-3 px-4">Daerah / Wilayah</th>
-                        <th class="py-3 px-4 text-center">Kategori</th>
-                        <th class="py-3 px-4 text-center">Duta Aktif</th>
-                        <th class="py-3 px-4 text-right">Target Per Duta (Rp)</th>
-                        <th class="py-3 px-4 text-right">Target Kolektif (Otomatis)</th>
-                      </tr>
-                    </thead>
-                    <tbody id="settings-target-daerah-tbody" class="block md:table-row-group divide-y divide-gray-100"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
             <!-- INTEGRASI PULL API LAZ HARFA (SUPER ADMIN ONLY) -->
-            <div id="harfa-sync-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-emerald-700 via-green-700 to-teal-700 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div id="harfa-sync-card" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-base font-bold">🌿 Integrasi Pull API LAZ Harfa (Kawan Zakat)</h3>
-                  <p class="text-xs text-emerald-100 mt-0.5">Tarik &amp; rekonsiliasi otomatis transaksi LAZ Harfa (Wilayah Banten → <code>transaksi_khusus</code> + live <code>lazmitra.my.id</code>; Daerah → <code>rekap_penghimpunan</code>).</p>
+                  <h3 class="text-sm font-bold text-slate-900">Integrasi Pull API LAZ Harfa (Kawan Zakat)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Tarik &amp; rekonsiliasi otomatis transaksi LAZ Harfa (Wilayah Banten → <code>transaksi_khusus</code> + live <code>lazmitra.my.id</code>; Daerah → <code>rekap_penghimpunan</code>).</p>
                 </div>
-                <span id="harfa-key-badge" class="text-[11px] font-bold bg-white/15 border border-white/30 px-3 py-1 rounded-full self-start sm:self-center">Memuat status...</span>
+                <span id="harfa-key-badge" class="text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-full self-start sm:self-center whitespace-nowrap">Memuat status...</span>
               </div>
 
-              <div class="p-6 space-y-5">
+              <div class="p-4 sm:p-6 space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
                   <div class="lg:col-span-5">
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Base URL API LAZ Harfa</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Base URL API LAZ Harfa</label>
                     <input type="url" id="harfa-api-url" placeholder="https://lazharfa.org/wp-json/harfa-kawan/v1/portal"
-                      class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3.5 py-2 text-xs font-mono rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                   </div>
                   <div class="lg:col-span-4">
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">API Key (X-API-Key) <span class="font-normal text-gray-400">(Kosongkan jika tidak diubah)</span></label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">API Key (X-API-Key) <span class="font-normal text-slate-400">(Kosongkan jika tidak diubah)</span></label>
                     <input type="password" id="harfa-api-key" autocomplete="new-password" placeholder="Tersimpan aman di .env / DB..."
-                      class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3.5 py-2 text-xs font-mono rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                   </div>
                   <div class="lg:col-span-3">
-                    <label class="block text-xs font-semibold text-gray-700 mb-1">Interval Auto-Sync (Menit)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Interval Auto-Sync (Menit)</label>
                     <input type="number" id="harfa-interval-min" min="15" max="1440" value="60"
-                      class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-semibold">
+                      class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-semibold">
                   </div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <label class="inline-flex items-center space-x-2 cursor-pointer">
                     <input type="checkbox" id="harfa-sync-enabled" checked class="w-4 h-4 accent-emerald-600 rounded">
-                    <span class="text-xs font-semibold text-gray-700">Aktifkan Sinkronisasi Otomatis Berkala (Disarankan setiap 60 menit)</span>
+                    <span class="text-xs font-semibold text-slate-700">Aktifkan Sinkronisasi Otomatis Berkala (Disarankan setiap 60 menit)</span>
                   </label>
                   <div class="flex flex-wrap gap-2">
                     <button type="button" id="btn-harfa-save" onclick="handleSaveHarfaSyncConfig()"
-                      class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition">
-                      💾 Simpan Konfigurasi
+                      class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                      Simpan Konfigurasi
                     </button>
                     <button type="button" id="btn-harfa-ping" onclick="handleTestHarfaPing()"
-                      class="px-4 py-2 text-xs font-bold bg-white hover:bg-gray-50 text-emerald-800 border border-emerald-300 rounded-xl transition">
-                      🔌 Tes Koneksi (/ping)
+                      class="px-4 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg transition">
+                      Tes Koneksi (/ping)
                     </button>
                   </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
                   <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                       <div>
-                        <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Dari Tanggal <span class="font-normal text-gray-500">(Opsional, default bulan berjalan)</span></label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Dari Tanggal <span class="font-normal text-slate-500">(Opsional, default bulan berjalan)</span></label>
                         <input type="date" id="harfa-sync-dari" min="2026-12-01"
-                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-emerald-300 outline-none focus:border-emerald-600">
+                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       </div>
                       <div>
-                        <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Sampai Tanggal <span class="font-normal text-gray-500">(Opsional, default hari ini)</span></label>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sampai Tanggal <span class="font-normal text-slate-500">(Opsional, default hari ini)</span></label>
                         <input type="date" id="harfa-sync-sampai" min="2026-12-01"
-                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-emerald-300 outline-none focus:border-emerald-600">
+                          class="w-full px-3 py-1.5 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       </div>
                     </div>
                     <button type="button" id="btn-harfa-sync-now" onclick="handleRunHarfaSyncNow()"
-                      class="px-5 py-2.5 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl shadow-sm transition whitespace-nowrap">
-                      🔄 Tarik &amp; Sinkron Sekarang
+                      class="px-5 py-2.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition whitespace-nowrap">
+                      Tarik &amp; Sinkron Sekarang
                     </button>
                   </div>
                   <div id="harfa-sync-feedback" class="hidden text-xs p-3 rounded-lg border"></div>
-                  <div id="harfa-last-sync-box" class="text-[11px] text-gray-600">Belum ada riwayat sinkronisasi.</div>
+                  <div id="harfa-last-sync-box" class="text-[11px] text-slate-600">Belum ada riwayat sinkronisasi.</div>
                 </div>
               </div>
             </div>
 
             <!-- MANAJEMEN AKUN ADMINISTRATOR -->
-            <div id="admin-management-card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-slate-800 to-slate-900 text-white">
-                <h3 class="text-base font-bold">🛡️ Manajemen Akun Administrator &amp; Admin Per Daerah</h3>
-                <p class="text-xs text-slate-300 mt-0.5">Atur Super Admin (semua daerah) atau Admin Daerah (akses terbatas hanya untuk duta &amp; data di daerahnya).</p>
+            <div id="admin-management-card" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-6 py-4 border-b border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900">Manajemen Akun Administrator &amp; Admin Per Daerah</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Atur Super Admin (semua daerah) atau Admin Daerah (akses terbatas hanya untuk duta &amp; data di daerahnya).</p>
               </div>
 
-              <div class="p-6 space-y-6">
-                <form id="add-admin-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-gray-50 p-4 rounded-xl border border-gray-200">
+              <div class="p-4 sm:p-6 space-y-6">
+                <form id="add-admin-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-slate-50 p-4 rounded-lg border border-slate-200">
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Administrator</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Administrator</label>
                     <input type="text" id="adm-nama" required minlength="2" maxlength="80" placeholder="Contoh: Admin Tangerang"
-                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">No. WhatsApp (Login)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. WhatsApp (Login)</label>
                     <input type="text" id="adm-noWa" required placeholder="08123456789"
-                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">PIN (6 Digit)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">PIN (6 Digit)</label>
                     <input type="password" id="adm-pin" required minlength="6" maxlength="6" pattern="\d{6}" placeholder="999999"
-                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Role Akses</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Role Akses</label>
                     <select id="adm-role" onchange="toggleAdminDaerahInput('adm-role', 'adm-daerah-wrap', 'adm-daerah')"
-                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       <option value="super_admin">Super Admin (Semua)</option>
                       <option value="admin_daerah">Admin Daerah</option>
                     </select>
                   </div>
                   <div id="adm-daerah-wrap" class="hidden">
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah Daerah</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah Daerah</label>
                     <select id="adm-daerah"
-                      class="w-full px-3 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
+                      class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                       <option value="">-- Pilih Daerah --</option>
                       <option value="Kota Tangerang">Kota Tangerang</option>
                       <option value="Tangerang Selatan">Tangerang Selatan</option>
@@ -2045,17 +2085,17 @@
                   </div>
                   <div>
                     <button type="submit" id="btn-add-admin"
-                      class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2 px-4 rounded-xl transition">
-                      + Tambah Admin
+                      class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2 px-4 rounded-lg transition">
+                      Tambah Admin
                     </button>
                   </div>
                 </form>
 
-                <div id="admin-list-mobile" class="md:hidden divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden"></div>
-                <div class="hidden md:block overflow-x-auto border border-gray-200 rounded-xl">
+                <div id="admin-list-mobile" class="md:hidden divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden"></div>
+                <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-lg">
                   <table class="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
+                      <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
                         <th class="py-3 px-6">Nama Administrator</th>
                         <th class="py-3 px-6">Role &amp; Wilayah</th>
                         <th class="py-3 px-6">Nomor WhatsApp Login</th>
@@ -2063,7 +2103,7 @@
                         <th class="py-3 px-6 text-center">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody id="admin-list-tbody" class="divide-y divide-gray-100"></tbody>
+                    <tbody id="admin-list-tbody" class="divide-y divide-slate-100"></tbody>
                   </table>
                 </div>
               </div>
@@ -2313,6 +2353,7 @@
             return (...args) => {
               fetch('/rpc/' + encodeURIComponent(String(prop)), {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ args: args })
               })
@@ -2451,8 +2492,41 @@
         .getPublicInitData();
     }
 
+    function applyAuthenticatedSession(res) {
+      currentSessionToken = (res && res.sessionToken) ? res.sessionToken : '__cookie__';
+      document.getElementById('login-section').classList.add('hidden');
+
+      if (res.role === 'admin') {
+        currentAdminPhone = res.adminWa || '';
+        document.getElementById('admin-name-display').textContent = res.adminName || 'Administrator';
+        const testWaInput = document.getElementById('test-wa-number');
+        if (testWaInput) testWaInput.value = currentAdminPhone;
+        renderAdminPortal(res.adminData);
+      } else {
+        currentMemberSession = res;
+        activeLeaderboardScope = 'global';
+        renderMemberDashboard(res);
+      }
+    }
+
+    function restoreSessionOnLoad() {
+      try {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.authenticated && res.success) {
+              applyAuthenticatedSession(res);
+            }
+          })
+          .withFailureHandler(function() {
+            // Sesi tidak tersedia atau belum login; tetap di halaman login
+          })
+          .restoreSession();
+      } catch (e) {}
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
       loadPublicLembagaDropdown();
+      restoreSessionOnLoad();
     });
 
     const DEFAULT_MASTER_LEMBAGA_UI = [
@@ -2777,19 +2851,7 @@
             return;
           }
 
-          currentSessionToken = res.sessionToken || '';
-          document.getElementById('login-section').classList.add('hidden');
-
-          if (res.role === 'admin') {
-            currentAdminPhone = res.adminWa || '';
-            document.getElementById('admin-name-display').textContent = res.adminName;
-            document.getElementById('test-wa-number').value = currentAdminPhone;
-            renderAdminPortal(res.adminData);
-          } else {
-            currentMemberSession = res;
-            activeLeaderboardScope = 'global';
-            renderMemberDashboard(res);
-          }
+          applyAuthenticatedSession(res);
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
@@ -4708,8 +4770,6 @@
         namaOrganisasi: document.getElementById('set-namaOrganisasi').value,
         namaKetua: document.getElementById('set-namaKetua').value,
         idOrganisasiTetap: document.getElementById('set-idOrganisasiTetap').value,
-        rewardMinNominal: document.getElementById('set-rewardMin').value,
-        rewardPersen: document.getElementById('set-rewardPersen').value,
         pembagianAkad: collectSplitMatrixFromForm(),
         jenisVisibility: collectJenisVisibilityFromForm(),
         tplCapaian: document.getElementById('set-tplCapaian').value,
@@ -4721,16 +4781,16 @@
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false;
-          btn.textContent = 'Simpan Seluruh Pengaturan';
+          btn.textContent = 'Simpan Pengaturan Global';
           if (res.success) {
             setMasterLembagaDirty(false);
             renderAdminPortal(res.adminData);
-            alert('Seluruh pengaturan sistem, daftar master lembaga, reward duta, dan pembagian akad berhasil disimpan!');
+            alert('Seluruh pengaturan sistem, daftar master lembaga, dan pembagian akad berhasil disimpan!');
           }
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
-          btn.textContent = 'Simpan Seluruh Pengaturan';
+          btn.textContent = 'Simpan Pengaturan Global';
           alert((err && err.message) ? err.message : 'Gagal menyimpan pengaturan ke server.');
         })
         .saveSystemSettings(currentSessionToken, payload);
@@ -6544,11 +6604,9 @@
       currentAdminData = null;
       currentAdminPhone = '';
 
-      if (tokenToDestroy) {
-        try {
-          google.script.run.destroySessionToken(tokenToDestroy);
-        } catch (e) {}
-      }
+      try {
+        google.script.run.destroySessionToken(tokenToDestroy || '__cookie__');
+      } catch (e) {}
 
       document.getElementById('login-form').reset();
       document.getElementById('dashboard-section').classList.add('hidden');

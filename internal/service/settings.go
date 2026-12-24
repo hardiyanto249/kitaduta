@@ -143,8 +143,8 @@ type SaveSettingsForm struct {
 	NamaOrganisasi    string                     `json:"namaOrganisasi"`
 	NamaKetua         string                     `json:"namaKetua"`
 	IdOrganisasiTetap string                     `json:"idOrganisasiTetap"`
-	RewardMinNominal  model.FlexFloat            `json:"rewardMinNominal"`
-	RewardPersen      model.FlexFloat            `json:"rewardPersen"`
+	RewardMinNominal  *model.FlexFloat           `json:"rewardMinNominal,omitempty"`
+	RewardPersen      *model.FlexFloat           `json:"rewardPersen,omitempty"`
 	PembagianAkad     map[string]model.SplitAkad `json:"pembagianAkad"`
 	JenisVisibility   map[string]bool            `json:"jenisVisibility"`
 	TplCapaian        string                     `json:"tplCapaian"`
@@ -212,18 +212,6 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		idOrgTetap = "ORG-ZAKAT"
 	}
 
-	rewardMin := int64(form.RewardMinNominal)
-	if rewardMin < 0 {
-		rewardMin = 0
-	}
-	rewardPersen := float64(form.RewardPersen)
-	if rewardPersen < 0 {
-		rewardPersen = 0
-	}
-	if rewardPersen > 100 {
-		rewardPersen = 100
-	}
-
 	provider := strings.ToLower(security.SanitizeText(form.Provider, 30))
 	if provider == "" {
 		provider = "starsender"
@@ -259,13 +247,28 @@ func (s *Service) SaveSystemSettings(ctx context.Context, sessionToken string, f
 		"NAMA_ORGANISASI":     security.SanitizeText(form.NamaOrganisasi, 120),
 		"NAMA_KETUA":          security.SanitizeText(form.NamaKetua, 100),
 		"ID_ORGANISASI_TETAP": idOrgTetap,
-		"REWARD_MIN_NOMINAL":  strconv.FormatInt(rewardMin, 10),
-		"REWARD_PERSEN":       strconv.FormatFloat(rewardPersen, 'f', -1, 64),
 		"PEMBAGIAN_AKAD_JSON": string(pembagianBytes),
 		"MASTER_LEMBAGA_JSON": string(masterLembagaBytes),
 		"TPL_WA_CAPAIAN":      tplCapaian,
 		"TPL_WA_AKTIVASI":     tplAktivasi,
 		"TPL_WA_AKUN":         tplAkun,
+	}
+	if form.RewardMinNominal != nil {
+		rewardMin := int64(*form.RewardMinNominal)
+		if rewardMin < 0 {
+			rewardMin = 0
+		}
+		pairs["REWARD_MIN_NOMINAL"] = strconv.FormatInt(rewardMin, 10)
+	}
+	if form.RewardPersen != nil {
+		rewardPersen := float64(*form.RewardPersen)
+		if rewardPersen < 0 {
+			rewardPersen = 0
+		}
+		if rewardPersen > 100 {
+			rewardPersen = 100
+		}
+		pairs["REWARD_PERSEN"] = strconv.FormatFloat(rewardPersen, 'f', -1, 64)
 	}
 
 	tx, err := s.Pool.Begin(ctx)
