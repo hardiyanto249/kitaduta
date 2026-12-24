@@ -78,6 +78,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	rekapDaerahMap := make(map[string]int64)
 	batchGroupMap := make(map[string]*model.ImportBatchItem)
 	globalPerJenis := NewZeroPerJenisFromList(visibleJenisList)
+	lkPerJenis := NewZeroPerJenisFromList(visibleJenisList)
 	globalPerLK := NewZeroPerLK()
 	var totalGlobal int64
 
@@ -192,6 +193,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 		globalPerJenis[jenis] += nom
 		if lkCanon != "" {
 			globalPerLK[lkCanon] += nom
+			lkPerJenis[jenis] += nom
 		}
 
 		key := lbg + "|" + idDuta
@@ -216,10 +218,16 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 			rekapMemberLKMap[key][lkCanon] += nom
 		}
 
-		rekapLembagaMap[lbg] += nom
+		// Opsi A: Jika transaksi masuk ke LK (ADARA / SPM / MDR), dana dikreditkan ke LK penerima,
+		// bukan ke LAZ asal duta (sehingga total LAZ tidak menggelembung).
+		recipientLbg := lbg
+		if lkCanon != "" {
+			recipientLbg = strings.ToLower(lkCanon)
+		}
+		rekapLembagaMap[recipientLbg] += nom
 		if canonRowD := CanonicalDaerah(rowDaerah); canonRowD != "" {
 			rekapDaerahMap[strings.ToLower(canonRowD)] += nom
-			rekapLembagaDaerahMap[lbg+"|"+strings.ToLower(canonRowD)] += nom
+			rekapLembagaDaerahMap[recipientLbg+"|"+strings.ToLower(canonRowD)] += nom
 		}
 	}
 	rRows.Close()
@@ -278,7 +286,7 @@ func (s *Service) buildAdminDashboardInternal(ctx context.Context, isSuperAdmin 
 	})
 
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
-	pembagianHasil := CalculatePembagianPerJenisList(visibleJenisList, globalPerJenis, rewardSplitCfg.PembagianAkad)
+	pembagianHasil := CalculatePembagianPerJenisListWithLK(visibleJenisList, globalPerJenis, lkPerJenis, rewardSplitCfg.PembagianAkad)
 
 	// 3. Members (from pre-loaded rawMembers)
 	members := make([]model.AdminMemberItem, 0, len(rawMembers))
@@ -746,11 +754,15 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		totalTerkumpulGlobal += nom
 		kategoriGlobal[jenis] += nom
 
-		if _, ok := rekapPerLembaga[lbg]; !ok {
-			rekapPerLembaga[lbg] = &model.LembagaProgress{Lembaga: lbg, Target: 0, Terkumpul: 0}
-			lembagaOrder = append(lembagaOrder, lbg)
+		recipientLbgName := lbg
+		if lkCanon != "" {
+			recipientLbgName = lkCanon
 		}
-		rekapPerLembaga[lbg].Terkumpul += nom
+		if _, ok := rekapPerLembaga[recipientLbgName]; !ok {
+			rekapPerLembaga[recipientLbgName] = &model.LembagaProgress{Lembaga: recipientLbgName, Target: 0, Terkumpul: 0}
+			lembagaOrder = append(lembagaOrder, recipientLbgName)
+		}
+		rekapPerLembaga[recipientLbgName].Terkumpul += nom
 
 		mapKey := strings.ToLower(lbg) + "|" + strings.ToLower(idDuta)
 		if IsLKName(lbg) {

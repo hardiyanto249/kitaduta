@@ -3491,15 +3491,20 @@
       const jenisCols = JENIS_PENGHIMPUNAN_LIST;
       const sumPerJenis = {};
       jenisCols.forEach(j => { sumPerJenis[j] = 0; });
-      let sumTerkumpul = 0, sumTarget = 0, sumSisa = 0, sumReward = 0;
+      let sumTerkumpul = 0, sumDanaLaz = 0, sumDanaLk = 0, sumTarget = 0, sumSisa = 0, sumReward = 0;
 
       const rows = sorted.map((m, idx) => {
         const sisa = Math.max(0, m.target - m.terkumpul);
         const persen = m.target > 0 ? Number(((m.terkumpul / m.target) * 100).toFixed(2)) : 0;
         const pj = m.perJenis || {};
+        const plk = m.perLK || {};
+        const lkNom = (Number(plk.ADARA) || 0) + (Number(plk.SPM) || 0) + (Number(plk.MDR) || 0);
+        const lazNom = Math.max(0, (Number(m.terkumpul) || 0) - lkNom);
         const rwNom = Number(m.estimasiReward) || 0;
 
         sumTerkumpul += (Number(m.terkumpul) || 0);
+        sumDanaLaz += lazNom;
+        sumDanaLk += lkNom;
         sumTarget += (Number(m.target) || 0);
         sumSisa += sisa;
         sumReward += rwNom;
@@ -3521,6 +3526,8 @@
           sumPerJenis[j] += v;
           baseRow[`${j} (Rp)`] = v;
         });
+        baseRow['Dana LAZ (Rp)'] = lazNom;
+        baseRow['Dana LK (Rp)'] = lkNom;
         baseRow['Total Terkumpul (Rp)'] = m.terkumpul;
         baseRow['Target Pribadi (Rp)'] = m.target;
         baseRow['Sisa Target (Rp)'] = sisa;
@@ -3545,6 +3552,8 @@
         jenisCols.forEach(j => {
           totalRow[`${j} (Rp)`] = sumPerJenis[j] || 0;
         });
+        totalRow['Dana LAZ (Rp)'] = sumDanaLaz;
+        totalRow['Dana LK (Rp)'] = sumDanaLk;
         totalRow['Total Terkumpul (Rp)'] = sumTerkumpul;
         totalRow['Target Pribadi (Rp)'] = sumTarget;
         totalRow['Sisa Target (Rp)'] = sumSisa;
@@ -3559,7 +3568,7 @@
       if (includeLembagaCol) colWidths.push({ wch: 18 });
       colWidths.push({ wch: 16 });
       jenisCols.forEach(() => colWidths.push({ wch: 20 }));
-      colWidths.push({ wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 });
+      colWidths.push({ wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 14 }, { wch: 20 });
       ws['!cols'] = colWidths;
 
       return ws;
@@ -4917,9 +4926,14 @@
       }
 
       const totalCakupan = list.reduce((acc, m) => acc + (Number(m.terkumpul) || 0), 0);
+      const totalLkCakupan = list.reduce((acc, m) => {
+        const plk = m.perLK || {};
+        return acc + (Number(plk.ADARA) || 0) + (Number(plk.SPM) || 0) + (Number(plk.MDR) || 0);
+      }, 0);
+      const totalLazCakupan = Math.max(0, totalCakupan - totalLkCakupan);
       const totalRwCakupan = list.reduce((acc, m) => acc + (Number(m.estimasiReward) || 0), 0);
       const labelScope = selectedLembaga === 'ALL' ? 'Semua Lembaga Zakat' : `Mitra ${escapeHtml(selectedLembaga)}`;
-      infoEl.innerHTML = `Menampilkan <strong>${list.length} duta</strong> pada <strong>${labelScope}</strong> • Total Terhimpun: <strong class="text-emerald-700">${formatRupiah(totalCakupan)}</strong> • Estimasi Reward: <strong class="text-indigo-700">${formatRupiah(totalRwCakupan)}</strong>`;
+      infoEl.innerHTML = `Menampilkan <strong>${list.length} duta</strong> pada <strong>${labelScope}</strong> • Total Terhimpun: <strong class="text-emerald-700">${formatRupiah(totalCakupan)}</strong> <span class="text-slate-500">(Dana LAZ: <strong class="text-slate-700">${formatRupiah(totalLazCakupan)}</strong> • Dana LK: <strong class="text-amber-700">${formatRupiah(totalLkCakupan)}</strong>)</span> • Estimasi Reward: <strong class="text-indigo-700">${formatRupiah(totalRwCakupan)}</strong>`;
 
       renderAdminMemberTable(list, rankMap);
     }

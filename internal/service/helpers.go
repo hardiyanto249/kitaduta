@@ -258,13 +258,28 @@ func CalculatePembagianPerJenis(globalPerJenis map[string]int64, pembagianAkad m
 }
 
 func CalculatePembagianPerJenisList(jenisList []string, globalPerJenis map[string]int64, pembagianAkad map[string]model.SplitAkad) model.PembagianHasil {
+	return CalculatePembagianPerJenisListWithLK(jenisList, globalPerJenis, nil, pembagianAkad)
+}
+
+// CalculatePembagianPerJenisListWithLK menghitung pembagian hasil per akad.
+// Transaksi LK (ADARA, SPM, MDR) dikecualikan dari kolom/porsi LAZ (NominalLaz & TotalLaz)
+// karena dananya masuk ke LK, bukan ke LAZ.
+func CalculatePembagianPerJenisListWithLK(jenisList []string, globalPerJenis map[string]int64, lkPerJenis map[string]int64, pembagianAkad map[string]model.SplitAkad) model.PembagianHasil {
 	perJenis := make(map[string]model.PembagianJenisItem, len(jenisList))
 	var totalDana, totalLaz, totalDaerah, totalWilayah int64
 
 	for _, jenis := range jenisList {
 		nom := globalPerJenis[jenis]
+		var lkNom int64
+		if lkPerJenis != nil {
+			lkNom = lkPerJenis[jenis]
+		}
+		nonLkNom := nom - lkNom
+		if nonLkNom < 0 {
+			nonLkNom = 0
+		}
 		porsi := pembagianAkad[jenis]
-		nomLaz := int64(math.Round((float64(nom) * float64(porsi.Laz)) / 100.0))
+		nomLaz := int64(math.Round((float64(nonLkNom) * float64(porsi.Laz)) / 100.0))
 		nomDaerah := int64(math.Round((float64(nom) * float64(porsi.Daerah)) / 100.0))
 		nomWilayah := int64(math.Round((float64(nom) * float64(porsi.Wilayah)) / 100.0))
 

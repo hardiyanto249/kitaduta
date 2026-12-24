@@ -92,3 +92,33 @@ func TestNormalizeMasterLembagaList(t *testing.T) {
 		t.Fatalf("unexpected item 2: %+v", got[2])
 	}
 }
+
+func TestCalculatePembagianPerJenisListWithLK(t *testing.T) {
+	jenisList := []string{"Zakat Fitrah", "Infak Palestina"}
+	global := map[string]int64{
+		"Zakat Fitrah":    2000000,
+		"Infak Palestina": 1000000,
+	}
+	lkOnly := map[string]int64{
+		"Infak Palestina": 1000000, // Transaksi masuk ke LK ADARA
+	}
+	splitCfg := map[string]model.SplitAkad{
+		"Zakat Fitrah":    {Laz: 25, Daerah: 75, Wilayah: 0},
+		"Infak Palestina": {Laz: 100, Daerah: 0, Wilayah: 0},
+	}
+
+	res := CalculatePembagianPerJenisListWithLK(jenisList, global, lkOnly, splitCfg)
+	if res.Ringkasan.TotalDana != 3000000 {
+		t.Fatalf("expected TotalDana 3000000, got %d", res.Ringkasan.TotalDana)
+	}
+	// Infak Palestina via LK ADARA dikecualikan dari kolom LAZ -> LAZ hanya dapat 25% x 2 Jt = 500k
+	if res.Ringkasan.TotalLaz != 500000 {
+		t.Fatalf("expected TotalLaz 500000 (excluding LK), got %d", res.Ringkasan.TotalLaz)
+	}
+	if res.PerJenis["Infak Palestina"].NominalLaz != 0 {
+		t.Fatalf("expected Infak Palestina NominalLaz 0 for LK transaction, got %d", res.PerJenis["Infak Palestina"].NominalLaz)
+	}
+	if res.Ringkasan.TotalDaerah != 1500000 {
+		t.Fatalf("expected TotalDaerah 1500000, got %d", res.Ringkasan.TotalDaerah)
+	}
+}

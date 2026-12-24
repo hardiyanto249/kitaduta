@@ -858,6 +858,14 @@ func (s *Service) APIInputTransaksi(ctx context.Context, req APIInputTransaksiRe
 					targets = append(targets, m)
 				}
 			}
+			if len(targets) == 0 && (lkCanon != "" || IsLKName(lembaga)) {
+				for _, m := range updated.Members {
+					if strings.EqualFold(m.IdDuta, idKode) && (daerahFinal == "" || daerahFinal == DaerahBelumDipetakan || strings.EqualFold(CanonicalDaerah(m.Daerah), daerahFinal)) {
+						targets = append(targets, m)
+						break
+					}
+				}
+			}
 			if len(targets) > 0 {
 				notifStatus = BroadcastCapaianToMembersWithDaerahTpl(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), s.ReadDaerahSettingsMap(ctx), rewardSplitCfg, s.Timezone, targets, updated.TotalGlobal)
 			}

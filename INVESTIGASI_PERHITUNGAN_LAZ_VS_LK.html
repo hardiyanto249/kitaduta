@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Investigasi: Perhitungan Penghimpunan Duta LAZ vs Dana LK (ADARA/SPM/MDR)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --teal: #0F9D94;
+      --teal-dark: #0A7D76;
+      --teal-soft: #E8F6F6;
+      --slate-950: #020617;
+      --slate-900: #0F172A;
+      --slate-800: #1E293B;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748B;
+      --slate-300: #CBD5E1;
+      --slate-200: #E2E8F0;
+      --slate-100: #F1F5F9;
+      --slate-50: #F8FAFC;
+      --white: #FFFFFF;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --red-fg: #991B1B;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+      --amber-fg: #92400E;
+      --green-bg: #ECFDF5;
+      --green-border: #A7F3D0;
+      --green-fg: #065F46;
+      --sky-bg: #F0F9FF;
+      --sky-border: #BAE6FD;
+      --sky-fg: #075985;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--slate-50);
+      color: var(--slate-900);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86em;
+    }
+
+    /* Layout with Sticky Sidebar */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-900);
+      color: var(--white);
+      padding: 24px 18px;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .brand-eyebrow {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #5EEAD4;
+      margin-bottom: 6px;
+    }
+    .brand h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .brand p {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      color: #94A3B8;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .nav-link:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--white);
+    }
+    .nav-link.active {
+      background: var(--teal);
+      color: var(--white);
+    }
+    .nav-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.12);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .sidebar-meta {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 11.5px;
+      color: #94A3B8;
+    }
+    .sidebar-meta strong { color: #E2E8F0; display: block; margin-bottom: 2px; }
+
+    .main {
+      padding: 28px 36px 72px;
+      max-width: 1160px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Mobile top nav */
+    .mobile-nav {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--slate-900);
+      padding: 10px 14px;
+      overflow-x: auto;
+      gap: 8px;
+      white-space: nowrap;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .mobile-nav a {
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0F172A 0%, #134E4A 100%);
+      color: var(--white);
+      border-radius: 18px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 14px 32px -18px rgba(15, 23, 42, 0.45);
+    }
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .pill-teal { background: rgba(20, 184, 166, 0.2); border: 1px solid rgba(94, 234, 212, 0.35); color: #99F6E4; }
+    .pill-red { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(252, 165, 165, 0.35); color: #FECACA; }
+    .pill-amber { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(253, 230, 138, 0.35); color: #FDE68A; }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(21px, 2.6vw, 28px);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      color: #CBD5E1;
+      max-width: 820px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--slate-500);
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 6px 0 4px;
+      line-height: 1.15;
+    }
+    .kpi-val.red { color: #DC2626; }
+    .kpi-val.amber { color: #D97706; }
+    .kpi-val.teal { color: var(--teal-dark); }
+    .kpi-sub { font-size: 12px; color: var(--slate-500); }
+
+    /* Sections */
+    .section {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      scroll-margin-top: 20px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+    }
+    .section-head p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--slate-500);
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid;
+      font-size: 13.5px;
+      margin: 14px 0;
+    }
+    .callout strong.title { display: block; margin-bottom: 4px; font-size: 14px; }
+    .callout.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red-fg); }
+    .callout.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-fg); }
+    .callout.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green-fg); }
+    .callout.info { background: var(--sky-bg); border-color: var(--sky-border); color: var(--sky-fg); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-bug { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .b-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .b-ok { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+    .b-info { background: #E0F2FE; color: #075985; border: 1px solid #7DD3FC; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--slate-100);
+      vertical-align: top;
+    }
+    thead th {
+      background: var(--slate-50);
+      color: var(--slate-600);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFCFF; }
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+    /* Scenario Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .three-col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .card {
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 16px 18px;
+      background: var(--slate-50);
+    }
+    .card.red { background: #FFF8F8; border-color: #FECACA; }
+    .card.amber { background: #FFFDF4; border-color: #FDE68A; }
+    .card.green { background: #F4FDF9; border-color: #A7F3D0; }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--slate-700);
+    }
+    .card li { margin-bottom: 6px; }
+
+    /* Code Blocks */
+    pre {
+      margin: 10px 0 0;
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .code-file {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .hl-bad { background: rgba(239, 68, 68, 0.25); color: #FECACA; display: block; margin: 0 -16px; padding: 0 16px; border-left: 3px solid #EF4444; }
+    .hl-ok { background: rgba(16, 185, 129, 0.2); color: #A7F3D0; display: block; margin: 0 -16px; padding: 0 16px; border-left: 3px solid #10B981; }
+
+    /* Filter buttons */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-btn {
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover { background: var(--slate-50); }
+    .filter-btn.active {
+      background: var(--slate-900);
+      color: var(--white);
+      border-color: var(--slate-900);
+    }
+
+    /* Flow Diagram */
+    .flow-box {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .flow-step {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+    }
+    .flow-step .step-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--teal-dark);
+      letter-spacing: 0.05em;
+    }
+    .flow-step h4 { margin: 4px 0 4px; font-size: 13px; }
+    .flow-step p { margin: 0; font-size: 12px; color: var(--slate-600); }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--slate-500);
+      margin-top: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .main { padding: 18px 16px 56px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col, .three-col, .flow-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Quick Nav -->
+  <nav class="mobile-nav">
+    <a href="#ringkasan">1. Ringkasan</a>
+    <a href="#simulasi">2. Simulasi Angka</a>
+    <a href="#jalur-input">3. Dua Jalur Input</a>
+    <a href="#matriks-dampak">4. Matriks 10 Titik</a>
+    <a href="#bukti-kode">5. Bukti Kode</a>
+    <a href="#solusi">6. Opsi Solusi</a>
+  </nav>
+
+  <div class="layout">
+    <!-- Sticky Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-eyebrow">Audit Akuntansi &amp; Kode</span>
+        <h2>Investigasi Perhitungan Duta LAZ vs Dana LK</h2>
+        <p>Studi Kasus: Duta LAZ Harfa berdonasi Palestina melalui LK ADARA di <span class="mono">kitaduta.lazmitra.my.id</span></p>
+      </div>
+
+      <nav class="nav-list" id="sidebar-nav">
+        <a href="#ringkasan" class="nav-link active"><span class="nav-num">1</span>Ringkasan &amp; Verdict</a>
+        <a href="#simulasi" class="nav-link"><span class="nav-num">2</span>Simulasi Angka Kasus</a>
+        <a href="#jalur-input" class="nav-link"><span class="nav-num">3</span>Dua Jalur Input DB</a>
+        <a href="#matriks-dampak" class="nav-link"><span class="nav-num">4</span>Matriks Dampak (10 Titik)</a>
+        <a href="#bukti-kode" class="nav-link"><span class="nav-num">5</span>Bukti Kode Sumber</a>
+        <a href="#solusi" class="nav-link"><span class="nav-num">6</span>Opsi Solusi Bersama</a>
+      </nav>
+
+      <div class="sidebar-meta">
+        <strong>Target Audit</strong>
+        <span class="mono">kitaduta.lazmitra.my.id</span><br />
+        Commit basis: <span class="mono">8b4d6ff</span><br />
+        Tanggal: 24 Desember 2026
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+      <!-- HERO -->
+      <header class="hero" id="ringkasan">
+        <div class="hero-badges">
+          <span class="pill pill-red">BUG TERKONFIRMASI DI KODE PRODUKSI</span>
+          <span class="pill pill-teal">Investigasi Menyeluruh Backend + Frontend</span>
+          <span class="pill pill-amber">Belum Ada Perubahan Kode (Tahap Audit)</span>
+        </div>
+        <h1>Investigasi Kasus: Duta LAZ Harfa Berdonasi Palestina Melalui LK ADARA</h1>
+        <p>
+          Audit teknis menyeluruh terhadap cara <span class="mono">kitaduta.lazmitra.my.id</span> menyimpan, mengatribusikan, dan menghitung transaksi lintas-lembaga ketika seorang Duta berkode <strong>LAZ Harfa</strong> menghimpun <strong>Infak Palestina</strong> yang dananya masuk ke <strong>LK ADARA</strong>.
+        </p>
+      </header>
+
+      <!-- KPI STRIP -->
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Temuan Bug Kritis</div>
+          <div class="kpi-val red">4 Bug</div>
+          <div class="kpi-sub">Penggelembungan LAZ, Replace wipe LK, dll.</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Celah / Risiko Sekunder</div>
+          <div class="kpi-val amber">4 Celah</div>
+          <div class="kpi-sub">API legacy, WA gagal kirim, Excel sheet, ID clash</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Modul Diaudit</div>
+          <div class="kpi-val teal">10 Titik</div>
+          <div class="kpi-sub">Dashboard, Mitra, Split, API, Import, Excel, WA</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Akar Masalah</div>
+          <div class="kpi-val" style="font-size:18px;color:#0F172A;">Ambiguitas Kolom</div>
+          <div class="kpi-sub"><span class="mono">lembaga_zakat</span> vs <span class="mono">lk</span> di <span class="mono">rekap_penghimpunan</span></div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: EXECUTIVE VERDICT -->
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>1. Kesimpulan Utama Investigasi (Verdict)</h2>
+            <p>Ringkasan temuan paling krusial yang menjawab pertanyaan Anda secara langsung.</p>
+          </div>
+          <span class="badge b-bug">Ditemukan Penggelembungan Total LAZ</span>
+        </div>
+
+        <div class="callout danger">
+          <strong class="title">YA — Aplikasi Saat Ini MEMASUKKAN Dana LK ADARA ke Total Penghimpunan LAZ HARFA!</strong>
+          Pada cara input yang paling umum dan wajar di UI (memilih <strong>Mitra Lembaga = HARFA</strong> sesuai kode duta, lalu memilih dropdown <strong>LK = ADARA</strong>), fungsi agregasi di <span class="mono">internal/service/dashboard.go</span> langsung mengeksekusi <span class="mono">rekapLembagaMap[lbg] += nom</span> <strong>tanpa memeriksa apakah kolom <span class="mono">lk</span> terisi</strong>. Akibatnya:
+          <ul style="margin:6px 0 0;padding-left:18px;">
+            <li><strong>LAZ HARFA</strong> ketambahan dana Palestina yang sebenarnya masuk ke <strong>ADARA</strong> (total LAZ menggelembung / salah).</li>
+            <li>Di tabel <strong>Mitra Lembaga</strong>, baris <strong>ADARA</strong> justru <strong>tidak menerima nominal tersebut (Rp 0)</strong>, padahal di <em>Bar Rekap LK</em> ADARA tercatat menerima dana — terjadi <strong>inkonsistensi angka di dalam aplikasi sendiri</strong>.</li>
+            <li>Di <strong>Matriks Pembagian Hasil</strong>, porsi <strong>LAZ Mitra (100%)</strong> untuk Infak Palestina ikut menampung dana ADARA tersebut.</li>
+          </ul>
+        </div>
+
+        <div class="callout warn">
+          <strong class="title">Kenapa Ini Terjadi? Karena Ada 2 Pola Pencatatan yang Saling Bertabrakan</strong>
+          Sistem saat ini mendesain tabel <span class="mono">rekap_penghimpunan</span> dengan dua kolom terpisah: <span class="mono">lembaga_zakat</span> dan <span class="mono">lk</span>. Namun kode agregasi di <span class="mono">dashboard.go</span> ternyata <strong>mengasumsikan</strong> bahwa untuk transaksi LK, kolom <span class="mono">lembaga_zakat</span> diisi langsung dengan nama LK (<span class="mono">"ADARA"</span>), bukan nama LAZ asal duta (<span class="mono">"HARFA"</span>). Sementara itu, di Form UI Input Manual tersedia dropdown <strong>Mitra Lembaga</strong> sekaligus dropdown <strong>LK (Opsional)</strong> yang justru mendorong admin mengisi <span class="mono">lembaga_zakat="HARFA"</span> + <span class="mono">lk="ADARA"</span>!
+        </div>
+      </section>
+
+      <!-- SECTION 2: SIMULATION -->
+      <section class="section" id="simulasi">
+        <div class="section-head">
+          <div>
+            <h2>2. Simulasi Angka Kasus Nyata</h2>
+            <p>Perbandingan angka yang <strong>seharusnya</strong> tampil vs yang <strong>aktual terjadi</strong> di <span class="mono">kitaduta.lazmitra.my.id</span> saat ini.</p>
+          </div>
+          <span class="badge b-info">Contoh: Duta HF-001 (LAZ Harfa, Kota Serang)</span>
+        </div>
+
+        <div class="flow-box">
+          <div class="flow-step">
+            <span class="step-tag">Profil Duta</span>
+            <h4>Duta A (<span class="mono">HF-001</span>)</h4>
+            <p>Terdaftar di <span class="mono">data_member</span> dengan <span class="mono">lembaga_zakat = HARFA</span>, Daerah = Kota Serang.</p>
+          </div>
+          <div class="flow-step">
+            <span class="step-tag">Transaksi 1 (Normal)</span>
+            <h4>Zakat Fitrah Rp 2.000.000</h4>
+            <p>Dana masuk ke rekening <strong>LAZ Harfa</strong> (<span class="mono">lk = ""</span>).</p>
+          </div>
+          <div class="flow-step">
+            <span class="step-tag">Transaksi 2 (Kasus LK)</span>
+            <h4>Infak Palestina Rp 1.000.000</h4>
+            <p>Dana masuk ke rekening <strong>LK ADARA</strong> (<span class="mono">lk = "ADARA"</span>).</p>
+          </div>
+          <div class="flow-step" style="background:#F0FDF4;border-color:#86EFAC;">
+            <span class="step-tag" style="color:#166534;">Ekspektasi Bisnis</span>
+            <h4>Pembagian Benar</h4>
+            <p>Duta A: <strong>Rp 3 Jt</strong><br />ADARA: <strong>Rp 1 Jt</strong><br />LAZ Harfa: <strong>Rp 2 Jt</strong></p>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Metrik / Tampilan di Aplikasi</th>
+                <th class="num">Seharusnya (Benar)</th>
+                <th class="num">Aktual Skenario 1<br /><span style="font-weight:500;text-transform:none;">(lembaga=HARFA, lk=ADARA)</span></th>
+                <th class="num">Aktual Skenario 2<br /><span style="font-weight:500;text-transform:none;">(lembaga=ADARA, lk=ADARA)</span></th>
+                <th>Analisis</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Total Penghimpunan Duta A</strong><br /><span style="font-size:11.5px;color:#64748B;">Tab Data Member &amp; Dashboard Duta</span></td>
+                <td class="num"><strong>Rp 3.000.000</strong></td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 3.000.000</td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 3.000.000</td>
+                <td><span class="badge b-ok">Sesuai</span> Duta A mendapat kredit dari Zakat Fitrah + Palestina.</td>
+              </tr>
+              <tr>
+                <td><strong>Bar Rekap LK — ADARA</strong><br /><span style="font-size:11.5px;color:#64748B;">Ringkasan (<span class="mono">globalPerLK["ADARA"]</span>)</span></td>
+                <td class="num"><strong>Rp 1.000.000</strong></td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 1.000.000</td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 1.000.000</td>
+                <td><span class="badge b-ok">Sesuai</span> Dihitung dari <span class="mono">lkCanon</span>.</td>
+              </tr>
+              <tr style="background:#FEF2F2;">
+                <td><strong>Tabel Mitra Lembaga — LAZ HARFA</strong><br /><span style="font-size:11.5px;color:#64748B;">Menu Mitra Lembaga (<span class="mono">lembagaDetails</span>)</span></td>
+                <td class="num"><strong>Rp 2.000.000</strong></td>
+                <td class="num" style="color:#DC2626;font-weight:800;">Rp 3.000.000 ❌</td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 2.000.000</td>
+                <td><span class="badge b-bug">BUG KRITIS</span> Di Skenario 1, LAZ Harfa <strong>kelebihan Rp 1 Jt</strong>!</td>
+              </tr>
+              <tr style="background:#FEF2F2;">
+                <td><strong>Tabel Mitra Lembaga — ADARA</strong><br /><span style="font-size:11.5px;color:#64748B;">Menu Mitra Lembaga (<span class="mono">lembagaDetails</span>)</span></td>
+                <td class="num"><strong>Rp 1.000.000</strong></td>
+                <td class="num" style="color:#DC2626;font-weight:800;">Rp 0 ❌</td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 1.000.000</td>
+                <td><span class="badge b-bug">BUG KRITIS</span> Di Skenario 1, ADARA <strong>hilang</strong> dari tabel Mitra Lembaga!</td>
+              </tr>
+              <tr>
+                <td><strong>Total Penghimpunan Global</strong><br /><span style="font-size:11.5px;color:#64748B;">Kartu KPI Ringkasan (<span class="mono">totalGlobal</span>)</span></td>
+                <td class="num"><strong>Rp 3.000.000</strong></td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 3.000.000</td>
+                <td class="num" style="color:#166534;font-weight:700;">Rp 3.000.000</td>
+                <td><span class="badge b-ok">Tidak Double</span> Total global tetap Rp 3 Jt (karena hanya 1 baris di DB).</td>
+              </tr>
+              <tr style="background:#FFFBEB;">
+                <td><strong>Matriks Pembagian — Kolom "LAZ"</strong><br /><span style="font-size:11.5px;color:#64748B;">Ringkasan (<span class="mono">Infak Palestina 100% LAZ</span>)</span></td>
+                <td class="num"><strong>Rp 500.000</strong><br /><span style="font-size:10.5px;color:#64748B;">(25% × 2 Jt Fitrah)</span></td>
+                <td class="num" style="color:#B45309;font-weight:800;">Rp 1.500.000 ⚠️</td>
+                <td class="num" style="color:#B45309;font-weight:800;">Rp 1.500.000 ⚠️</td>
+                <td><span class="badge b-warn">Bias Label</span> Di KEDUA skenario, 100% Infak Palestina masuk kolom "LAZ", tidak dipisah ke LK.</td>
+              </tr>
+              <tr style="background:#FFFBEB;">
+                <td><strong>Filter Data Member = "HARFA" &amp; Excel "Peringkat HARFA"</strong><br /><span style="font-size:11.5px;color:#64748B;"><span class="mono">filterMemberTable()</span> &amp; <span class="mono">exportRekapToExcel()</span></span></td>
+                <td class="num"><strong>Rp 2.000.000</strong><br /><span style="font-size:10.5px;color:#64748B;">(jika baca sbg dana HARFA)</span></td>
+                <td class="num" style="color:#B45309;font-weight:800;">Rp 3.000.000 ⚠️</td>
+                <td class="num" style="color:#B45309;font-weight:800;">Rp 3.000.000 ⚠️</td>
+                <td><span class="badge b-warn">Perlu Dipisah</span> Di KEDUA skenario, total baris filter HARFA menjumlahkan <span class="mono">m.terkumpul</span> (gabungan LAZ + LK).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: TWO SCENARIOS -->
+      <section class="section" id="jalur-input">
+        <div class="section-head">
+          <div>
+            <h2>3. Pembedahan 2 Jalur Input di Database (<span class="mono">rekap_penghimpunan</span>)</h2>
+            <p>Bagaimana satu transaksi yang sama bisa masuk ke database dalam dua bentuk berbeda dan memicu perilaku berbeda.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card red">
+            <h3>Skenario 1: <span class="mono">lembaga="HARFA"</span> + <span class="mono">lk="ADARA"</span> <span class="badge b-bug">Paling Sering Terjadi</span></h3>
+            <p style="font-size:12.5px;color:#475569;margin:0 0 8px;">Terjadi saat Admin/API mengisi <strong>Mitra Lembaga</strong> sesuai asal duta (HARFA), lalu mengisi kolom <strong>LK = ADARA</strong> (tersedia di Form Input Manual, Import Excel, dan API <span class="mono">inputTransaksi</span>).</p>
+            <ul>
+              <li><strong>Dampak 1 (Penggelembungan LAZ):</strong> <span class="mono">rekapLembagaMap["harfa"]</span> dan <span class="mono">rekapLembagaDaerahMap["harfa|kota serang"]</span> <strong>ikut ditambah Rp 1.000.000</strong>.</li>
+              <li><strong>Dampak 2 (ADARA jadi Rp 0 di Mitra Lembaga):</strong> Karena <span class="mono">lbg</span> bukan <span class="mono">"adara"</span>, tabel Mitra Lembaga mencatat ADARA = Rp 0, bertolak belakang dengan Bar Rekap LK yang mencatat ADARA = Rp 1.000.000.</li>
+              <li><strong>Dampak 3 (Data LK Terhapus Saat Impor Replace HARFA):</strong> Saat Admin mengimpor rekap mingguan HARFA dengan mode <em>Replace</em>, query <span class="mono">DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = 'harfa'</span> <strong>ikut menghapus/mengarsipkan transaksi ADARA tersebut!</strong></li>
+            </ul>
+          </div>
+
+          <div class="card amber">
+            <h3>Skenario 2: <span class="mono">lembaga="ADARA"</span> + <span class="mono">lk="ADARA"</span> <span class="badge b-warn">Workaround Berisiko</span></h3>
+            <p style="font-size:12.5px;color:#475569;margin:0 0 8px;">Terjadi saat Admin/API mengisi <strong>Mitra Lembaga = ADARA</strong> secara langsung dengan <strong>ID Duta = HF-001</strong> (milik duta HARFA).</p>
+            <ul>
+              <li><strong>Kelebihan:</strong> <span class="mono">rekapLembagaMap["adara"]</span> mendapat Rp 1.000.000, <span class="mono">rekapLembagaMap["harfa"]</span> tetap Rp 2.000.000, dan Duta A tetap dapat Rp 3.000.000 lewat lookup <span class="mono">lkOwnerByIdDutaDaerah</span>.</li>
+              <li><strong>Celah 1 (API <span class="mono">addPenghimpunan</span> Gagal):</strong> Endpoint legacy <span class="mono">addPenghimpunan</span> mengecek <span class="mono">WHERE lembaga_zakat='ADARA' AND id_duta='HF-001'</span> → <strong>DITOLAK</strong> karena di <span class="mono">data_member</span> duta terdaftar di HARFA.</li>
+              <li><strong>Celah 2 (Notifikasi WA Gagal):</strong> Di <span class="mono">inputTransaksi</span> (<span class="mono">rest_api.go:857</span>), pencarian target WA memakai <span class="mono">m.Lembaga == lembaga</span> (<span class="mono">"HARFA" != "ADARA"</span>) → <strong>WA tidak terkirim</strong>.</li>
+              <li><strong>Celah 3 (Tabrakan ID Duta):</strong> Jika ada 2 duta di LAZ berbeda memakai <span class="mono">id_duta</span> yang sama di daerah yang sama, atribusi jatuh ke member pertama (<span class="mono">ORDER BY id ASC</span>) tanpa tahu LAZ asalnya.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: 10-POINT IMPACT MATRIX -->
+      <section class="section" id="matriks-dampak">
+        <div class="section-head">
+          <div>
+            <h2>4. Matriks Dampak Lengkap (10 Titik Perhitungan di Aplikasi)</h2>
+            <p>Audit seluruh titik di backend Go dan frontend HTML yang membaca/mengolah transaksi LK.</p>
+          </div>
+          <div class="filter-bar" role="group" aria-label="Filter status dampak">
+            <button class="filter-btn active" data-filter="all">Semua (10)</button>
+            <button class="filter-btn" data-filter="bug">Bug Kritis (4)</button>
+            <button class="filter-btn" data-filter="warn">Celah / Risiko (4)</button>
+            <button class="filter-btn" data-filter="ok">Sudah Benar (2)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="impact-table">
+            <thead>
+              <tr>
+                <th style="width:200px;">Modul / Titik Hitung</th>
+                <th style="width:210px;">Lokasi Kode</th>
+                <th>Perilaku Saat Ini</th>
+                <th style="width:120px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-cat="ok">
+                <td><strong>1. Total Penghimpunan &amp; Reward Duta</strong></td>
+                <td><span class="mono">dashboard.go:197-217</span><br /><span class="mono">dashboard.go:755-784</span></td>
+                <td>Di kedua skenario, nominal Rp 1 Jt masuk ke <span class="mono">rekapMap[ownerKey]</span> (total duta = Rp 3 Jt) dan <span class="mono">rekapMemberLKMap[ownerKey]["ADARA"]</span>. Untuk Reward Duta, otomatis mengikuti ceklis akad daerah (jika <em>Infak Palestina</em> tidak dicentang di syarat reward, maka tidak dihitung reward).</td>
+                <td><span class="badge b-ok">Sudah Benar</span></td>
+              </tr>
+              <tr data-cat="ok">
+                <td><strong>2. Bar Rekap LK Global &amp; Total Global</strong></td>
+                <td><span class="mono">dashboard.go:191-195</span></td>
+                <td><span class="mono">totalGlobal</span> bertambah sekali (tidak double-count). <span class="mono">globalPerLK["ADARA"]</span> bertambah Rp 1 Jt baik di Skenario 1 maupun Skenario 2 karena memakai <span class="mono">lkCanon</span>.</td>
+                <td><span class="badge b-ok">Sudah Benar</span></td>
+              </tr>
+              <tr data-cat="bug">
+                <td><strong>3. Tabel Mitra Lembaga (Admin)</strong></td>
+                <td><span class="mono">dashboard.go:219-223</span><br /><span class="mono">dashboard.go:377-392</span></td>
+                <td><strong>[BUG UTAMA]</strong> Pada Skenario 1 (<span class="mono">lembaga="HARFA", lk="ADARA"</span>), <span class="mono">rekapLembagaMap[lbg]</span> dan <span class="mono">rekapLembagaDaerahMap[lbg|daerah]</span> tetap mengkreditkan Rp 1 Jt ke <strong>HARFA</strong> (bukan ke <strong>ADARA</strong>). Akibatnya total LAZ Harfa membengkak Rp 1 Jt dan ADARA tetap Rp 0.</td>
+                <td><span class="badge b-bug">Bug Kritis</span></td>
+              </tr>
+              <tr data-cat="bug">
+                <td><strong>4. Rekap Per Lembaga (Dashboard Member)</strong></td>
+                <td><span class="mono">dashboard.go:749-753</span></td>
+                <td>Menggunakan logika yang sama persis: <span class="mono">rekapPerLembaga[lbg].Terkumpul += nom</span> tanpa cek <span class="mono">lkCanon</span>. Di dashboard member pun, progres kolektif <strong>HARFA</strong> ikut menggelembung oleh dana ADARA.</td>
+                <td><span class="badge b-bug">Bug Kritis</span></td>
+              </tr>
+              <tr data-cat="bug">
+                <td><strong>5. Impor Rekap Batch (Mode Replace)</strong></td>
+                <td><span class="mono">admin_rekap.go:250-286</span></td>
+                <td>Query arsip &amp; hapus hanya memfilter <span class="mono">WHERE LOWER(lembaga_zakat) = LOWER($1)</span> tanpa filter <span class="mono">COALESCE(lk,'') = ''</span>. Jika Admin mengimpor laporan akumulasi HARFA (mode Replace), seluruh transaksi LK ADARA yang tersimpan di bawah <span class="mono">lembaga_zakat='HARFA'</span> akan <strong>ikut terhapus/terarsip!</strong></td>
+                <td><span class="badge b-bug">Bug Kritis</span></td>
+              </tr>
+              <tr data-cat="bug">
+                <td><strong>6. Matriks Pembagian Hasil &amp; Outbound Hak Daerah</strong></td>
+                <td><span class="mono">dashboard.go:281</span><br /><span class="mono">outbound.go:69-127</span></td>
+                <td><span class="mono">globalPerJenis</span> menggabungkan dana LAZ dan dana LK menjadi satu. Di Matriks Pembagian Hasil, porsi <strong>LAZ Mitra</strong> untuk <em>Infak Palestina (100%)</em> langsung menampung dana LK ADARA seolah itu dana milik LAZ. Selain itu, <span class="mono">outbound.go:70</span> bahkan tidak men-SELECT kolom <span class="mono">lk</span> dari database.</td>
+                <td><span class="badge b-bug">Bug Kritis</span></td>
+              </tr>
+              <tr data-cat="warn">
+                <td><strong>7. Filter Member per Lembaga &amp; Ekspor Excel</strong></td>
+                <td><span class="mono">web/index.html:4837</span><br /><span class="mono">web/index.html:3650</span></td>
+                <td>Saat memfilter <em>Filter Mitra Lembaga = HARFA</em> atau membuka sheet Excel <em>Peringkat HARFA</em>, subtotal <span class="mono">Total Terhimpun</span> menjumlahkan <span class="mono">m.terkumpul</span> (Rp 3 Jt), yaitu total gabungan dana LAZ + LK milik duta Harfa, tanpa rincian pemisah <em>Dana LAZ Murni (Rp 2 Jt)</em> vs <em>Dana LK (Rp 1 Jt)</em>.</td>
+                <td><span class="badge b-warn">Celah / Bias</span></td>
+              </tr>
+              <tr data-cat="warn">
+                <td><strong>8. REST API <span class="mono">addPenghimpunan</span> (Legacy)</strong></td>
+                <td><span class="mono">rest_api.go:244-252</span><br /><span class="mono">rest_api.go:282</span></td>
+                <td>Tidak mendukung parameter <span class="mono">lk</span> pada query <span class="mono">INSERT</span>, dan menolak jika <span class="mono">lembaga="ADARA"</span> dengan <span class="mono">id_duta="HF-001"</span> (tidak ada fallback lookup lintas-LAZ seperti di <span class="mono">inputTransaksi</span>).</td>
+                <td><span class="badge b-warn">Celah API</span></td>
+              </tr>
+              <tr data-cat="warn">
+                <td><strong>9. Notifikasi WA di <span class="mono">inputTransaksi</span></strong></td>
+                <td><span class="mono">rest_api.go:856-859</span></td>
+                <td>Mencocokkan member dengan <span class="mono">m.IdDuta == idKode &amp;&amp; m.Lembaga == lembaga</span>. Jika diinput dengan Skenario 2 (<span class="mono">lembaga="ADARA"</span>), member HARFA tidak cocok sehingga notifikasi WA tidak terkirim.</td>
+                <td><span class="badge b-warn">Celah WA</span></td>
+              </tr>
+              <tr data-cat="warn">
+                <td><strong>10. Tabrakan <span class="mono">id_duta</span> Lintas LAZ</strong></td>
+                <td><span class="mono">dashboard.go:116-124</span></td>
+                <td>Di Skenario 2 (<span class="mono">lembaga="ADARA"</span>), pemilik duta dicari hanya berdasarkan <span class="mono">id_duta + daerah</span>. Jika Duta HARFA dan Duta IZI di daerah yang sama kebetulan punya kode duta identik (misal <span class="mono">001</span>), dana ADARA selalu jatuh ke duta yang <span class="mono">id</span>-nya lebih kecil.</td>
+                <td><span class="badge b-warn">Risiko Data</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 5: CODE EVIDENCE -->
+      <section class="section" id="bukti-kode">
+        <div class="section-head">
+          <div>
+            <h2>5. Bukti Kode Sumber (Line-by-Line Audit)</h2>
+            <p>Potongan kode aktual yang menyebabkan dana LK ADARA ikut terhitung ke total LAZ Harfa.</p>
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <span class="code-file">internal/service/dashboard.go : 191-224 (BuildAdminDashboardDataForScope)</span>
+          <pre><code>totalGlobal += nom
+globalPerJenis[jenis] += nom
+if lkCanon != "" {
+    globalPerLK[lkCanon] += nom    // &lt;-- Bar Rekap LK mendapat Rp 1.000.000 (ADARA)
+}
+
+key := lbg + "|" + idDuta
+if IsLKName(lbgRaw) {
+    // Hanya jalan jika lembaga_zakat diisi "ADARA", TIDAK jalan jika lembaga_zakat="HARFA" + lk="ADARA"
+    ...
+}
+rekapMap[key] += nom               // &lt;-- Total Duta A mendapat Rp 1.000.000 (BENAR)
+
+<span class="hl-bad">// ❌ BUG #1: Langsung masuk ke rekapLembagaMap[lbg] ("harfa") meskipun lkCanon == "ADARA"!</span>
+<span class="hl-bad">rekapLembagaMap[lbg] += nom</span>
+<span class="hl-bad">if canonRowD := CanonicalDaerah(rowDaerah); canonRowD != "" {</span>
+<span class="hl-bad">    rekapDaerahMap[strings.ToLower(canonRowD)] += nom</span>
+<span class="hl-bad">    rekapLembagaDaerahMap[lbg+"|"+strings.ToLower(canonRowD)] += nom</span>
+<span class="hl-bad">}</span></code></pre>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <span class="code-file">internal/service/dashboard.go : 749-754 (GetMemberDashboard)</span>
+          <pre><code>if _, ok := rekapPerLembaga[lbg]; !ok {
+    rekapPerLembaga[lbg] = &amp;model.LembagaProgress{Lembaga: lbg, Target: 0, Terkumpul: 0}
+    lembagaOrder = append(lembagaOrder, lbg)
+}
+<span class="hl-bad">// ❌ BUG #2: Sama seperti admin, lbg ("HARFA") tetap menerima dana meskipun lkCanon == "ADARA"!</span>
+<span class="hl-bad">rekapPerLembaga[lbg].Terkumpul += nom</span></code></pre>
+        </div>
+
+        <div>
+          <span class="code-file">internal/service/admin_rekap.go : 258-266 (ImportRekapBatch — Mode Replace)</span>
+          <pre><code>FROM rekap_penghimpunan
+<span class="hl-bad">WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)</span>
+-- ...
+<span class="hl-bad">DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)</span>
+<span class="hl-bad">// ❌ BUG #3: Tidak ada filter AND COALESCE(lk, '') = '', sehingga impor Replace HARFA ikut menghapus transaksi LK ADARA!</span></code></pre>
+        </div>
+      </section>
+
+      <!-- SECTION 6: SOLUTION OPTIONS -->
+      <section class="section" id="solusi">
+        <div class="section-head">
+          <div>
+            <h2>6. Opsi Solusi untuk Didiskusikan &amp; Disepakati Bersama</h2>
+            <p>Belum ada perubahan kode yang dilakukan. Berikut 3 opsi pendekatan agar kita bisa memilih solusi terbaik sebelum implementasi.</p>
+          </div>
+          <span class="badge b-info">Siap Didiskusikan</span>
+        </div>
+
+        <div class="three-col">
+          <div class="card green">
+            <h3>Opsi A — Routing Penerima Dana via <span class="mono">lkCanon</span> <span class="badge b-ok">Direkomendasikan</span></h3>
+            <p style="font-size:12.5px;color:#334155;margin:0 0 8px;">Mempertahankan skema DB saat ini (zero migration risk), lalu memisahkan secara tegas antara <strong>Pemilik Duta (<span class="mono">lbg</span>)</strong> dan <strong>Lembaga Penerima Dana (<span class="mono">recipientLbg</span>)</strong>:</p>
+            <ul>
+              <li>Jika <span class="mono">lkCanon != ""</span> (mis. <span class="mono">"ADARA"</span>), maka <span class="mono">recipientLbg = strings.ToLower(lkCanon)</span>, bukan <span class="mono">lbg</span> (<span class="mono">"harfa"</span>)!</li>
+              <li><strong>Duta A</strong> tetap dapat kredit penuh (Rp 3 Jt) secara deterministik karena <span class="mono">lembaga_zakat="HARFA"</span> + <span class="mono">id_duta="HF-001"</span> (nol risiko tabrakan ID lintas LAZ!).</li>
+              <li><strong>LAZ Harfa</strong> di Mitra Lembaga hanya menerima dana non-LK (<strong>Rp 2 Jt</strong>).</li>
+              <li><strong>ADARA</strong> di Mitra Lembaga &amp; Bar Rekap LK sama-sama konsisten menerima <strong>Rp 1 Jt</strong>.</li>
+              <li><strong>Impor Replace HARFA</strong> diberi guard <span class="mono">AND COALESCE(lk,'') = ''</span> sehingga transaksi LK tidak ikut terhapus.</li>
+              <li><strong>Matriks Pembagian Hasil</strong> &amp; <strong>Filter Member / Excel</strong> bisa memisahkan atau menandai porsi LK secara transparan.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Opsi B — Paksa Skenario 2 (Hapus Dropdown LK di Form)</h3>
+            <p style="font-size:12.5px;color:#334155;margin:0 0 8px;">Menghilangkan dropdown <span class="mono">LK (Opsional)</span> dan mewajibkan setiap donasi ADARA diinput dengan <span class="mono">Mitra Lembaga = ADARA</span> + <span class="mono">ID Duta = HF-001</span>.</p>
+            <ul>
+              <li><strong>Plus:</strong> Secara alami <span class="mono">rekapLembagaMap["adara"]</span> yang terisi dan HARFA tidak tercampur.</li>
+              <li><strong>Minus:</strong> Masih menyisakan risiko <strong>tabrakan ID Duta lintas LAZ</strong> (Celah #10), tetap harus memperbaiki API <span class="mono">addPenghimpunan</span> &amp; WA di <span class="mono">inputTransaksi</span>, serta tetap harus memperbaiki Matriks Pembagian &amp; Excel.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Opsi C — Skema DB Baru (<span class="mono">lembaga_duta</span> + <span class="mono">lembaga_penerima</span>)</h3>
+            <p style="font-size:12.5px;color:#334155;margin:0 0 8px;">Menambah kolom baru di PostgreSQL untuk memisahkan secara fisik lembaga asal duta dan lembaga penerima dana.</p>
+            <ul>
+              <li><strong>Plus:</strong> Paling bersih secara teori pemodelan database jangka panjang.</li>
+              <li><strong>Minus:</strong> Membutuhkan migrasi SQL di produksi, backfill data historis, serta penyesuaian di seluruh endpoint REST API &amp; sinkronisasi <span class="mono">lazmitra-app</span>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout ok" style="margin-top:16px;">
+          <strong class="title">Rekomendasi Teknis Sebelum Eksekusi (Opsi A + 2 Keputusan Bisnis)</strong>
+          Jika Anda menyetujui <strong>Opsi A</strong>, ada <strong>2 keputusan bisnis kecil</strong> yang perlu kita sepakati bersama:
+          <ol style="margin:6px 0 0;padding-left:20px;">
+            <li><strong>Matriks Pembagian Hasil (Ringkasan):</strong> Untuk transaksi yang masuk ke LK (mis. ADARA), apakah di Matriks Pembagian Hasil transaksi LK tersebut <strong>dikecualikan dari kolom "LAZ"</strong> (atau ditampilkan di baris/kolom terpisah "Porsi LK"), atau tetap ikut tabel akad?</li>
+            <li><strong>Filter Member per Lembaga (Data Member &amp; Excel):</strong> Saat memfilter <em>Mitra Lembaga = HARFA</em>, apakah subtotal atas tetap menampilkan <em>Total Capaian Duta HARFA (Rp 3 Jt)</em> dengan catatan rincian <em>(Dana LAZ: Rp 2 Jt • Dana LK: Rp 1 Jt)</em>?</li>
+          </ol>
+        </div>
+      </section>
+
+      <footer>
+        Laporan Investigasi Teknis &bull; Aplikasi Duta Zakat Banten (<span class="mono">kitaduta.lazmitra.my.id</span>) &bull; Dihasilkan dari audit langsung kode Go &amp; Frontend
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Filter interaksi untuk Matriks Dampak
+    (function () {
+      const buttons = document.querySelectorAll('.filter-btn');
+      const rows = document.querySelectorAll('#impact-table tbody tr');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const filter = btn.getAttribute('data-filter');
+          rows.forEach(row => {
+            const cat = row.getAttribute('data-cat');
+            row.style.display = (filter === 'all' || cat === filter) ? '' : 'none';
+          });
+        });
+      });
+
+      // Active state sidebar link saat scroll
+      const navLinks = document.querySelectorAll('#sidebar-nav .nav-link');
+      const sections = Array.from(navLinks).map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      window.addEventListener('scroll', () => {
+        let currentId = sections[0] ? sections[0].id : '';
+        const y = window.scrollY + 120;
+        sections.forEach(sec => {
+          if (sec.offsetTop <= y) currentId = sec.id;
+        });
+        navLinks.forEach(a => {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+        });
+      }, { passive: true });
+    })();
+  </script>
+</body>
+</html>

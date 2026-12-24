@@ -248,21 +248,60 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 	// 1. Archive existing rows for this lembaga ONLY in "replace" mode (skipped in "append" mode)
 	var archivedCount int64
 	if importMode != "append" {
-		if targetDaerah != "" {
+		isImportLK := IsLKName(cleanLembaga)
+		lkImportCanon := CanonicalLK(cleanLembaga)
+		if isImportLK {
+			if targetDaerah != "" {
+				tag, err := tx.Exec(ctx, `
+					INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
+					SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+					       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+					       daerah, COALESCE(lk, '')
+					FROM rekap_penghimpunan
+					WHERE (LOWER(lembaga_zakat) = LOWER($3) OR LOWER(COALESCE(TRIM(lk), '')) = LOWER($4)) AND LOWER(daerah) = LOWER($5)
+				`, tglArsip, "ARSIP-"+today, cleanLembaga, lkImportCanon, targetDaerah)
+				if err != nil {
+					return nil, err
+				}
+				archivedCount = tag.RowsAffected()
+
+				if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE (LOWER(lembaga_zakat) = LOWER($1) OR LOWER(COALESCE(TRIM(lk), '')) = LOWER($2)) AND LOWER(daerah) = LOWER($3)`, cleanLembaga, lkImportCanon, targetDaerah); err != nil {
+					return nil, err
+				}
+			} else {
+				tag, err := tx.Exec(ctx, `
+					INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
+					SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
+					       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
+					       daerah, COALESCE(lk, '')
+					FROM rekap_penghimpunan
+					WHERE LOWER(lembaga_zakat) = LOWER($3) OR LOWER(COALESCE(TRIM(lk), '')) = LOWER($4)
+				`, tglArsip, "ARSIP-"+today, cleanLembaga, lkImportCanon)
+				if err != nil {
+					return nil, err
+				}
+				archivedCount = tag.RowsAffected()
+
+				if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) OR LOWER(COALESCE(TRIM(lk), '')) = LOWER($2)`, cleanLembaga, lkImportCanon); err != nil {
+					return nil, err
+				}
+			}
+		} else if targetDaerah != "" {
+			// Guard Opsi A: Impor Replace LAZ tidak boleh menghapus/mengarsipkan transaksi LK (ADARA/SPM/MDR)
 			tag, err := tx.Exec(ctx, `
 				INSERT INTO riwayat_arsip (tanggal_arsip, tanggal_laporan, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_akumulasi, batch_id, daerah, lk)
 				SELECT $1, tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul,
 				       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
 				       daerah, COALESCE(lk, '')
 				FROM rekap_penghimpunan
-				WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4)
+				WHERE LOWER(lembaga_zakat) = LOWER($3) AND LOWER(daerah) = LOWER($4) AND COALESCE(TRIM(lk), '') = ''
 			`, tglArsip, "ARSIP-"+today, cleanLembaga, targetDaerah)
 			if err != nil {
 				return nil, err
 			}
 			archivedCount = tag.RowsAffected()
 
-			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2)`, cleanLembaga, targetDaerah); err != nil {
+			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND LOWER(daerah) = LOWER($2) AND COALESCE(TRIM(lk), '') = ''`, cleanLembaga, targetDaerah); err != nil {
 				return nil, err
 			}
 		} else {
@@ -272,14 +311,14 @@ func (s *Service) ImportRekapBatch(ctx context.Context, sessionToken, lembaga st
 				       CASE WHEN COALESCE(TRIM(batch_id), '') = '' THEN $2 ELSE batch_id END,
 				       daerah, COALESCE(lk, '')
 				FROM rekap_penghimpunan
-				WHERE LOWER(lembaga_zakat) = LOWER($3)
+				WHERE LOWER(lembaga_zakat) = LOWER($3) AND COALESCE(TRIM(lk), '') = ''
 			`, tglArsip, "ARSIP-"+today, cleanLembaga)
 			if err != nil {
 				return nil, err
 			}
 			archivedCount = tag.RowsAffected()
 
-			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1)`, cleanLembaga); err != nil {
+			if _, err := tx.Exec(ctx, `DELETE FROM rekap_penghimpunan WHERE LOWER(lembaga_zakat) = LOWER($1) AND COALESCE(TRIM(lk), '') = ''`, cleanLembaga); err != nil {
 				return nil, err
 			}
 		}

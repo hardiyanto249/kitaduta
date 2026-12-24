@@ -64,10 +64,11 @@ func (s *Service) BuildHakDaerahSummary(ctx context.Context, daerah string) (map
 	rewardSplit := s.ReadRewardAndSplitConfig(ctx)
 
 	globalPerJenis := NewZeroPerJenisFromList(visibleList)
+	lkPerJenis := NewZeroPerJenisFromList(visibleList)
 	txItems := make([]HakDaerahTxItem, 0)
 
 	rows, err := s.Pool.Query(ctx, `
-		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, COALESCE(daerah, '')
+		SELECT tanggal_update, lembaga_zakat, id_duta_lembaga, jenis_penghimpunan, nama_donatur, nominal_terkumpul, batch_id, COALESCE(daerah, ''), COALESCE(lk, '')
 		FROM rekap_penghimpunan
 		ORDER BY id DESC
 	`)
@@ -77,9 +78,9 @@ func (s *Service) BuildHakDaerahSummary(ctx context.Context, daerah string) (map
 	defer rows.Close()
 
 	for rows.Next() {
-		var tgl, lbg, idDuta, jenisRaw, donatur, batchId, rowDaerah string
+		var tgl, lbg, idDuta, jenisRaw, donatur, batchId, rowDaerah, rowLK string
 		var nom int64
-		if err := rows.Scan(&tgl, &lbg, &idDuta, &jenisRaw, &donatur, &nom, &batchId, &rowDaerah); err != nil {
+		if err := rows.Scan(&tgl, &lbg, &idDuta, &jenisRaw, &donatur, &nom, &batchId, &rowDaerah, &rowLK); err != nil {
 			continue
 		}
 		if nom <= 0 {
@@ -87,6 +88,10 @@ func (s *Service) BuildHakDaerahSummary(ctx context.Context, daerah string) (map
 		}
 		if canon != "" && !strings.EqualFold(CanonicalDaerahOrWilayah(rowDaerah), canon) {
 			continue
+		}
+		lkCanon := CanonicalLK(rowLK)
+		if lkCanon == "" && IsLKName(lbg) {
+			lkCanon = CanonicalLK(lbg)
 		}
 		jenis := strings.TrimSpace(jenisRaw)
 		if jenis == "" {
@@ -100,12 +105,16 @@ func (s *Service) BuildHakDaerahSummary(ctx context.Context, daerah string) (map
 		}
 
 		globalPerJenis[jenis] += nom
+		if lkCanon != "" {
+			lkPerJenis[jenis] += nom
+		}
 		porsi := rewardSplit.PembagianAkad[jenis]
 		hakDaerahNom := int64(math.Round((float64(nom) * float64(porsi.Daerah)) / 100.0))
 
 		txItems = append(txItems, HakDaerahTxItem{
 			Tanggal:          FormatDateDisplay(tgl),
 			Lembaga:          strings.TrimSpace(lbg),
+			Lk:               lkCanon,
 			IdDuta:           strings.TrimSpace(idDuta),
 			Jenis:            jenis,
 			Donatur:          strings.TrimSpace(donatur),
@@ -116,7 +125,7 @@ func (s *Service) BuildHakDaerahSummary(ctx context.Context, daerah string) (map
 		})
 	}
 
-	pembagian := CalculatePembagianPerJenisList(visibleList, globalPerJenis, rewardSplit.PembagianAkad)
+	pembagian := CalculatePembagianPerJenisListWithLK(visibleList, globalPerJenis, lkPerJenis, rewardSplit.PembagianAkad)
 	akumulasi := map[string]any{
 		"total_dana":       pembagian.Ringkasan.TotalDana,
 		"total_laz":        pembagian.Ringkasan.TotalLaz,
