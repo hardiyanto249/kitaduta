@@ -3714,12 +3714,14 @@
       const targetDaerahCard = document.getElementById('target-daerah-config-card');
       const harfaSyncCard = document.getElementById('harfa-sync-card');
       const adminMgmtCard = document.getElementById('admin-management-card');
+      const addAdminFormEl = document.getElementById('add-admin-form');
       if (tabLembagaBtn) tabLembagaBtn.classList.remove('hidden');
       if (settingsFormEl) settingsFormEl.classList.toggle('hidden', isAdminDaerah);
       if (targetDaerahCard) targetDaerahCard.classList.toggle('hidden', isAdminDaerah);
       if (harfaSyncCard) harfaSyncCard.classList.toggle('hidden', isAdminDaerah);
       if (!isAdminDaerah) loadHarfaSyncConfig();
       if (adminMgmtCard) adminMgmtCard.classList.remove('hidden');
+      if (addAdminFormEl) addAdminFormEl.classList.toggle('hidden', isAdminDaerah);
 
       // Kunci form Tambah Lembaga & Tambah Admin untuk Admin Daerah
       const lbgDaerahEl = document.getElementById('lbg-daerah');
