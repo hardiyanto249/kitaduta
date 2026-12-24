@@ -27,6 +27,48 @@ func CanonicalDaerahOrWilayah(input string) string {
 	return CanonicalDaerah(input)
 }
 
+// ResolveOrgIdentityForDaerah returns the effective organization identity
+// (NamaOrganisasi, NamaKetua, IdOrganisasiTetap, UrlPortal) for a given daerah.
+// Per-daerah overrides apply ONLY to the 8 Kab/Kota (CanonicalDaerah), and any
+// empty field automatically falls back to the global Super Admin configuration.
+func ResolveOrgIdentityForDaerah(
+	globalCfg model.WaConfig,
+	daerahMap map[string]model.DaerahSettingInternal,
+	daerah string,
+) model.DaerahOrgIdentity {
+	idOrg := strings.TrimSpace(globalCfg.IdOrganisasiTetap)
+	if idOrg == "" {
+		idOrg = "ORG-ZAKAT"
+	}
+	res := model.DaerahOrgIdentity{
+		NamaOrganisasi:    strings.TrimSpace(globalCfg.NamaOrganisasi),
+		NamaKetua:         strings.TrimSpace(globalCfg.NamaKetua),
+		IdOrganisasiTetap: idOrg,
+		UrlPortal:         strings.TrimSpace(globalCfg.UrlPortal),
+	}
+	canon := CanonicalDaerah(daerah)
+	if canon == "" || daerahMap == nil {
+		return res
+	}
+	ds, ok := daerahMap[canon]
+	if !ok {
+		return res
+	}
+	if v := strings.TrimSpace(ds.NamaOrganisasi); v != "" {
+		res.NamaOrganisasi = v
+	}
+	if v := strings.TrimSpace(ds.NamaKetua); v != "" {
+		res.NamaKetua = v
+	}
+	if v := strings.TrimSpace(ds.IdOrganisasiTetap); v != "" {
+		res.IdOrganisasiTetap = v
+	}
+	if v := strings.TrimSpace(ds.UrlPortal); v != "" {
+		res.UrlPortal = v
+	}
+	return res
+}
+
 func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.DaerahSettingInternal {
 	globalWa := s.ReadWaConfig(ctx)
 	globalReward := s.ReadRewardAndSplitConfig(ctx)
@@ -46,7 +88,7 @@ func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.Da
 		jenisCopy := make([]string, len(visibleJenis))
 		copy(jenisCopy, visibleJenis)
 
-		result[d] = model.DaerahSettingInternal{
+		item := model.DaerahSettingInternal{
 			Daerah:           d,
 			RewardMinNominal: globalReward.RewardMinNominal,
 			RewardPersen:     globalReward.RewardPersen,
@@ -61,12 +103,21 @@ func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.Da
 			WaTplCapaian:     globalWa.TplCapaian,
 			WaTplAkun:        globalWa.TplAkun,
 		}
+		if CanonicalDaerah(d) != "" {
+			item.NamaOrganisasi = globalWa.NamaOrganisasi
+			item.NamaKetua = globalWa.NamaKetua
+			item.IdOrganisasiTetap = globalWa.IdOrganisasiTetap
+			item.UrlPortal = globalWa.UrlPortal
+		}
+		result[d] = item
 	}
 
 	rows, err := s.Pool.Query(ctx, `
 		SELECT daerah, reward_min_nominal, reward_persen, reward_jenis_json,
 		       outbound_api_url, outbound_api_key, outbound_auto_push,
-		       wa_tpl_capaian, wa_tpl_akun
+		       wa_tpl_capaian, wa_tpl_akun,
+		       COALESCE(nama_organisasi, ''), COALESCE(nama_ketua, ''),
+		       COALESCE(id_organisasi_tetap, ''), COALESCE(url_portal, '')
 		FROM daerah_settings
 	`)
 	if err != nil {
@@ -76,10 +127,11 @@ func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.Da
 
 	for rows.Next() {
 		var d, jenisJSON, outUrl, outKey, tplCap, tplAkun string
+		var namaOrg, namaKetua, idOrgTetap, urlPortal string
 		var rMin int64
 		var rPersen float64
 		var autoPush bool
-		if err := rows.Scan(&d, &rMin, &rPersen, &jenisJSON, &outUrl, &outKey, &autoPush, &tplCap, &tplAkun); err != nil {
+		if err := rows.Scan(&d, &rMin, &rPersen, &jenisJSON, &outUrl, &outKey, &autoPush, &tplCap, &tplAkun, &namaOrg, &namaKetua, &idOrgTetap, &urlPortal); err != nil {
 			continue
 		}
 		canon := CanonicalDaerahOrWilayah(d)
@@ -97,6 +149,12 @@ func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.Da
 				WaAktif:          gw.Aktif,
 				WaTplCapaian:     globalWa.TplCapaian,
 				WaTplAkun:        globalWa.TplAkun,
+			}
+			if CanonicalDaerah(canon) != "" {
+				item.NamaOrganisasi = globalWa.NamaOrganisasi
+				item.NamaKetua = globalWa.NamaKetua
+				item.IdOrganisasiTetap = globalWa.IdOrganisasiTetap
+				item.UrlPortal = globalWa.UrlPortal
 			}
 		}
 
@@ -123,6 +181,20 @@ func (s *Service) ReadDaerahSettingsMap(ctx context.Context) map[string]model.Da
 		}
 		if strings.TrimSpace(tplAkun) != "" {
 			item.WaTplAkun = tplAkun
+		}
+		if CanonicalDaerah(canon) != "" {
+			if strings.TrimSpace(namaOrg) != "" {
+				item.NamaOrganisasi = strings.TrimSpace(namaOrg)
+			}
+			if strings.TrimSpace(namaKetua) != "" {
+				item.NamaKetua = strings.TrimSpace(namaKetua)
+			}
+			if strings.TrimSpace(idOrgTetap) != "" {
+				item.IdOrganisasiTetap = strings.TrimSpace(idOrgTetap)
+			}
+			if strings.TrimSpace(urlPortal) != "" {
+				item.UrlPortal = strings.TrimSpace(urlPortal)
+			}
 		}
 		result[canon] = item
 	}
@@ -157,6 +229,10 @@ func (s *Service) ReadDaerahConfigsClient(ctx context.Context, scopeDaerah strin
 			WaAktif:           it.WaAktif,
 			WaTplCapaian:      it.WaTplCapaian,
 			WaTplAkun:         it.WaTplAkun,
+			NamaOrganisasi:    it.NamaOrganisasi,
+			NamaKetua:         it.NamaKetua,
+			IdOrganisasiTetap: it.IdOrganisasiTetap,
+			UrlPortal:         it.UrlPortal,
 		}
 	}
 	return out
@@ -229,21 +305,25 @@ func CalculateRewardForDaerah(
 }
 
 type SaveDaerahSettingsForm struct {
-	Daerah           string          `json:"daerah"`
-	KabKota          string          `json:"kabKota"`
-	ActiveScope      string          `json:"activeScope"`
-	RewardMinNominal model.FlexFloat `json:"rewardMinNominal"`
-	RewardPersen     model.FlexFloat `json:"rewardPersen"`
-	RewardJenisList  []string        `json:"rewardJenisList"`
-	OutboundApiUrl   string          `json:"outboundApiUrl"`
-	OutboundApiKey   string          `json:"outboundApiKey"`
-	OutboundAutoPush bool            `json:"outboundAutoPush"`
-	WaProvider       string          `json:"waProvider"`
-	WaApiKey         string          `json:"waApiKey"`
-	WaCustomEndpoint string          `json:"waCustomEndpoint"`
-	WaAktif          *bool           `json:"waAktif,omitempty"`
-	WaTplCapaian     string          `json:"waTplCapaian"`
-	WaTplAkun        string          `json:"waTplAkun"`
+	Daerah            string          `json:"daerah"`
+	KabKota           string          `json:"kabKota"`
+	ActiveScope       string          `json:"activeScope"`
+	RewardMinNominal  model.FlexFloat `json:"rewardMinNominal"`
+	RewardPersen      model.FlexFloat `json:"rewardPersen"`
+	RewardJenisList   []string        `json:"rewardJenisList"`
+	OutboundApiUrl    string          `json:"outboundApiUrl"`
+	OutboundApiKey    string          `json:"outboundApiKey"`
+	OutboundAutoPush  bool            `json:"outboundAutoPush"`
+	WaProvider        string          `json:"waProvider"`
+	WaApiKey          string          `json:"waApiKey"`
+	WaCustomEndpoint  string          `json:"waCustomEndpoint"`
+	WaAktif           *bool           `json:"waAktif,omitempty"`
+	WaTplCapaian      string          `json:"waTplCapaian"`
+	WaTplAkun         string          `json:"waTplAkun"`
+	NamaOrganisasi    *string         `json:"namaOrganisasi,omitempty"`
+	NamaKetua         *string         `json:"namaKetua,omitempty"`
+	IdOrganisasiTetap *string         `json:"idOrganisasiTetap,omitempty"`
+	UrlPortal         *string         `json:"urlPortal,omitempty"`
 }
 
 func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, form SaveDaerahSettingsForm) (map[string]any, error) {
@@ -333,6 +413,30 @@ func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, f
 		tplAkun = DefaultTplAkun
 	}
 
+	isKabKota := CanonicalDaerah(canon) != ""
+	var dbNamaOrg, dbNamaKetua, dbIdOrgTetap, dbUrlPortal string
+	if isKabKota {
+		// Read raw stored columns so omitted pointer fields preserve existing DB values
+		_ = s.Pool.QueryRow(ctx, `
+			SELECT COALESCE(nama_organisasi, ''), COALESCE(nama_ketua, ''),
+			       COALESCE(id_organisasi_tetap, ''), COALESCE(url_portal, '')
+			FROM daerah_settings WHERE daerah = $1
+		`, canon).Scan(&dbNamaOrg, &dbNamaKetua, &dbIdOrgTetap, &dbUrlPortal)
+
+		if form.NamaOrganisasi != nil {
+			dbNamaOrg = security.SanitizeText(*form.NamaOrganisasi, 120)
+		}
+		if form.NamaKetua != nil {
+			dbNamaKetua = security.SanitizeText(*form.NamaKetua, 100)
+		}
+		if form.IdOrganisasiTetap != nil {
+			dbIdOrgTetap = security.SanitizeText(*form.IdOrganisasiTetap, 40)
+		}
+		if form.UrlPortal != nil {
+			dbUrlPortal = security.SanitizeText(*form.UrlPortal, 250)
+		}
+	}
+
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -343,8 +447,9 @@ func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, f
 		INSERT INTO daerah_settings (
 			daerah, reward_min_nominal, reward_persen, reward_jenis_json,
 			outbound_api_url, outbound_api_key, outbound_auto_push,
-			wa_tpl_capaian, wa_tpl_akun, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+			wa_tpl_capaian, wa_tpl_akun,
+			nama_organisasi, nama_ketua, id_organisasi_tetap, url_portal, updated_at
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
 		ON CONFLICT (daerah) DO UPDATE SET
 			reward_min_nominal = EXCLUDED.reward_min_nominal,
 			reward_persen = EXCLUDED.reward_persen,
@@ -354,10 +459,38 @@ func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, f
 			outbound_auto_push = EXCLUDED.outbound_auto_push,
 			wa_tpl_capaian = EXCLUDED.wa_tpl_capaian,
 			wa_tpl_akun = EXCLUDED.wa_tpl_akun,
+			nama_organisasi = EXCLUDED.nama_organisasi,
+			nama_ketua = EXCLUDED.nama_ketua,
+			id_organisasi_tetap = EXCLUDED.id_organisasi_tetap,
+			url_portal = EXCLUDED.url_portal,
 			updated_at = NOW()
-	`, canon, rewardMin, rewardPersen, string(jenisBytes), outUrl, finalOutKey, form.OutboundAutoPush, tplCap, tplAkun)
+	`, canon, rewardMin, rewardPersen, string(jenisBytes), outUrl, finalOutKey, form.OutboundAutoPush, tplCap, tplAkun,
+		dbNamaOrg, dbNamaKetua, dbIdOrgTetap, dbUrlPortal)
 	if err != nil {
 		return nil, err
+	}
+
+	// Sync existing members' id_organisasi in this Kab/Kota when IdOrganisasiTetap is saved
+	var updatedMembersCount int64
+	if isKabKota && form.IdOrganisasiTetap != nil {
+		effectiveIdOrg := dbIdOrgTetap
+		if effectiveIdOrg == "" {
+			globalCfg := s.ReadWaConfig(ctx)
+			effectiveIdOrg = strings.TrimSpace(globalCfg.IdOrganisasiTetap)
+			if effectiveIdOrg == "" {
+				effectiveIdOrg = "ORG-ZAKAT"
+			}
+		}
+		tag, upErr := tx.Exec(ctx, `
+			UPDATE data_member
+			SET id_organisasi = $1
+			WHERE LOWER(TRIM(daerah)) = LOWER($2)
+			  AND id_organisasi <> $1
+		`, effectiveIdOrg, canon)
+		if upErr != nil {
+			return nil, upErr
+		}
+		updatedMembersCount = tag.RowsAffected()
 	}
 
 	// Sync WA Gateway table; update aktif only when explicitly sent (preserves existing toggle for legacy callers, BUG-10)
@@ -397,9 +530,14 @@ func (s *Service) SaveDaerahSettings(ctx context.Context, sessionToken string, f
 		return nil, err
 	}
 
+	msg := fmt.Sprintf("Seluruh pengaturan daerah %s berhasil disimpan.", canon)
+	if updatedMembersCount > 0 {
+		msg = fmt.Sprintf("Seluruh pengaturan daerah %s berhasil disimpan. %d data duta ikut diperbarui ID Organisasinya.", canon, updatedMembersCount)
+	}
 	return map[string]any{
-		"success":   true,
-		"message":   fmt.Sprintf("Seluruh pengaturan daerah %s berhasil disimpan.", canon),
-		"adminData": adminData,
+		"success":             true,
+		"message":             msg,
+		"updatedMembersCount": updatedMembersCount,
+		"adminData":           adminData,
 	}, nil
 }

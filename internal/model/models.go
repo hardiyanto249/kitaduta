@@ -156,19 +156,23 @@ type ClientSettings struct {
 }
 
 type DaerahSettingInternal struct {
-	Daerah           string   `json:"daerah"`
-	RewardMinNominal int64    `json:"rewardMinNominal"`
-	RewardPersen     float64  `json:"rewardPersen"`
-	RewardJenisList  []string `json:"rewardJenisList"`
-	OutboundApiUrl   string   `json:"outboundApiUrl"`
-	OutboundApiKey   string   `json:"outboundApiKey"`
-	OutboundAutoPush bool     `json:"outboundAutoPush"`
-	WaProvider       string   `json:"waProvider"`
-	WaApiKey         string   `json:"waApiKey"`
-	WaCustomEndpoint string   `json:"waCustomEndpoint"`
-	WaAktif          bool     `json:"waAktif"`
-	WaTplCapaian     string   `json:"waTplCapaian"`
-	WaTplAkun        string   `json:"waTplAkun"`
+	Daerah            string   `json:"daerah"`
+	RewardMinNominal  int64    `json:"rewardMinNominal"`
+	RewardPersen      float64  `json:"rewardPersen"`
+	RewardJenisList   []string `json:"rewardJenisList"`
+	OutboundApiUrl    string   `json:"outboundApiUrl"`
+	OutboundApiKey    string   `json:"outboundApiKey"`
+	OutboundAutoPush  bool     `json:"outboundAutoPush"`
+	WaProvider        string   `json:"waProvider"`
+	WaApiKey          string   `json:"waApiKey"`
+	WaCustomEndpoint  string   `json:"waCustomEndpoint"`
+	WaAktif           bool     `json:"waAktif"`
+	WaTplCapaian      string   `json:"waTplCapaian"`
+	WaTplAkun         string   `json:"waTplAkun"`
+	NamaOrganisasi    string   `json:"namaOrganisasi"`
+	NamaKetua         string   `json:"namaKetua"`
+	IdOrganisasiTetap string   `json:"idOrganisasiTetap"`
+	UrlPortal         string   `json:"urlPortal"`
 }
 
 type DaerahConfigClient struct {
@@ -186,6 +190,17 @@ type DaerahConfigClient struct {
 	WaAktif           bool     `json:"waAktif"`
 	WaTplCapaian      string   `json:"waTplCapaian"`
 	WaTplAkun         string   `json:"waTplAkun"`
+	NamaOrganisasi    string   `json:"namaOrganisasi"`
+	NamaKetua         string   `json:"namaKetua"`
+	IdOrganisasiTetap string   `json:"idOrganisasiTetap"`
+	UrlPortal         string   `json:"urlPortal"`
+}
+
+type DaerahOrgIdentity struct {
+	NamaOrganisasi    string
+	NamaKetua         string
+	IdOrganisasiTetap string
+	UrlPortal         string
 }
 
 type OutboundSyncResult struct {

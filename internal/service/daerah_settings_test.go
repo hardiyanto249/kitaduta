@@ -71,3 +71,64 @@ func TestCalculateRewardForDaerah_ChecklistAndThreshold(t *testing.T) {
 		t.Fatalf("expected KurangMinimum 3000000, got %d", rwClg.KurangMinimum)
 	}
 }
+
+func TestResolveOrgIdentityForDaerah_OverrideFallbackAndScope(t *testing.T) {
+	globalCfg := model.WaConfig{
+		NamaOrganisasi:    "LAZ MITRA PROVINSI",
+		NamaKetua:         "Ketua Provinsi",
+		IdOrganisasiTetap: "ORG-BANTEN",
+		UrlPortal:         "https://kitaduta.lazmitra.my.id",
+	}
+
+	daerahMap := map[string]model.DaerahSettingInternal{
+		"Kota Tangerang": {
+			Daerah:            "Kota Tangerang",
+			NamaOrganisasi:    "LAZ MITRA TANGERANG",
+			NamaKetua:         "Ketua Tangerang",
+			IdOrganisasiTetap: "ORG-TNG",
+			UrlPortal:         "https://tng.lazmitra.my.id",
+		},
+		"Cilegon": {
+			Daerah:            "Cilegon",
+			NamaOrganisasi:    "LAZ MITRA CILEGON",
+			NamaKetua:         "", // fallback to global
+			IdOrganisasiTetap: "ORG-CLG",
+			UrlPortal:         "", // fallback to global
+		},
+		"Wilayah Banten": {
+			Daerah:            "Wilayah Banten",
+			NamaOrganisasi:    "SHOULD-NOT-OVERRIDE",
+			NamaKetua:         "SHOULD-NOT-OVERRIDE",
+			IdOrganisasiTetap: "ORG-WIL-IGNORED",
+			UrlPortal:         "https://ignored.example.com",
+		},
+	}
+
+	// 1. Full override for 8 Kab/Kota
+	tng := ResolveOrgIdentityForDaerah(globalCfg, daerahMap, "Kota Tangerang")
+	if tng.NamaOrganisasi != "LAZ MITRA TANGERANG" || tng.NamaKetua != "Ketua Tangerang" ||
+		tng.IdOrganisasiTetap != "ORG-TNG" || tng.UrlPortal != "https://tng.lazmitra.my.id" {
+		t.Fatalf("unexpected Kota Tangerang org identity: %+v", tng)
+	}
+
+	// 2. Partial override with automatic fallback to global
+	clg := ResolveOrgIdentityForDaerah(globalCfg, daerahMap, "cilegon")
+	if clg.NamaOrganisasi != "LAZ MITRA CILEGON" || clg.NamaKetua != "Ketua Provinsi" ||
+		clg.IdOrganisasiTetap != "ORG-CLG" || clg.UrlPortal != "https://kitaduta.lazmitra.my.id" {
+		t.Fatalf("unexpected Cilegon org identity: %+v", clg)
+	}
+
+	// 3. Unconfigured Kab/Kota falls back completely to global
+	lbk := ResolveOrgIdentityForDaerah(globalCfg, daerahMap, "Lebak")
+	if lbk.NamaOrganisasi != "LAZ MITRA PROVINSI" || lbk.NamaKetua != "Ketua Provinsi" ||
+		lbk.IdOrganisasiTetap != "ORG-BANTEN" || lbk.UrlPortal != "https://kitaduta.lazmitra.my.id" {
+		t.Fatalf("unexpected Lebak org identity: %+v", lbk)
+	}
+
+	// 4. Wilayah Banten must ALWAYS use global (scope is 8 Kab/Kota only)
+	wil := ResolveOrgIdentityForDaerah(globalCfg, daerahMap, "Wilayah Banten")
+	if wil.NamaOrganisasi != "LAZ MITRA PROVINSI" || wil.NamaKetua != "Ketua Provinsi" ||
+		wil.IdOrganisasiTetap != "ORG-BANTEN" || wil.UrlPortal != "https://kitaduta.lazmitra.my.id" {
+		t.Fatalf("expected Wilayah Banten to always fallback to global, got %+v", wil)
+	}
+}

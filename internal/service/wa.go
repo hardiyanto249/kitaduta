@@ -137,10 +137,6 @@ func BroadcastCapaianToMembersWithDaerahTpl(cfg model.WaConfig, daerahGwMap map[
 
 	sent, failed := 0, 0
 	tglUpdate := FormatTanggalShort(time.Now().In(tz))
-	urlPortal := cfg.UrlPortal
-	if urlPortal == "" {
-		urlPortal = "-"
-	}
 
 	for i, m := range members {
 		sisa := m.Target - m.Terkumpul
@@ -153,6 +149,12 @@ func BroadcastCapaianToMembersWithDaerahTpl(cfg model.WaConfig, daerahGwMap map[
 			jenisForWa = DaftarJenisPenghimpunan
 		}
 		rincianAkad := BuildRincianAkadTextForList(jenisForWa, m.PerJenis)
+
+		orgIdentity := ResolveOrgIdentityForDaerah(cfg, daerahSettings, m.Daerah)
+		urlPortal := orgIdentity.UrlPortal
+		if urlPortal == "" {
+			urlPortal = "-"
+		}
 
 		tplCapaian := cfg.TplCapaian
 		memberRewardMin := rewardCfg.RewardMinNominal
@@ -191,7 +193,7 @@ func BroadcastCapaianToMembersWithDaerahTpl(cfg model.WaConfig, daerahGwMap map[
 			"rincian_akad":    rincianAkad,
 			"total_global":    FormatRupiah(totalGlobal),
 			"url_portal":      urlPortal,
-			"nama_organisasi": cfg.NamaOrganisasi,
+			"nama_organisasi": orgIdentity.NamaOrganisasi,
 		})
 
 		memberCfg := ResolveWaConfigForDaerah(cfg, daerahGwMap, m.Daerah)

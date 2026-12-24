@@ -111,10 +111,12 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 		return nil, err
 	}
 
-	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), resolvedDaerah)
+	baseCfg := s.ReadWaConfig(ctx)
+	cfg := ResolveWaConfigForDaerah(baseCfg, s.ReadWaGatewayDaerahMap(ctx), resolvedDaerah)
 	waSent := false
 	if strings.TrimSpace(cfg.ApiKey) != "" {
-		urlPortal := cfg.UrlPortal
+		orgIdentity := ResolveOrgIdentityForDaerah(baseCfg, s.ReadDaerahSettingsMap(ctx), resolvedDaerah)
+		urlPortal := orgIdentity.UrlPortal
 		if urlPortal == "" {
 			urlPortal = "-"
 		}
@@ -127,7 +129,7 @@ func (s *Service) ApproveApplicant(ctx context.Context, sessionToken string, pay
 			"no_wa":           noWa,
 			"pin":             "••••••",
 			"url_portal":      urlPortal,
-			"nama_organisasi": cfg.NamaOrganisasi,
+			"nama_organisasi": orgIdentity.NamaOrganisasi,
 		})
 		waSent = SendSingleWa(cfg, noWa, pesanAktivasi)
 	}

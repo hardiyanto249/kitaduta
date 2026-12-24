@@ -5,9 +5,77 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"kitadutazakat/internal/security"
 	"kitadutazakat/internal/service"
 )
+
+const (
+	sessionCookieName   = "kitaduta_session"
+	cookieSentinelToken = "__cookie__"
+)
+
+func isSecureRequest(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	proto := strings.TrimSpace(r.Header.Get("X-Forwarded-Proto"))
+	if idx := strings.Index(proto, ","); idx >= 0 {
+		proto = strings.TrimSpace(proto[:idx])
+	}
+	return strings.EqualFold(proto, "https")
+}
+
+func readSessionCookie(r *http.Request) string {
+	c, err := r.Cookie(sessionCookieName)
+	if err != nil || c == nil {
+		return ""
+	}
+	return strings.TrimSpace(c.Value)
+}
+
+func setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
+	tok := strings.TrimSpace(token)
+	if tok == "" {
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    tok,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   isSecureRequest(r),
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   int(security.SessionTTL.Seconds()),
+		Expires:  time.Now().Add(security.SessionTTL),
+	})
+}
+
+func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   isSecureRequest(r),
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   -1,
+		Expires:  time.Unix(0, 0),
+	})
+}
+
+func resolveRPCToken(r *http.Request, args []json.RawMessage) (string, bool) {
+	argToken, _ := decodeArg[string](args, 0)
+	argToken = strings.TrimSpace(argToken)
+	if argToken != "" && argToken != cookieSentinelToken {
+		return argToken, false
+	}
+	if cookieToken := readSessionCookie(r); cookieToken != "" {
+		return cookieToken, true
+	}
+	return "", false
+}
 
 type rpcRequest struct {
 	Args []json.RawMessage `json:"args"`
@@ -56,6 +124,7 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	args := req.Args
+	token, tokenFromCookie := resolveRPCToken(r, args)
 
 	var (
 		res any
@@ -80,35 +149,56 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		noWa, _ := decodeArg[string](args, 0)
 		pin, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.LoginUser(ctx, noWa, pin)
+		if err == nil {
+			if m, ok := res.(map[string]any); ok {
+				if okLogin, _ := m["success"].(bool); okLogin {
+					if tok, _ := m["sessionToken"].(string); strings.TrimSpace(tok) != "" {
+						setSessionCookie(w, r, tok)
+						delete(m, "sessionToken")
+					}
+				}
+			}
+		}
+
+	case "restoreSession":
+		if token == "" {
+			res = map[string]any{"authenticated": false}
+		} else {
+			res, err = h.Svc.RestoreSession(ctx, token)
+			if err == nil {
+				if m, ok := res.(map[string]any); ok {
+					if auth, _ := m["authenticated"].(bool); auth {
+						setSessionCookie(w, r, token)
+					} else if tokenFromCookie {
+						clearSessionCookie(w, r)
+					}
+				}
+			}
+		}
 
 	case "destroySessionToken":
-		token, _ := decodeArg[string](args, 0)
 		res, err = h.Svc.DestroySessionToken(ctx, token)
+		clearSessionCookie(w, r)
 
 	case "getMemberSessionData":
-		token, _ := decodeArg[string](args, 0)
 		res, err = h.Svc.GetMemberSessionData(ctx, token)
 
 	case "changeMemberPin":
-		token, _ := decodeArg[string](args, 0)
 		oldPin, _ := decodeArg[string](args, 1)
 		newPin, _ := decodeArg[string](args, 2)
 		res, err = h.Svc.ChangeMemberPin(ctx, token, oldPin, newPin)
 
 	case "getAdminDashboardData":
-		token, _ := decodeArg[string](args, 0)
 		reqScope, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.GetAdminDashboardData(ctx, token, reqScope)
 
 	case "addSinglePenghimpunan":
-		token, _ := decodeArg[string](args, 0)
 		var form service.SinglePenghimpunanForm
 		if form, err = decodeArg[service.SinglePenghimpunanForm](args, 1); err == nil {
 			res, err = h.Svc.AddSinglePenghimpunan(ctx, token, form)
 		}
 
 	case "importRekapBatch":
-		token, _ := decodeArg[string](args, 0)
 		lembaga, _ := decodeArg[string](args, 1)
 		var rows []service.ImportRekapRow
 		if rows, err = decodeArg[[]service.ImportRekapRow](args, 2); err == nil {
@@ -119,19 +209,16 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		}
 
 	case "rollbackImportBatch":
-		token, _ := decodeArg[string](args, 0)
 		batchId, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.RollbackImportBatch(ctx, token, batchId)
 
 	case "addMember":
-		token, _ := decodeArg[string](args, 0)
 		var form service.MemberForm
 		if form, err = decodeArg[service.MemberForm](args, 1); err == nil {
 			res, err = h.Svc.AddMember(ctx, token, form)
 		}
 
 	case "importMembersBatch":
-		token, _ := decodeArg[string](args, 0)
 		defaultLembaga, _ := decodeArg[string](args, 1)
 		var rows []service.MemberForm
 		if rows, err = decodeArg[[]service.MemberForm](args, 2); err == nil {
@@ -146,177 +233,147 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		}
 
 	case "updateMember":
-		token, _ := decodeArg[string](args, 0)
 		var form service.MemberForm
 		if form, err = decodeArg[service.MemberForm](args, 1); err == nil {
 			res, err = h.Svc.UpdateMember(ctx, token, form)
 		}
 
 	case "deleteMember":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteMember(ctx, token, rowIndex)
 
 	case "resetMemberPinByAdmin":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.ResetMemberPinByAdmin(ctx, token, rowIndex)
 
 	case "sendSingleMemberCapaianWa":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.SendSingleMemberCapaianWa(ctx, token, rowIndex)
 
 	case "sendMemberAccountInfo":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.SendMemberAccountInfo(ctx, token, rowIndex)
 
 	case "sendManualBlastToAll":
-		token, _ := decodeArg[string](args, 0)
 		res, err = h.Svc.SendManualBlastToAll(ctx, token)
 
 	case "approveApplicant":
-		token, _ := decodeArg[string](args, 0)
 		var payload service.ApproveApplicantPayload
 		if payload, err = decodeArg[service.ApproveApplicantPayload](args, 1); err == nil {
 			res, err = h.Svc.ApproveApplicant(ctx, token, payload)
 		}
 
 	case "rejectApplicant":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.RejectApplicant(ctx, token, rowIndex)
 
 	case "addLembaga":
-		token, _ := decodeArg[string](args, 0)
 		var form service.LembagaForm
 		if form, err = decodeArg[service.LembagaForm](args, 1); err == nil {
 			res, err = h.Svc.AddLembaga(ctx, token, form)
 		}
 
 	case "updateLembaga":
-		token, _ := decodeArg[string](args, 0)
 		var form service.LembagaForm
 		if form, err = decodeArg[service.LembagaForm](args, 1); err == nil {
 			res, err = h.Svc.UpdateLembaga(ctx, token, form)
 		}
 
 	case "deleteLembaga":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteLembaga(ctx, token, rowIndex)
 
 	case "saveSystemSettings":
-		token, _ := decodeArg[string](args, 0)
 		var form service.SaveSettingsForm
 		if form, err = decodeArg[service.SaveSettingsForm](args, 1); err == nil {
 			res, err = h.Svc.SaveSystemSettings(ctx, token, form)
 		}
 
 	case "saveDaerahSettings":
-		token, _ := decodeArg[string](args, 0)
 		var form service.SaveDaerahSettingsForm
 		if form, err = decodeArg[service.SaveDaerahSettingsForm](args, 1); err == nil {
 			res, err = h.Svc.SaveDaerahSettings(ctx, token, form)
 		}
 
 	case "testOutboundApi":
-		token, _ := decodeArg[string](args, 0)
 		daerah, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.TestOutboundApi(ctx, token, daerah)
 
 	case "syncHakDaerahNow":
-		token, _ := decodeArg[string](args, 0)
 		daerah, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.SyncHakDaerahNow(ctx, token, daerah)
 
 	case "addJenisPenghimpunan":
-		token, _ := decodeArg[string](args, 0)
 		var form service.JenisForm
 		if form, err = decodeArg[service.JenisForm](args, 1); err == nil {
 			res, err = h.Svc.AddJenisPenghimpunan(ctx, token, form)
 		}
 
 	case "updateJenisPenghimpunan":
-		token, _ := decodeArg[string](args, 0)
 		var form service.JenisForm
 		if form, err = decodeArg[service.JenisForm](args, 1); err == nil {
 			res, err = h.Svc.UpdateJenisPenghimpunan(ctx, token, form)
 		}
 
 	case "toggleJenisVisible":
-		token, _ := decodeArg[string](args, 0)
 		id := decodeInt64Arg(args, 1)
 		visible, _ := decodeArg[bool](args, 2)
 		res, err = h.Svc.ToggleJenisVisible(ctx, token, id, visible)
 
 	case "deleteJenisPenghimpunan":
-		token, _ := decodeArg[string](args, 0)
 		id := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteJenisPenghimpunan(ctx, token, id)
 
 	case "saveTargetDaerahConfig":
-		token, _ := decodeArg[string](args, 0)
 		var items []service.TargetDaerahFormItem
 		if items, err = decodeArg[[]service.TargetDaerahFormItem](args, 1); err == nil {
 			res, err = h.Svc.SaveTargetDaerahConfig(ctx, token, items)
 		}
 
 	case "testSendWa":
-		token, _ := decodeArg[string](args, 0)
 		targetPhone, _ := decodeArg[string](args, 1)
 		res, err = h.Svc.TestSendWa(ctx, token, targetPhone)
 
 	case "saveWaGatewayDaerah":
-		token, _ := decodeArg[string](args, 0)
 		var form service.SaveWaGatewayDaerahForm
 		if form, err = decodeArg[service.SaveWaGatewayDaerahForm](args, 1); err == nil {
 			res, err = h.Svc.SaveWaGatewayDaerah(ctx, token, form)
 		}
 
 	case "testSendWaDaerah":
-		token, _ := decodeArg[string](args, 0)
 		daerah, _ := decodeArg[string](args, 1)
 		targetPhone, _ := decodeArg[string](args, 2)
 		res, err = h.Svc.TestSendWaDaerah(ctx, token, daerah, targetPhone)
 
 	case "addAdmin":
-		token, _ := decodeArg[string](args, 0)
 		var form service.AdminForm
 		if form, err = decodeArg[service.AdminForm](args, 1); err == nil {
 			res, err = h.Svc.AddAdmin(ctx, token, form)
 		}
 
 	case "updateAdmin":
-		token, _ := decodeArg[string](args, 0)
 		var form service.AdminForm
 		if form, err = decodeArg[service.AdminForm](args, 1); err == nil {
 			res, err = h.Svc.UpdateAdmin(ctx, token, form)
 		}
 
 	case "deleteAdmin":
-		token, _ := decodeArg[string](args, 0)
 		rowIndex := decodeInt64Arg(args, 1)
 		res, err = h.Svc.DeleteAdmin(ctx, token, rowIndex)
 
 	case "getHarfaSyncConfig":
-		token, _ := decodeArg[string](args, 0)
 		res, err = h.Svc.GetHarfaSyncConfig(ctx, token)
 
 	case "saveHarfaSyncConfig":
-		token, _ := decodeArg[string](args, 0)
 		var form service.HarfaSyncConfigForm
 		if form, err = decodeArg[service.HarfaSyncConfigForm](args, 1); err == nil {
 			res, err = h.Svc.SaveHarfaSyncConfig(ctx, token, form)
 		}
 
 	case "testHarfaPing":
-		token, _ := decodeArg[string](args, 0)
 		res, err = h.Svc.TestHarfaPing(ctx, token)
 
 	case "runHarfaSyncNow":
-		token, _ := decodeArg[string](args, 0)
 		dari, _ := decodeArg[string](args, 1)
 		sampai, _ := decodeArg[string](args, 2)
 		res, err = h.Svc.RunHarfaSyncNow(ctx, token, dari, sampai)
@@ -330,9 +387,17 @@ func (h *Handler) handleRPC(w http.ResponseWriter, r *http.Request) {
 		status := http.StatusInternalServerError
 		if strings.HasPrefix(err.Error(), "Akses ditolak:") {
 			status = http.StatusUnauthorized
+			if tokenFromCookie && strings.Contains(err.Error(), "tidak valid atau telah berakhir") {
+				clearSessionCookie(w, r)
+			}
 		}
 		writeJSON(w, status, map[string]any{"error": err.Error()})
 		return
+	}
+
+	// Sliding expiration cookie refresh for valid authenticated RPCs
+	if tokenFromCookie && token != "" && method != "destroySessionToken" && method != "restoreSession" && method != "loginUser" && method != "getPublicInitData" && method != "submitPendaftaranDuta" && method != "requestForgotPin" {
+		setSessionCookie(w, r, token)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]any{"result": res})

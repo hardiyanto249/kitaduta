@@ -951,6 +951,7 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 	sysCfg := s.ReadWaConfig(ctx)
 	rewardSplitCfg := s.ReadRewardAndSplitConfig(ctx)
 	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
+	orgIdentity := ResolveOrgIdentityForDaerah(sysCfg, daerahSettingsMap, current.daerah)
 	rewardInfo := CalculateRewardForDaerah(kategoriPribadi, visibleJenisList, daerahSettingsMap, current.daerah, rewardSplitCfg)
 	now := time.Now().In(s.Timezone)
 
@@ -963,8 +964,8 @@ func (s *Service) BuildMemberDashboardData(ctx context.Context, cleanWa string) 
 		Success: true,
 		Role:    "member",
 		OrgInfo: &model.OrgInfo{
-			NamaOrganisasi: sysCfg.NamaOrganisasi,
-			NamaKetua:      sysCfg.NamaKetua,
+			NamaOrganisasi: orgIdentity.NamaOrganisasi,
+			NamaKetua:      orgIdentity.NamaKetua,
 			TanggalTerbit:  FormatTanggalID(now),
 			Tahun:          now.Year(),
 		},

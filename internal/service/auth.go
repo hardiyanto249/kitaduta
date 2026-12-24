@@ -74,10 +74,7 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 		}, nil
 	}
 
-	urlPortal := cfg.UrlPortal
-	if urlPortal == "" {
-		urlPortal = "-"
-	}
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
 
 	// Check member first
 	var memberID int64
@@ -85,9 +82,14 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 	err := s.Pool.QueryRow(ctx, `SELECT id, nama_lengkap, daerah FROM data_member WHERE no_wa_norm = $1 LIMIT 1`, cleanWa).Scan(&memberID, &memberNama, &memberDaerah)
 	if err == nil {
 		tempPin := security.GenerateRandomPin()
+		memberOrg := ResolveOrgIdentityForDaerah(cfg, daerahSettingsMap, memberDaerah)
+		memberUrlPortal := memberOrg.UrlPortal
+		if memberUrlPortal == "" {
+			memberUrlPortal = "-"
+		}
 		pesan := fmt.Sprintf(
 			"Assalamu'alaikum *%s*,\n\nKami menerima permintaan pemulihan akses akun Portal Duta Zakat Anda.\n\n🔑 *PIN Sementara Anda:* *%s*\n\nGunakan PIN di atas untuk masuk, lalu segera perbarui PIN Anda melalui tombol *Ganti PIN* di bagian atas dashboard:\n%s\n\n_Abaikan pesan ini jika Anda tidak merasa meminta reset PIN._",
-			security.SanitizeText(memberNama, 80), tempPin, urlPortal,
+			security.SanitizeText(memberNama, 80), tempPin, memberUrlPortal,
 		)
 		memberCfg := ResolveWaConfigForDaerah(cfg, waDaerahMap, memberDaerah)
 		if strings.TrimSpace(memberCfg.ApiKey) != "" && SendSingleWa(memberCfg, cleanWa, pesan) {
@@ -107,9 +109,14 @@ func (s *Service) RequestForgotPin(ctx context.Context, noWa string) (map[string
 			adminNama = "Administrator"
 		}
 		tempPin := security.GenerateRandomPin()
+		adminOrg := ResolveOrgIdentityForDaerah(cfg, daerahSettingsMap, adminDaerah)
+		adminUrlPortal := adminOrg.UrlPortal
+		if adminUrlPortal == "" {
+			adminUrlPortal = "-"
+		}
 		pesanAdmin := fmt.Sprintf(
 			"Assalamu'alaikum *%s*,\n\nBerikut PIN sementara untuk akses *Portal Admin Duta Zakat*:\n\n🔑 *PIN Baru:* *%s*\n\nSilakan login kembali melalui:\n%s",
-			security.SanitizeText(adminNama, 80), tempPin, urlPortal,
+			security.SanitizeText(adminNama, 80), tempPin, adminUrlPortal,
 		)
 		adminCfg := ResolveWaConfigForDaerah(cfg, waDaerahMap, adminDaerah)
 		if strings.TrimSpace(adminCfg.ApiKey) != "" && SendSingleWa(adminCfg, cleanWa, pesanAdmin) {
@@ -343,6 +350,59 @@ func (s *Service) LoginUser(ctx context.Context, noWa, pin string) (map[string]a
 func (s *Service) DestroySessionToken(ctx context.Context, token string) (map[string]any, error) {
 	_ = s.Sessions.Destroy(ctx, token)
 	return map[string]any{"success": true}, nil
+}
+
+func (s *Service) RestoreSession(ctx context.Context, sessionToken string) (map[string]any, error) {
+	sess, err := s.Sessions.Get(ctx, sessionToken)
+	if err != nil {
+		return nil, err
+	}
+	if sess == nil {
+		return map[string]any{"authenticated": false}, nil
+	}
+
+	if sess.Role == "admin" {
+		adminData, err := s.BuildAdminDashboardDataForDaerah(ctx, sess.ScopedDaerah())
+		if err != nil {
+			return nil, err
+		}
+		nama := security.SanitizeText(sess.Nama, 80)
+		if nama == "" {
+			nama = "Administrator"
+		}
+		return map[string]any{
+			"authenticated": true,
+			"success":       true,
+			"role":          "admin",
+			"adminRole":     sess.AdminRole,
+			"adminDaerah":   sess.Daerah,
+			"adminName":     nama,
+			"adminWa":       sess.RawWa,
+			"adminData":     adminData,
+		}, nil
+	}
+
+	if sess.Role == "member" {
+		payload, err := s.BuildMemberDashboardData(ctx, sess.NoWa)
+		if err != nil {
+			return nil, err
+		}
+		if payload == nil || !payload.Success {
+			_ = s.Sessions.Destroy(ctx, sessionToken)
+			return map[string]any{"authenticated": false}, nil
+		}
+		return map[string]any{
+			"authenticated": true,
+			"success":       payload.Success,
+			"message":       payload.Message,
+			"role":          payload.Role,
+			"orgInfo":       payload.OrgInfo,
+			"pribadi":       payload.Pribadi,
+			"global":        payload.Global,
+		}, nil
+	}
+
+	return map[string]any{"authenticated": false}, nil
 }
 
 func (s *Service) GetMemberSessionData(ctx context.Context, sessionToken string) (any, error) {

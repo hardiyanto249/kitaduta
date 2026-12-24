@@ -411,8 +411,16 @@ CREATE TABLE IF NOT EXISTS daerah_settings (
     outbound_auto_push BOOLEAN NOT NULL DEFAULT TRUE,
     wa_tpl_capaian TEXT NOT NULL DEFAULT '',
     wa_tpl_akun TEXT NOT NULL DEFAULT '',
+    nama_organisasi VARCHAR(120) NOT NULL DEFAULT '',
+    nama_ketua VARCHAR(100) NOT NULL DEFAULT '',
+    id_organisasi_tetap VARCHAR(40) NOT NULL DEFAULT '',
+    url_portal VARCHAR(250) NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE daerah_settings ADD COLUMN IF NOT EXISTS nama_organisasi VARCHAR(120) NOT NULL DEFAULT '';
+ALTER TABLE daerah_settings ADD COLUMN IF NOT EXISTS nama_ketua VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE daerah_settings ADD COLUMN IF NOT EXISTS id_organisasi_tetap VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE daerah_settings ADD COLUMN IF NOT EXISTS url_portal VARCHAR(250) NOT NULL DEFAULT '';
 
 INSERT INTO daerah_settings (daerah) VALUES
     ('Wilayah Banten'),

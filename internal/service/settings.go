@@ -489,11 +489,12 @@ func (s *Service) TestSendWaDaerah(ctx context.Context, sessionToken, daerah, ta
 	cfg.ApiKey = dg.ApiKey
 	cfg.CustomEndpoint = dg.CustomEndpoint
 
-	urlPortal := baseCfg.UrlPortal
+	orgIdentity := ResolveOrgIdentityForDaerah(baseCfg, s.ReadDaerahSettingsMap(ctx), canon)
+	urlPortal := orgIdentity.UrlPortal
 	if urlPortal == "" {
 		urlPortal = "-"
 	}
-	pesan := "✅ *Tes Koneksi WA Gateway Daerah (" + canon + ")*\n\n• Provider: *" + strings.ToUpper(cfg.Provider) + "*\n• Organisasi: *" + baseCfg.NamaOrganisasi + "*\n• Portal: " + urlPortal
+	pesan := "✅ *Tes Koneksi WA Gateway Daerah (" + canon + ")*\n\n• Provider: *" + strings.ToUpper(cfg.Provider) + "*\n• Organisasi: *" + orgIdentity.NamaOrganisasi + "*\n• Portal: " + urlPortal
 
 	if SendSingleWa(cfg, targetPhone, pesan) {
 		return map[string]any{"success": true, "message": "Pesan tes WA Daerah " + canon + " berhasil dikirim ke " + targetPhone + "!"}, nil

@@ -122,11 +122,8 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 	}
 
 	sysCfg := s.ReadWaConfig(ctx)
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
 	_, targetDaerahMap := s.ReadTargetDaerahConfigs(ctx)
-	fixedOrgId := sysCfg.IdOrganisasiTetap
-	if fixedOrgId == "" {
-		fixedOrgId = "ORG-ZAKAT"
-	}
 	fallbackLembaga := security.SanitizeText(defaultLembaga, 80)
 
 	existingWa := make(map[string]bool)
@@ -185,9 +182,15 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 			lembaga = fallbackLembaga
 		}
 		idDuta := security.SanitizeText(r.IdDuta, 40)
+		daerah := CanonicalDaerah(r.Daerah)
+		if scopeDaerah != "" {
+			daerah = scopeDaerah
+		} else if daerah == "" {
+			daerah = fallbackDaerah
+		}
 		idOrg := security.SanitizeText(r.IdOrg, 40)
 		if idOrg == "" {
-			idOrg = fixedOrgId
+			idOrg = ResolveOrgIdentityForDaerah(sysCfg, daerahSettingsMap, daerah).IdOrganisasiTetap
 		}
 
 		if nama == "" || !security.IsValidIndoWa(cleanWa) || lembaga == "" || idDuta == "" {
@@ -202,12 +205,6 @@ func (s *Service) ImportMembersBatch(ctx context.Context, sessionToken, defaultL
 
 		existingWa[cleanWa] = true
 		existingDutaKey[dutaKey] = true
-		daerah := CanonicalDaerah(r.Daerah)
-		if scopeDaerah != "" {
-			daerah = scopeDaerah
-		} else if daerah == "" {
-			daerah = fallbackDaerah
-		}
 
 		target := int64(r.Target)
 		if target <= 0 {
@@ -482,10 +479,12 @@ func (s *Service) ResetMemberPinByAdmin(ctx context.Context, sessionToken string
 		return nil, err
 	}
 
-	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), daerah)
+	baseCfg := s.ReadWaConfig(ctx)
+	cfg := ResolveWaConfigForDaerah(baseCfg, s.ReadWaGatewayDaerahMap(ctx), daerah)
 	waSent := false
 	if strings.TrimSpace(cfg.ApiKey) != "" {
-		urlPortal := cfg.UrlPortal
+		orgIdentity := ResolveOrgIdentityForDaerah(baseCfg, s.ReadDaerahSettingsMap(ctx), daerah)
+		urlPortal := orgIdentity.UrlPortal
 		if urlPortal == "" {
 			urlPortal = "-"
 		}
@@ -565,7 +564,8 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 		rewardLine = fmt.Sprintf("🎁 *Reward Duta:* Belum mencapai syarat minimum (%s)\n", FormatRupiah(rewardMin))
 	}
 
-	urlPortal := cfg.UrlPortal
+	orgIdentity := ResolveOrgIdentityForDaerah(cfg, daerahSettingsMap, targetMember.Daerah)
+	urlPortal := orgIdentity.UrlPortal
 	if urlPortal == "" {
 		urlPortal = "-"
 	}
@@ -584,7 +584,7 @@ func (s *Service) SendSingleMemberCapaianWa(ctx context.Context, sessionToken st
 		"rincian_akad":    rincianAkad,
 		"total_global":    FormatRupiah(adminData.TotalGlobal),
 		"url_portal":      urlPortal,
-		"nama_organisasi": cfg.NamaOrganisasi,
+		"nama_organisasi": orgIdentity.NamaOrganisasi,
 	})
 
 	if SendSingleWa(cfg, targetMember.NoWa, pesan) {
@@ -622,17 +622,26 @@ func (s *Service) SendMemberAccountInfo(ctx context.Context, sessionToken string
 		return map[string]any{"success": false, "message": "Akses ditolak: Duta ini berada di luar wilayah daerah " + scopeDaerah + "."}, nil
 	}
 
-	cfg := ResolveWaConfigForDaerah(s.ReadWaConfig(ctx), s.ReadWaGatewayDaerahMap(ctx), daerah)
+	baseCfg := s.ReadWaConfig(ctx)
+	cfg := ResolveWaConfigForDaerah(baseCfg, s.ReadWaGatewayDaerahMap(ctx), daerah)
 	if strings.TrimSpace(cfg.ApiKey) == "" {
 		return map[string]any{"success": false, "message": "API Key WhatsApp Gateway (Global maupun Daerah) belum diatur di Tab 5 (Pengaturan Sistem)."}, nil
 	}
 
-	urlPortal := cfg.UrlPortal
+	daerahSettingsMap := s.ReadDaerahSettingsMap(ctx)
+	orgIdentity := ResolveOrgIdentityForDaerah(baseCfg, daerahSettingsMap, daerah)
+	urlPortal := orgIdentity.UrlPortal
 	if urlPortal == "" {
 		urlPortal = "-"
 	}
+	tplAkun := cfg.TplAkun
+	if canonD := CanonicalDaerahOrWilayah(daerah); canonD != "" {
+		if ds, ok := daerahSettingsMap[canonD]; ok && strings.TrimSpace(ds.WaTplAkun) != "" {
+			tplAkun = ds.WaTplAkun
+		}
+	}
 
-	pesan := RenderWaTemplate(cfg.TplAkun, map[string]string{
+	pesan := RenderWaTemplate(tplAkun, map[string]string{
 		"nama":            nama,
 		"no_wa":           noWa,
 		"pin":             "••••••",
@@ -641,7 +650,7 @@ func (s *Service) SendMemberAccountInfo(ctx context.Context, sessionToken string
 		"id_org":          idOrg,
 		"target":          FormatRupiah(target),
 		"url_portal":      urlPortal,
-		"nama_organisasi": cfg.NamaOrganisasi,
+		"nama_organisasi": orgIdentity.NamaOrganisasi,
 	})
 
 	if SendSingleWa(cfg, noWa, pesan) {

@@ -1155,7 +1155,7 @@
               <form id="add-member-form" class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten/Kota</label>
-                  <select id="m-daerah" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white outline-none focus:border-emerald-500"></select>
+                  <select id="m-daerah" required onchange="syncAddMemberOrgIdFromDaerah()" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white outline-none focus:border-emerald-500"></select>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">ID Organisasi</label>
@@ -1419,8 +1419,8 @@
             <form id="daerah-settings-form" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
               <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-sm font-bold text-slate-900">Pengaturan Daerah: Master Target Duta, Reward, Outbound API &amp; WhatsApp Gateway</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Konfigurasi master target per duta, syarat reward, Outbound REST API Hak Daerah, serta API Key &amp; template pesan WhatsApp per Kabupaten/Kota.</p>
+                  <h3 class="text-sm font-bold text-slate-900">Pengaturan Daerah: Master Target Duta, Identitas Organisasi, Reward, Outbound API &amp; WhatsApp Gateway</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Konfigurasi master target per duta, identitas organisasi (E-Piagam, ID Organisasi &amp; URL Portal), syarat reward, Outbound REST API Hak Daerah, serta API Key &amp; template pesan WhatsApp per Kabupaten/Kota.</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <select id="daerah-cfg-selector" onchange="loadDaerahConfigIntoForm(this.value)"
@@ -1456,10 +1456,48 @@
                   </div>
                 </div>
 
+                <!-- 2. Identitas Organisasi Per Daerah (8 Kab/Kota) -->
+                <div class="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200 space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">2. Identitas Organisasi (<span id="daerah-org-label">-</span>)</h4>
+                      <p class="text-xs text-slate-500 mt-0.5">Identitas E-Piagam, ID organisasi tetap, serta URL publik portal khusus untuk daerah ini. Jika dikosongkan, otomatis mengikuti pengaturan Global.</p>
+                    </div>
+                    <button type="submit" id="btn-save-daerah-org-identity"
+                      class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-4 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                      Simpan Identitas Organisasi
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Organisasi Mitra Kolaborasi</label>
+                      <input type="text" id="daerah-namaOrganisasi" maxlength="120" placeholder="Contoh: YAYASAN SINERGI ZAKAT NUSANTARA"
+                        class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pimpinan / Koordinator</label>
+                      <input type="text" id="daerah-namaKetua" maxlength="100" placeholder="Contoh: H. Ahmad Syafi'i, Lc."
+                        class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">ID Organisasi Tetap (Seragam Satu Organisasi)</label>
+                      <input type="text" id="daerah-idOrganisasiTetap" maxlength="40" placeholder="Contoh: ORG-ZAKAT"
+                        class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-slate-500 mt-1">Otomatis terisi saat menyetujui pendaftar/menambah duta baru dan otomatis memperbarui ID Organisasi data duta yang sudah ada di daerah ini.</p>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">URL Publik Web App Portal</label>
+                      <input type="url" id="daerah-urlPortal" maxlength="250" placeholder="https://kitaduta.lazmitra.my.id"
+                        class="w-full px-3.5 py-2 text-xs bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono">
+                      <p class="text-[11px] text-slate-500 mt-1">Digunakan pada tautan portal (<code>{url_portal}</code>) dalam pesan WhatsApp &amp; info akun duta di daerah ini.</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <!-- 2. Syarat & Checklist Reward Duta -->
+                  <!-- 3. Syarat & Checklist Reward Duta -->
                   <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Syarat Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Syarat Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Minimum Penghimpunan (Rp)</label>
@@ -1484,9 +1522,9 @@
                     </div>
                   </div>
 
-                  <!-- 3. REST API Outbound — Kirim Dana Hak Daerah -->
+                  <!-- 4. REST API Outbound — Kirim Dana Hak Daerah -->
                   <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. REST API Outbound — Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. REST API Outbound — Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
                     <div>
                       <label class="block text-xs font-semibold text-slate-700 mb-1">URL Endpoint Aplikasi Tujuan (HTTP POST JSON)</label>
                       <input type="url" id="daerah-outboundUrl" placeholder="https://aplikasi-lain.example.com/api/hak-daerah"
@@ -1518,11 +1556,11 @@
                   </div>
                 </div>
 
-                <!-- 3 & 4. WA Gateway & Template Pesan WA Per Daerah -->
+                <!-- 5 & 6. WA Gateway & Template Pesan WA Per Daerah -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                   <div class="lg:col-span-5 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div>
-                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">5. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
                       <p class="text-[11px] text-slate-500 mt-0.5">Digunakan untuk notifikasi capaian, blast &amp; reset PIN duta di wilayah ini (fallback ke WA Global bila kosong/nonaktif).</p>
                     </div>
                     <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-2 rounded-lg border border-slate-200">
@@ -1568,7 +1606,7 @@
                   <div class="lg:col-span-7 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">5. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">6. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
                         <p class="text-[11px] text-slate-500">Sesuaikan redaksi pesan WhatsApp khusus untuk wilayah ini.</p>
                       </div>
                       <button type="button" onclick="resetDaerahWaTemplatesToDefault()"
@@ -1660,9 +1698,15 @@
 
                 <!-- Kartu Identitas Organisasi -->
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
-                  <div class="px-4 sm:px-6 py-4 border-b border-slate-200">
-                    <h3 class="text-sm font-bold text-slate-900">Identitas Organisasi</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Identitas E-Piagam, ID organisasi tetap, serta URL publik portal.</p>
+                  <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">Identitas Organisasi (Global)</h3>
+                      <p class="text-xs text-slate-500 mt-0.5">Identitas E-Piagam, ID organisasi tetap, serta URL publik portal (default fallback provinsi).</p>
+                    </div>
+                    <button type="submit" id="btn-save-org-settings"
+                      class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                      Simpan Identitas
+                    </button>
                   </div>
 
                   <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
@@ -3954,8 +3998,7 @@
         document.getElementById('set-namaOrganisasi').value = s.namaOrganisasi || '';
         document.getElementById('set-namaKetua').value = s.namaKetua || '';
         document.getElementById('set-idOrganisasiTetap').value = fixedOrgId;
-        const mIdOrgInput = document.getElementById('m-idOrg');
-        if (mIdOrgInput && !mIdOrgInput.value) mIdOrgInput.value = fixedOrgId;
+        syncAddMemberOrgIdFromDaerah(false);
         document.getElementById('set-rewardMin').value = s.rewardMinNominal !== undefined ? s.rewardMinNominal : 5000000;
         document.getElementById('set-rewardPersen').value = s.rewardPersen !== undefined ? s.rewardPersen : 5;
         document.getElementById('set-tplCapaian').value = s.tplCapaian || DEFAULT_WA_TEMPLATES_UI.capaian;
@@ -3993,8 +4036,46 @@
         .getAdminDashboardData(currentSessionToken, activeAdminScope);
     }
 
+    function getOrgIdentityForDaerah(daerah) {
+      const globalSet = (currentAdminData && currentAdminData.settings) ? currentAdminData.settings : {};
+      const res = {
+        namaOrganisasi: String(globalSet.namaOrganisasi || '').trim(),
+        namaKetua: String(globalSet.namaKetua || '').trim(),
+        idOrganisasiTetap: String(globalSet.idOrganisasiTetap || 'ORG-ZAKAT').trim() || 'ORG-ZAKAT',
+        urlPortal: String(globalSet.urlPortal || '').trim()
+      };
+      const targetDaerah = String(daerah || '').trim();
+      if (!targetDaerah || targetDaerah.toLowerCase() === 'wilayah banten' || !currentAdminData || !currentAdminData.daerahConfigs) {
+        return res;
+      }
+      const cfgKey = Object.keys(currentAdminData.daerahConfigs).find(
+        k => String(k).trim().toLowerCase() === targetDaerah.toLowerCase()
+      );
+      const dc = cfgKey ? currentAdminData.daerahConfigs[cfgKey] : null;
+      if (!dc) return res;
+      if (String(dc.namaOrganisasi || '').trim()) res.namaOrganisasi = String(dc.namaOrganisasi).trim();
+      if (String(dc.namaKetua || '').trim()) res.namaKetua = String(dc.namaKetua).trim();
+      if (String(dc.idOrganisasiTetap || '').trim()) res.idOrganisasiTetap = String(dc.idOrganisasiTetap).trim();
+      if (String(dc.urlPortal || '').trim()) res.urlPortal = String(dc.urlPortal).trim();
+      return res;
+    }
+
+    function syncAddMemberOrgIdFromDaerah(forceOverwrite = true) {
+      const mIdOrgInput = document.getElementById('m-idOrg');
+      const mDaerahSel = document.getElementById('m-daerah');
+      if (!mIdOrgInput) return;
+      const selectedDaerah = (mDaerahSel && mDaerahSel.value)
+        ? mDaerahSel.value
+        : (currentAdminData && currentAdminData.currentAdminDaerah ? currentAdminData.currentAdminDaerah : '');
+      const org = getOrgIdentityForDaerah(selectedDaerah);
+      if (forceOverwrite || !mIdOrgInput.value) {
+        mIdOrgInput.value = org.idOrganisasiTetap || 'ORG-ZAKAT';
+      }
+    }
+
     function loadDaerahConfigIntoForm(daerah) {
       if (!currentAdminData || !currentAdminData.daerahConfigs || !daerah) return;
+      const globalSet = (currentAdminData && currentAdminData.settings) ? currentAdminData.settings : {};
       const cfg = currentAdminData.daerahConfigs[daerah] || {
         daerah: daerah,
         rewardMinNominal: 5000000,
@@ -4007,15 +4088,29 @@
         hasWaApiKey: false,
         waCustomEndpoint: '',
         waTplCapaian: DEFAULT_WA_TEMPLATES_UI.capaian,
-        waTplAkun: DEFAULT_WA_TEMPLATES_UI.akun
+        waTplAkun: DEFAULT_WA_TEMPLATES_UI.akun,
+        namaOrganisasi: globalSet.namaOrganisasi || '',
+        namaKetua: globalSet.namaKetua || '',
+        idOrganisasiTetap: globalSet.idOrganisasiTetap || 'ORG-ZAKAT',
+        urlPortal: globalSet.urlPortal || ''
       };
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt('daerah-target-label', daerah);
+      setTxt('daerah-org-label', daerah);
       setTxt('daerah-cfg-label', daerah);
       setTxt('daerah-outbound-label', daerah);
       setTxt('daerah-wa-label', daerah);
       setTxt('daerah-tpl-label', daerah);
+
+      const dNamaOrg = document.getElementById('daerah-namaOrganisasi');
+      const dNamaKetua = document.getElementById('daerah-namaKetua');
+      const dIdOrgTetap = document.getElementById('daerah-idOrganisasiTetap');
+      const dUrlPortal = document.getElementById('daerah-urlPortal');
+      if (dNamaOrg) dNamaOrg.value = cfg.namaOrganisasi || globalSet.namaOrganisasi || '';
+      if (dNamaKetua) dNamaKetua.value = cfg.namaKetua || globalSet.namaKetua || '';
+      if (dIdOrgTetap) dIdOrgTetap.value = cfg.idOrganisasiTetap || globalSet.idOrganisasiTetap || 'ORG-ZAKAT';
+      if (dUrlPortal) dUrlPortal.value = cfg.urlPortal || globalSet.urlPortal || '';
 
       const targetInput = document.getElementById('daerah-targetDefaultDuta');
       const saveTargetBtn = document.getElementById('btn-save-daerah-master-target');
@@ -4254,8 +4349,15 @@
         }
 
         const btn = document.getElementById('btn-save-daerah-settings');
-        btn.disabled = true;
-        btn.textContent = 'Menyimpan...';
+        const btnOrg = document.getElementById('btn-save-daerah-org-identity');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Menyimpan...';
+        }
+        if (btnOrg) {
+          btnOrg.disabled = true;
+          btnOrg.textContent = 'Menyimpan...';
+        }
 
         const payload = {
           daerah: daerah,
@@ -4272,13 +4374,23 @@
           waCustomEndpoint: document.getElementById('daerah-waCustomEndpoint').value,
           waAktif: document.getElementById('daerah-waAktif') ? document.getElementById('daerah-waAktif').checked : true,
           waTplCapaian: document.getElementById('daerah-tplCapaian').value,
-          waTplAkun: document.getElementById('daerah-tplAkun').value
+          waTplAkun: document.getElementById('daerah-tplAkun').value,
+          namaOrganisasi: (document.getElementById('daerah-namaOrganisasi') || {}).value || '',
+          namaKetua: (document.getElementById('daerah-namaKetua') || {}).value || '',
+          idOrganisasiTetap: (document.getElementById('daerah-idOrganisasiTetap') || {}).value || '',
+          urlPortal: (document.getElementById('daerah-urlPortal') || {}).value || ''
         };
 
         google.script.run
           .withSuccessHandler(function(res) {
-            btn.disabled = false;
-            btn.textContent = 'Simpan Seluruh Pengaturan Daerah';
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Simpan Pengaturan Daerah';
+            }
+            if (btnOrg) {
+              btnOrg.disabled = false;
+              btnOrg.textContent = 'Simpan Identitas Organisasi';
+            }
             if (res && res.success) {
               if (res.adminData) renderAdminPortal(res.adminData);
               alert(res.message || 'Pengaturan daerah berhasil disimpan!');
@@ -4287,8 +4399,14 @@
             }
           })
           .withFailureHandler(function(err) {
-            btn.disabled = false;
-            btn.textContent = 'Simpan Seluruh Pengaturan Daerah';
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Simpan Pengaturan Daerah';
+            }
+            if (btnOrg) {
+              btnOrg.disabled = false;
+              btnOrg.textContent = 'Simpan Identitas Organisasi';
+            }
             alert((err && err.message) ? err.message : 'Gagal menyimpan pengaturan daerah.');
           })
           .saveDaerahSettings(currentSessionToken, payload);
@@ -5090,9 +5208,8 @@
       const m = currentAdminData.members.find(item => item.rowIndex === rowIndex);
       if (!m) return;
 
-      const urlPortal = (currentAdminData.settings && currentAdminData.settings.urlPortal)
-        ? currentAdminData.settings.urlPortal
-        : '-';
+      const memberOrg = getOrgIdentityForDaerah(m.daerah);
+      const urlPortal = memberOrg.urlPortal || '-';
 
       const teksInfo =
         `Assalamu'alaikum *${m.nama}*,\n\n` +
@@ -6037,6 +6154,8 @@
 
       container.innerHTML = '';
       list.forEach(app => {
+        const appDaerah = app.daerah || (currentAdminData && currentAdminData.currentAdminDaerah) || '';
+        const appOrgId = getOrgIdentityForDaerah(appDaerah).idOrganisasiTetap || defaultOrgId;
         const hasDoc = app.fileUrl && app.fileUrl !== '-' && /^https?:\/\//i.test(app.fileUrl);
         const card = document.createElement('div');
         card.className = 'border border-gray-200 rounded-xl p-5 bg-gray-50/50 space-y-4';
@@ -6060,7 +6179,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div>
               <label class="block text-xs font-semibold text-gray-600 mb-1">ID Organisasi (Tetap)</label>
-              <input type="text" id="app-idOrg-${app.rowIndex}" value="${escapeHtml(defaultOrgId)}" class="w-full px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg font-mono">
+              <input type="text" id="app-idOrg-${app.rowIndex}" value="${escapeHtml(appOrgId)}" class="w-full px-3 py-1.5 text-sm bg-white border border-gray-300 rounded-lg font-mono">
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-600 mb-1">Set ID Duta (${escapeHtml(app.lembaga)})</label>
@@ -6364,9 +6483,10 @@
       if (!file) return;
 
       const defaultLembaga = document.getElementById('import-member-lembaga').value || '';
-      const defaultOrgId = (currentAdminData && currentAdminData.settings && currentAdminData.settings.idOrganisasiTetap)
-        ? currentAdminData.settings.idOrganisasiTetap
-        : 'ORG-ZAKAT';
+      const selectedImportDaerah = (document.getElementById('import-member-kabKota') || {}).value
+        || (currentAdminData && currentAdminData.currentAdminDaerah)
+        || '';
+      const defaultOrgId = getOrgIdentityForDaerah(selectedImportDaerah).idOrganisasiTetap || 'ORG-ZAKAT';
 
       const reader = new FileReader();
       reader.onload = function(evt) {
