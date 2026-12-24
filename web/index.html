@@ -1351,17 +1351,16 @@
 
           <!-- TAB 4: KELOLA MITRA LEMBAGA ZAKAT & TEMPLATE E-PIAGAM -->
           <div id="admin-tab-lembaga" class="hidden space-y-6">
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-teal-600 to-cyan-700 text-white">
-                <h3 class="text-base sm:text-lg font-bold">🏛️ Tambah Mitra Lembaga Zakat Baru</h3>
-                <p class="text-xs text-teal-100 mt-0.5">Anda dapat mengunggah desain blangko E-Piagam khusus milik lembaga mitra (ukuran ideal 2000x1414 px, JPG/PNG) atau membiarkannya kosong untuk memakai desain standar.</p>
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-6 py-4 border-b border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900">Tambah Mitra Lembaga Baru</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih mitra lembaga zakat atau lembaga kemanusiaan yang telah didaftarkan di menu Pengaturan beserta blangko E-Piagam opsional (2000 &times; 1414 px). Target kolektif default <strong>Rp 0</strong> dan dapat diperbarui melalui proses impor data duta atau tombol Edit.</p>
               </div>
-              <form id="add-lembaga-form" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+              <form id="add-lembaga-form" class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah / Daerah</label>
-                  <select id="lbg-daerah"
-                    class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500">
-                    <option value="">🌐 Global (Semua Daerah)</option>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten/Kota</label>
+                  <select id="lbg-daerah" required
+                    class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                     <option value="Kota Tangerang">Kota Tangerang</option>
                     <option value="Tangerang Selatan">Tangerang Selatan</option>
                     <option value="Kab. Tangerang">Kab. Tangerang</option>
@@ -1373,41 +1372,36 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lembaga Zakat / Kemanusiaan</label>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Lembaga Zakat / Kemanusiaan</label>
                   <select id="lbg-nama" required
-                    class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-teal-500">
+                    class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
                     <option value="">-- Pilih Lembaga Zakat / Kemanusiaan --</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Target Kolektif Lembaga (Rp)</label>
-                  <input type="number" id="lbg-target" required min="0" placeholder="500000000"
-                    class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-teal-500">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-gray-600 mb-1">Blangko Piagam Lembaga <span class="font-normal text-gray-400">(Opsional)</span></label>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Blangko Piagam <span class="font-normal text-slate-400">(Opsional)</span></label>
                   <input type="file" id="lbg-cert-file" accept=".jpg,.jpeg,.png"
-                    class="w-full text-xs text-gray-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-800 border border-gray-300 rounded-xl p-1">
+                    class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-300 rounded-lg p-1">
                 </div>
                 <div>
                   <button type="submit" id="btn-add-lembaga"
-                    class="w-full bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold py-2 px-4 rounded-xl transition shadow-xs">
-                    + Tambah Mitra Lembaga
+                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2.5 px-4 rounded-lg transition">
+                    Tambah Lembaga
                   </button>
                 </div>
               </form>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div class="px-6 py-4 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
-                <h3 class="font-bold">📑 Daftar Mitra Lembaga, Capaian & Desain E-Piagam</h3>
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-6 py-4 border-b border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900">Daftar Mitra Lembaga, Wilayah, Capaian &amp; Desain E-Piagam</h3>
               </div>
-              <div id="admin-lembaga-mobile" class="md:hidden divide-y divide-gray-100"></div>
+              <div id="admin-lembaga-mobile" class="md:hidden divide-y divide-slate-100"></div>
               <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-200">
-                      <th class="py-3 px-6">Nama Lembaga Zakat</th>
+                    <tr class="bg-slate-50 text-slate-500 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-200">
+                      <th class="py-3 px-6">Nama Lembaga &amp; Wilayah</th>
                       <th class="py-3 px-6 text-center">Desain E-Piagam</th>
                       <th class="py-3 px-6 text-center">Jumlah Duta</th>
                       <th class="py-3 px-6 text-right">Target Kolektif</th>
@@ -1415,7 +1409,7 @@
                       <th class="py-3 px-6 text-center">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody id="admin-lembaga-tbody" class="divide-y divide-gray-100"></tbody>
+                  <tbody id="admin-lembaga-tbody" class="divide-y divide-slate-100"></tbody>
                 </table>
               </div>
             </div>
@@ -2242,18 +2236,17 @@
   </div>
 
   <!-- MODAL EDIT MITRA LEMBAGA & TEMPLATE PIAGAM -->
-  <div id="edit-lembaga-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-gray-100">
-      <div class="px-6 py-4 bg-gradient-to-r from-teal-600 to-cyan-700 text-white flex justify-between items-center">
-        <h3 class="font-bold">Edit Mitra Lembaga & Desain Piagam</h3>
-        <button type="button" onclick="closeEditLembagaModal()" class="text-teal-100 hover:text-white text-xl font-bold">&times;</button>
+  <div id="edit-lembaga-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-slate-200">
+      <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+        <h3 class="text-base font-bold text-slate-900">Edit Mitra Lembaga &amp; Desain Piagam</h3>
+        <button type="button" onclick="closeEditLembagaModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
       </div>
       <form id="edit-lembaga-form" class="p-6 space-y-4">
         <input type="hidden" id="edit-lbg-rowIndex">
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Wilayah / Daerah</label>
-          <select id="edit-lbg-daerah" class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500">
-            <option value="">🌐 Global (Semua Daerah)</option>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Kabupaten/Kota</label>
+          <select id="edit-lbg-daerah" required class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500">
             <option value="Kota Tangerang">Kota Tangerang</option>
             <option value="Tangerang Selatan">Tangerang Selatan</option>
             <option value="Kab. Tangerang">Kab. Tangerang</option>
@@ -2265,28 +2258,28 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lembaga Zakat / Kemanusiaan</label>
-          <select id="edit-lbg-nama" required class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-gray-300 outline-none focus:border-emerald-500"></select>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Lembaga Zakat / Kemanusiaan</label>
+          <select id="edit-lbg-nama" required class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-slate-300 outline-none focus:border-emerald-500"></select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Target Kolektif Lembaga (Rp)</label>
-          <input type="number" id="edit-lbg-target" required min="0" class="w-full px-3.5 py-2 text-sm rounded-xl border border-gray-300 outline-none focus:border-emerald-500 font-semibold text-emerald-700">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Target Kolektif Lembaga (Rp)</label>
+          <input type="number" id="edit-lbg-target" required min="0" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 outline-none focus:border-emerald-500 font-mono-num font-semibold text-emerald-700">
         </div>
-        <div class="pt-2 border-t border-gray-100 space-y-2">
-          <label class="block text-xs font-semibold text-gray-700">Ganti / Unggah Desain Blangko Piagam (JPG/PNG)</label>
-          <p class="text-[11px] text-gray-500">Status saat ini: <strong id="edit-lbg-cert-status">Template Bawaan Sistem</strong></p>
+        <div class="pt-2 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-semibold text-slate-700">Ganti / Unggah Desain Blangko Piagam (JPG/PNG)</label>
+          <p class="text-[11px] text-slate-500">Status saat ini: <strong id="edit-lbg-cert-status">Template Bawaan Sistem</strong></p>
           <input type="file" id="edit-lbg-cert-file" accept=".jpg,.jpeg,.png"
-            class="w-full text-xs text-gray-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-800 border border-gray-300 rounded-xl p-1">
+            class="w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-300 rounded-lg p-1">
           <label id="wrap-remove-cert" class="hidden inline-flex items-center space-x-2 pt-1 cursor-pointer">
-            <input type="checkbox" id="edit-lbg-remove-cert" class="w-3.5 h-3.5 text-red-600 rounded border-gray-300">
-            <span class="text-xs text-red-600 font-medium">Hapus desain kustom & kembalikan ke desain bawaan sistem</span>
+            <input type="checkbox" id="edit-lbg-remove-cert" class="w-3.5 h-3.5 text-red-600 rounded border-slate-300">
+            <span class="text-xs text-red-600 font-medium">Hapus desain kustom &amp; kembalikan ke desain bawaan sistem</span>
           </label>
         </div>
-        <div class="pt-3 border-t border-gray-100 flex justify-end gap-2">
-          <button type="button" onclick="closeEditLembagaModal()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeEditLembagaModal()" class="px-4 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg transition">
             Batal
           </button>
-          <button type="submit" id="btn-save-edit-lbg" class="px-5 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition">
+          <button type="submit" id="btn-save-edit-lbg" class="px-5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
             Simpan Perubahan
           </button>
         </div>
@@ -3708,7 +3701,7 @@
       const lbgDaerahEl = document.getElementById('lbg-daerah');
       if (lbgDaerahEl) {
         if (isAdminDaerah && adminData.currentAdminDaerah) {
-          lbgDaerahEl.innerHTML = `<option value="${escapeHtml(adminData.currentAdminDaerah)}">📍 ${escapeHtml(adminData.currentAdminDaerah)}</option>`;
+          lbgDaerahEl.innerHTML = `<option value="${escapeHtml(adminData.currentAdminDaerah)}">${escapeHtml(adminData.currentAdminDaerah)}</option>`;
           lbgDaerahEl.value = adminData.currentAdminDaerah;
           lbgDaerahEl.disabled = true;
         } else {
@@ -3716,8 +3709,7 @@
             'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
             'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
           ];
-          lbgDaerahEl.innerHTML = '<option value="">🌐 Global (Semua Daerah)</option>' +
-            allDaerahLbg.map(d => `<option value="${escapeHtml(d)}">📍 ${escapeHtml(d)}</option>`).join('');
+          lbgDaerahEl.innerHTML = allDaerahLbg.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
           lbgDaerahEl.disabled = false;
         }
       }
@@ -5493,29 +5485,29 @@
 
       list.forEach(item => {
         const persen = item.target > 0 ? Math.min(100, ((item.terkumpul / item.target) * 100)).toFixed(1) : 0;
-        const wilayahBadge = item.daerah
-          ? `<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200 rounded-full">📍 ${escapeHtml(item.daerah)}</span>`
-          : `<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">🌐 Global (Semua Daerah)</span>`;
+        const wilayahText = item.daerah
+          ? `<span class="text-[11px] font-semibold text-sky-700">${escapeHtml(item.daerah)}</span>`
+          : `<span class="text-[11px] font-semibold text-slate-500">Global</span>`;
         const canModify = !isAdminDaerahSession || (item.daerah && item.daerah.toLowerCase() === myDaerah.toLowerCase());
 
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-gray-50';
+        tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
           <td class="py-3.5 px-6">
-            <div class="font-bold text-gray-900">${escapeHtml(item.nama)}</div>
-            ${wilayahBadge}
+            <div class="font-bold text-slate-900">${escapeHtml(item.nama)}</div>
+            ${wilayahText}
           </td>
           <td class="py-3.5 px-6 text-center">
             ${item.hasCustomCert
-              ? '<span class="px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded-full">🎨 Blangko Kustom</span>'
-              : '<span class="px-2.5 py-0.5 text-[11px] font-medium bg-gray-100 text-gray-600 rounded-full">Template Bawaan</span>'}
+              ? '<span class="px-2.5 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-full">Blangko Kustom</span>'
+              : '<span class="px-2.5 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-600 rounded-full">Template Bawaan</span>'}
           </td>
           <td class="py-3.5 px-6 text-center">
             <span class="px-2.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-700 rounded-full">${item.jumlahMember} Duta</span>
           </td>
-          <td class="py-3.5 px-6 text-right font-medium text-gray-700 whitespace-nowrap">${formatRupiah(item.target)}</td>
-          <td class="py-3.5 px-6 text-right font-bold text-emerald-600 whitespace-nowrap">
-            ${formatRupiah(item.terkumpul)} <span class="text-xs font-normal text-gray-400">(${persen}%)</span>
+          <td class="py-3.5 px-6 text-right font-medium font-mono-num text-slate-700 whitespace-nowrap">${formatRupiah(item.target)}</td>
+          <td class="py-3.5 px-6 text-right font-bold font-mono-num text-teal-700 whitespace-nowrap">
+            ${formatRupiah(item.terkumpul)} <span class="text-xs font-normal text-slate-400">(${persen}%)</span>
           </td>
           <td class="py-3.5 px-6 text-center whitespace-nowrap">
             ${canModify ? `
@@ -5528,7 +5520,7 @@
                 class="text-xs bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-2.5 py-1 rounded-lg font-medium transition">
                 Hapus
               </button>
-            </div>` : '<span class="text-xs text-gray-400 italic">Global (Super Admin)</span>'}
+            </div>` : '<span class="text-xs text-slate-400 italic">Global (Super Admin)</span>'}
           </td>
         `;
         tbody.appendChild(tr);
@@ -5540,11 +5532,11 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-sm font-bold text-slate-900">${escapeHtml(item.nama)}</p>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                  ${wilayahBadge}
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  ${wilayahText}
                   ${item.hasCustomCert
-                    ? '<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded-full">🎨 Blangko Kustom</span>'
-                    : '<span class="mt-1 inline-block px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 rounded-full">Template Bawaan</span>'}
+                    ? '<span class="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-full">Blangko Kustom</span>'
+                    : '<span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 rounded-full">Template Bawaan</span>'}
                 </div>
               </div>
               <span class="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-700 rounded-full shrink-0">${item.jumlahMember} Duta</span>
@@ -5556,7 +5548,7 @@
               </div>
               <div class="text-right">
                 <span class="text-slate-500 block text-[11px]">Terkumpul</span>
-                <span class="font-bold font-mono-num text-emerald-600">${formatRupiah(item.terkumpul)} <span class="text-[11px] font-normal text-slate-400">(${persen}%)</span></span>
+                <span class="font-bold font-mono-num text-teal-700">${formatRupiah(item.terkumpul)} <span class="text-[11px] font-normal text-slate-400">(${persen}%)</span></span>
               </div>
             </div>
             <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
@@ -5597,7 +5589,7 @@
       const payload = {
         nama: document.getElementById('lbg-nama').value,
         daerah: document.getElementById('lbg-daerah') ? document.getElementById('lbg-daerah').value : '',
-        target: document.getElementById('lbg-target').value,
+        target: 0,
         certImageData: certImageData,
         certFileName: certFileName
       };
@@ -5605,7 +5597,7 @@
       google.script.run
         .withSuccessHandler(function(res) {
           btn.disabled = false;
-          btn.textContent = '+ Tambah Mitra Lembaga';
+          btn.textContent = 'Tambah Lembaga';
           if (res.success) {
             document.getElementById('add-lembaga-form').reset();
             renderAdminPortal(res.adminData);
@@ -5616,7 +5608,7 @@
         })
         .withFailureHandler(function(err) {
           btn.disabled = false;
-          btn.textContent = '+ Tambah Mitra Lembaga';
+          btn.textContent = 'Tambah Lembaga';
           alert((err && err.message) ? err.message : 'Gagal menyimpan mitra lembaga.');
         })
         .addLembaga(currentSessionToken, payload);
@@ -5633,6 +5625,13 @@
       const editDaerahEl = document.getElementById('edit-lbg-daerah');
       if (editDaerahEl) {
         const isAdminDaerahSession = currentAdminData && currentAdminData.currentAdminRole === 'admin_daerah' && Boolean(currentAdminData.currentAdminDaerah);
+        const allDaerahEdit = (currentAdminData && currentAdminData.daerahList) || [
+          'Kota Tangerang', 'Tangerang Selatan', 'Kab. Tangerang', 'Cilegon',
+          'Kota Serang', 'Kab. Serang', 'Pandeglang', 'Lebak'
+        ];
+        const legacyGlobalOpt = !item.daerah ? '<option value="">Global (Data Lama)</option>' : '';
+        editDaerahEl.innerHTML = legacyGlobalOpt + allDaerahEdit.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        editDaerahEl.required = Boolean(item.daerah);
         editDaerahEl.value = item.daerah || '';
         editDaerahEl.disabled = isAdminDaerahSession;
       }
