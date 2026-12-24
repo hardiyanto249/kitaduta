@@ -1415,12 +1415,12 @@
 
           <!-- TAB 5: PENGATURAN SISTEM, REWARD, PEMBAGIAN AKAD, WHATSAPP & MULTI-ADMIN -->
           <div id="admin-tab-settings" class="hidden space-y-6">
-            <!-- PENGATURAN GRANULAR PER DAERAH: REWARD, CEKLIS AKAD, OUTBOUND API HAK DAERAH, WA GATEWAY & TEMPLATE -->
+            <!-- PENGATURAN GRANULAR PER DAERAH: MASTER TARGET, REWARD, CEKLIS AKAD, OUTBOUND API HAK DAERAH, WA GATEWAY & TEMPLATE -->
             <form id="daerah-settings-form" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
               <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-sm font-bold text-slate-900">Pengaturan Daerah: Reward, Outbound API &amp; WhatsApp Gateway</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Konfigurasi syarat reward, Outbound REST API Hak Daerah, serta API Key &amp; template pesan WhatsApp per Kabupaten/Kota.</p>
+                  <h3 class="text-sm font-bold text-slate-900">Pengaturan Daerah: Master Target Duta, Reward, Outbound API &amp; WhatsApp Gateway</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Konfigurasi master target per duta, syarat reward, Outbound REST API Hak Daerah, serta API Key &amp; template pesan WhatsApp per Kabupaten/Kota.</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <select id="daerah-cfg-selector" onchange="loadDaerahConfigIntoForm(this.value)"
@@ -1430,10 +1430,36 @@
               </div>
 
               <div class="p-4 sm:p-6 space-y-6">
+                <!-- 1. Master Target Penghimpunan Per Duta -->
+                <div class="bg-emerald-50/60 p-4 sm:p-5 rounded-xl border border-emerald-200 space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-900">1. Master Target Penghimpunan Per Duta (<span id="daerah-target-label">-</span>)</h4>
+                      <p class="text-xs text-emerald-800/80 mt-0.5">Acuan target penghimpunan per duta di wilayah ini. Perubahan otomatis berlaku pada perhitungan target kolektif daerah.</p>
+                    </div>
+                    <button type="button" id="btn-save-daerah-master-target" onclick="handleSaveSingleDaerahTarget()"
+                      class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold py-2 px-4 rounded-lg transition self-start sm:self-center whitespace-nowrap">
+                      Simpan Target
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-center">
+                    <div>
+                      <label class="block text-xs font-semibold text-emerald-950 mb-1">Target Penghimpunan per Duta (Rp)</label>
+                      <input type="number" id="daerah-targetDefaultDuta" min="0" step="500000" placeholder="10000000"
+                        oninput="updateDaerahMasterTargetPreview()"
+                        class="w-full px-3.5 py-2 text-sm bg-white rounded-lg border border-emerald-300 outline-none focus:border-emerald-600 font-mono-num font-bold text-slate-900">
+                    </div>
+                    <div class="bg-white border border-emerald-200/90 rounded-lg p-3">
+                      <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Simulasi Target Kolektif Mitra Lembaga</p>
+                      <p id="daerah-target-preview" class="text-xs sm:text-sm font-mono-num font-bold text-slate-800 mt-1">10 duta &times; Rp 10.000.000 = Rp 100.000.000</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                  <!-- 1. Syarat & Checklist Reward Duta -->
+                  <!-- 2. Syarat & Checklist Reward Duta -->
                   <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Syarat Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Syarat Reward Duta (<span id="daerah-cfg-label">-</span>)</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Minimum Penghimpunan (Rp)</label>
@@ -1458,9 +1484,9 @@
                     </div>
                   </div>
 
-                  <!-- 2. REST API Outbound — Kirim Dana Hak Daerah -->
+                  <!-- 3. REST API Outbound — Kirim Dana Hak Daerah -->
                   <div class="space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. REST API Outbound — Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. REST API Outbound — Hak Daerah (<span id="daerah-outbound-label">-</span>)</h4>
                     <div>
                       <label class="block text-xs font-semibold text-slate-700 mb-1">URL Endpoint Aplikasi Tujuan (HTTP POST JSON)</label>
                       <input type="url" id="daerah-outboundUrl" placeholder="https://aplikasi-lain.example.com/api/hak-daerah"
@@ -1496,7 +1522,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
                   <div class="lg:col-span-5 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div>
-                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. WhatsApp Gateway (<span id="daerah-wa-label">-</span>)</h4>
                       <p class="text-[11px] text-slate-500 mt-0.5">Digunakan untuk notifikasi capaian, blast &amp; reset PIN duta di wilayah ini (fallback ke WA Global bila kosong/nonaktif).</p>
                     </div>
                     <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-2 rounded-lg border border-slate-200">
@@ -1542,7 +1568,7 @@
                   <div class="lg:col-span-7 space-y-4 bg-slate-50 p-4 sm:p-5 rounded-lg border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">5. Template Pesan WhatsApp (<span id="daerah-tpl-label">-</span>)</h4>
                         <p class="text-[11px] text-slate-500">Sesuaikan redaksi pesan WhatsApp khusus untuk wilayah ini.</p>
                       </div>
                       <button type="button" onclick="resetDaerahWaTemplatesToDefault()"
@@ -3845,18 +3871,18 @@
         if (selectFilterDaerah) selectFilterDaerah.value = prevDaerahFilter;
       }
 
-      // Populate selector Pengaturan Per Daerah (Reward, Outbound API, WA Gateway, Template WA)
+      // Populate selector Pengaturan Per Daerah (Master Target, Reward, Outbound API, WA Gateway, Template WA)
       const daerahCfgSel = document.getElementById('daerah-cfg-selector');
       if (daerahCfgSel && adminData.daerahConfigs) {
         const prevCfg = daerahCfgSel.value;
-        const cfgKeys = Object.keys(adminData.daerahConfigs);
+        const cfgKeys = Object.keys(adminData.daerahConfigs).filter(k => String(k).trim().toLowerCase() !== 'wilayah banten');
         daerahCfgSel.innerHTML = cfgKeys.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
-        if (isAdminDaerah && adminData.currentAdminDaerah) {
+        if (isAdminDaerah && adminData.currentAdminDaerah && cfgKeys.includes(adminData.currentAdminDaerah)) {
           daerahCfgSel.value = adminData.currentAdminDaerah;
-        } else if (prevCfg && adminData.daerahConfigs[prevCfg]) {
-          daerahCfgSel.value = prevCfg;
-        } else if (activeAdminScope !== 'ALL' && adminData.daerahConfigs[activeAdminScope]) {
+        } else if (activeAdminScope !== 'ALL' && cfgKeys.includes(activeAdminScope)) {
           daerahCfgSel.value = activeAdminScope;
+        } else if (prevCfg && cfgKeys.includes(prevCfg)) {
+          daerahCfgSel.value = prevCfg;
         } else if (cfgKeys.length > 0) {
           daerahCfgSel.value = cfgKeys[0];
         }
@@ -3974,10 +4000,23 @@
       };
 
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('daerah-target-label', daerah);
       setTxt('daerah-cfg-label', daerah);
       setTxt('daerah-outbound-label', daerah);
       setTxt('daerah-wa-label', daerah);
       setTxt('daerah-tpl-label', daerah);
+
+      const targetInput = document.getElementById('daerah-targetDefaultDuta');
+      const saveTargetBtn = document.getElementById('btn-save-daerah-master-target');
+      if (targetInput) {
+        const tdList = Array.isArray(currentAdminData.targetDaerahList) ? currentAdminData.targetDaerahList : [];
+        const matchedTd = tdList.find(t => String(t.daerah || '').trim().toLowerCase() === String(daerah).trim().toLowerCase());
+        targetInput.value = matchedTd && matchedTd.targetPerDuta !== undefined ? matchedTd.targetPerDuta : 10000000;
+        const isAdminDaerahSess = currentAdminData && currentAdminData.currentAdminRole === 'admin_daerah';
+        targetInput.disabled = isAdminDaerahSess;
+        if (saveTargetBtn) saveTargetBtn.classList.toggle('hidden', isAdminDaerahSess);
+        updateDaerahMasterTargetPreview();
+      }
 
       document.getElementById('daerah-rewardMin').value = cfg.rewardMinNominal !== undefined ? cfg.rewardMinNominal : 5000000;
       document.getElementById('daerah-rewardPersen').value = cfg.rewardPersen !== undefined ? cfg.rewardPersen : 5;
@@ -4031,6 +4070,50 @@
       document.getElementById('daerah-tplCapaian').value = cfg.waTplCapaian || DEFAULT_WA_TEMPLATES_UI.capaian;
       document.getElementById('daerah-tplAkun').value = cfg.waTplAkun || DEFAULT_WA_TEMPLATES_UI.akun;
       updateDaerahWaEndpointPlaceholder();
+    }
+
+    function updateDaerahMasterTargetPreview() {
+      const input = document.getElementById('daerah-targetDefaultDuta');
+      const preview = document.getElementById('daerah-target-preview');
+      if (!input || !preview) return;
+      const val = Math.max(0, Number(input.value) || 0);
+      preview.textContent = `10 duta × ${formatRupiah(val)} = ${formatRupiah(val * 10)}`;
+    }
+
+    function handleSaveSingleDaerahTarget() {
+      const sel = document.getElementById('daerah-cfg-selector');
+      const input = document.getElementById('daerah-targetDefaultDuta');
+      const btn = document.getElementById('btn-save-daerah-master-target');
+      if (!sel || !input || !sel.value) return;
+
+      const daerah = sel.value;
+      const targetVal = Math.max(0, Number(input.value) || 0);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Target';
+          }
+          if (res && res.success) {
+            if (res.adminData) renderAdminPortal(res.adminData);
+            alert(res.message || `Master target per duta untuk ${daerah} berhasil disimpan!`);
+          } else {
+            alert((res && res.message) ? res.message : 'Gagal menyimpan target daerah.');
+          }
+        })
+        .withFailureHandler(function(err) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Simpan Target';
+          }
+          alert((err && err.message) ? err.message : 'Gagal menghubungi server.');
+        })
+        .saveTargetDaerahConfig(currentSessionToken, [{ daerah: daerah, targetPerDuta: targetVal }]);
     }
 
     function updateDaerahWaEndpointPlaceholder() {
